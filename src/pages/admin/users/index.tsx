@@ -25,6 +25,7 @@ import {
   parseUsersQuery,
   toUsersParams,
   toUsersQuery,
+  userDetailHref,
   type UsersTableState,
 } from '../../../features/admin/usersQuery';
 import { useRequireAdmin } from '../../../hooks/useRequireAdmin';
@@ -179,7 +180,7 @@ function UsersTable() {
                       <tr key={item.id}>
                         <td className="py-4 pr-3 pl-4 text-sm font-medium whitespace-nowrap sm:pl-6">
                           <Link
-                            href={`/admin/users/${encodeURIComponent(item.id)}`}
+                            href={userDetailHref(item.id, state)}
                             className="text-orange-600 hover:text-orange-900"
                           >
                             {item.username}

@@ -16,6 +16,8 @@ export const USERS_PAGE_SIZE = 25;
 
 /** The API's maxLength for GET /admin/users?search=; longer values get a 422. */
 export const USERS_SEARCH_MAX_LENGTH = 200;
+/** Highest page number accepted from the URL (25 users a page: 25 million users). */
+export const USERS_MAX_PAGE = 1_000_000;
 
 const SORTS: readonly AdminUserSort[] = ['created_at', 'last_seen_at', 'storage_bytes', 'username'];
 
@@ -49,7 +51,8 @@ export function parseUsersQuery(query: RouterQuery): UsersTableState {
   const page = Number.parseInt(first(query.page) ?? '', 10);
   return {
     search: (first(query.q) ?? '').slice(0, USERS_SEARCH_MAX_LENGTH),
-    page: Number.isInteger(page) && page > 0 ? page : 1,
+    // Capped: a huge page would give an offset like 2.5e+21, which the API refuses with 422.
+    page: Number.isSafeInteger(page) && page > 0 && page <= USERS_MAX_PAGE ? page : 1,
     sort,
     order,
   };
@@ -63,6 +66,22 @@ export function toUsersQuery(state: UsersTableState): Record<string, string> {
   if (state.sort !== DEFAULT_USERS_STATE.sort) query.sort = state.sort;
   if (state.order !== defaultOrderFor(state.sort)) query.order = state.order;
   return query;
+}
+
+/** The users list URL for a table state; defaults are left out. */
+export function usersListHref(state: UsersTableState): string {
+  const query = new URLSearchParams(toUsersQuery(state)).toString();
+  return query ? `/admin/users?${query}` : '/admin/users';
+}
+
+/**
+ * A user detail URL that carries the list's table state, so the detail page's "All users" link
+ * can return to the same search, page and sort. The detail page re-parses it with
+ * parseUsersQuery, so only valid table state ever ends up in that link.
+ */
+export function userDetailHref(id: string, state: UsersTableState): string {
+  const query = new URLSearchParams(toUsersQuery(state)).toString();
+  return `/admin/users/${encodeURIComponent(id)}${query ? `?${query}` : ''}`;
 }
 
 /** API parameters for GET /admin/users. */

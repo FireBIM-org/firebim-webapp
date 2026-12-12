@@ -24,6 +24,7 @@ import {
   formatRelativeTime,
 } from '../../../features/admin/format';
 import { isNotFound, useAdminUser, useSetUserActive } from '../../../features/admin/hooks';
+import { parseUsersQuery, usersListHref } from '../../../features/admin/usersQuery';
 import { useRequireAdmin } from '../../../hooks/useRequireAdmin';
 
 export default function AdminUserPage() {
@@ -44,7 +45,7 @@ export default function AdminUserPage() {
       description={data?.email}
       actions={data && <ActiveToggle detail={data} isSelf={me?.id === data.id} />}
     >
-      <BackLink href="/admin/users" className="text-sm">
+      <BackLink href={usersListHref(parseUsersQuery(router.query))} className="text-sm">
         &larr; All users
       </BackLink>
       <div className="mt-4">
@@ -63,9 +64,15 @@ export default function AdminUserPage() {
 }
 
 function ActiveToggle({ detail, isSelf }: { detail: AdminUserDetail; isSelf: boolean }) {
-  const [confirming, setConfirming] = useState(false);
+  // The action chosen when the dialog opened. The detail query refetches after the change while
+  // the dialog is still open, so reading detail.is_active there would flip the dialog's text to
+  // the opposite action mid-request.
+  const [pendingAction, setPendingAction] = useState<'activate' | 'deactivate' | null>(null);
   const setActive = useSetUserActive();
-  const deactivate = detail.is_active;
+  const deactivate = pendingAction ? pendingAction === 'deactivate' : detail.is_active;
+  const confirming = pendingAction !== null;
+  const setConfirming = (open: boolean) =>
+    setPendingAction(open ? (detail.is_active ? 'deactivate' : 'activate') : null);
 
   const handleConfirm = () => {
     setActive.mutate(

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_USERS_STATE,
+  USERS_MAX_PAGE,
   USERS_SEARCH_MAX_LENGTH,
   nextSort,
   pageCount,
@@ -9,6 +10,8 @@ import {
   parseUsersQuery,
   toUsersParams,
   toUsersQuery,
+  userDetailHref,
+  usersListHref,
 } from './usersQuery';
 
 describe('parseUsersQuery', () => {
@@ -39,6 +42,34 @@ describe('parseUsersQuery', () => {
   it('defaults the order to the column default', () => {
     expect(parseUsersQuery({ sort: 'username' }).order).toBe('asc');
     expect(parseUsersQuery({ sort: 'last_seen_at' }).order).toBe('desc');
+  });
+});
+
+describe('page bounds', () => {
+  it('falls back to page 1 for a page the API could not take as an offset', () => {
+    expect(parseUsersQuery({ page: '99999999999999999999' }).page).toBe(1);
+    expect(parseUsersQuery({ page: String(USERS_MAX_PAGE + 1) }).page).toBe(1);
+    expect(parseUsersQuery({ page: String(USERS_MAX_PAGE) }).page).toBe(USERS_MAX_PAGE);
+  });
+});
+
+describe('detail and list links', () => {
+  it('carries the table state to the detail page and back', () => {
+    const state = { search: 'ann', page: 3, sort: 'username' as const, order: 'desc' as const };
+    const detail = userDetailHref('user/1', state);
+    expect(detail).toBe('/admin/users/user%2F1?q=ann&page=3&sort=username&order=desc');
+    // The detail page sees its own `id` plus the list parameters and builds the back link.
+    const query = Object.fromEntries(new URLSearchParams(detail.split('?')[1]));
+    expect(usersListHref(parseUsersQuery({ ...query, id: 'user/1' }))).toBe(
+      '/admin/users?q=ann&page=3&sort=username&order=desc',
+    );
+  });
+
+  it('links to the plain list for the default state and drops invalid values', () => {
+    expect(userDetailHref('u1', DEFAULT_USERS_STATE)).toBe('/admin/users/u1');
+    expect(usersListHref(parseUsersQuery({ sort: 'javascript:alert(1)', page: '-4' }))).toBe(
+      '/admin/users',
+    );
   });
 });
 

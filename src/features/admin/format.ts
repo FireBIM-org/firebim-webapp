@@ -62,7 +62,8 @@ export function formatRelativeTime(
   if (Math.abs(value) < 45) return 'just now';
   for (const [unit, size] of RELATIVE_STEPS) {
     // Compare the rounded value so 59.6 minutes reads "1 hour ago", not "60 minutes ago".
-    const rounded = Math.round(value);
+    // Round the magnitude: Math.round(-1.5) is -1, which would make 36 hours ago "yesterday".
+    const rounded = Math.sign(value) * Math.round(Math.abs(value));
     if (Math.abs(rounded) < size) return relativeFormat.format(rounded, unit);
     value /= size;
   }

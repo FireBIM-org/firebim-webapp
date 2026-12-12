@@ -94,6 +94,11 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(ago(800 * 86400), now)).toBe('2 years ago');
   });
 
+  it('rounds halves away from now, so 36 hours ago is not "yesterday"', () => {
+    expect(formatRelativeTime(ago(36 * 3600), now)).toBe('2 days ago');
+    expect(formatRelativeTime(ago(-36 * 3600), now)).toBe('in 2 days');
+  });
+
   it('rolls over to the next unit when rounding reaches its size', () => {
     expect(formatRelativeTime(ago(59.6 * 60), now)).toBe('1 hour ago');
   });
