@@ -8,7 +8,7 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 
 - `pnpm install`, `pnpm dev`: local development
 - `pnpm format`, `pnpm lint`, `pnpm tsc`, `pnpm test`, `pnpm build`: run before committing
-- `make generate-api`: regenerate `src/types/api.ts` after updating `openapi.json` (never hand-edit that file)
+- `make generate-api`: regenerate `src/types/api.ts` from `openapi.json` (see API types below)
 - `make up-build`: run in Docker. Start the backend first with `docker compose up -d` in `firebim-api-server`.
   The webapp joins the `firebim-api-server_default` network; override with `FIREBIM_API_NETWORK`.
 
@@ -20,6 +20,17 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 - The browser never calls the backend directly. Requests go through `/api/proxy/[...path].ts`, which attaches the bearer token server-side.
 - Auth state comes from `src/contexts/AuthContext.tsx` (`useSession`).
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.
+
+## API types (`openapi.json`)
+
+`openapi.json` is a copy of the spec generated in `firebim-api-server`. `src/types/api.ts` is generated from it. Never edit either by hand.
+
+To pick up API changes, with both repos cloned side by side:
+
+1. In `firebim-api-server`, check out the version the webapp will run against (normally `main`) and run `make openapi`.
+2. Copy the spec: `cp ../firebim-api-server/openapi.json openapi.json`
+3. Run `make generate-api` to regenerate `src/types/api.ts`.
+4. Commit `openapi.json` and `src/types/api.ts` together, then fix any type errors (`pnpm tsc`).
 
 ## Branches and pull requests
 
