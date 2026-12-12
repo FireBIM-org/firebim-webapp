@@ -1,0 +1,46 @@
+# AGENTS.md — firebim-webapp
+
+Frontend for `firebim-api-server`.
+
+Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik OIDC, TanStack Query v5, Axios, React Hook Form + Zod, Tailwind CSS v4 + Headless UI. Package manager: pnpm 10 (never npm or yarn).
+
+## Commands
+
+- `pnpm install`, `pnpm dev`: local development
+- `pnpm format`, `pnpm lint`, `pnpm build`: run before committing
+- `make generate-api`: regenerate `src/types/api.ts` after updating `openapi.json` (never hand-edit that file)
+- `make up-build`: run in Docker. Start the backend first with `docker compose up -d` in `firebim-api-server`.
+  The webapp joins the `firebim-api-server_default` network; override with `FIREBIM_API_NETWORK`.
+
+## Conventions
+
+- No `any` or implicit types.
+- Pages go in `src/pages/`, shared components in `src/components/`.
+- Make backend calls with the shared Axios instance in `src/utils/api-client.ts`.
+- The browser never calls the backend directly. Requests go through `/api/proxy/[...path].ts`, which attaches the bearer token server-side.
+- Auth state comes from `src/contexts/AuthContext.tsx` (`useSession`).
+- `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.
+
+## Branches and pull requests
+
+- Never commit to `main` directly. Branch from `main` and open a PR back to `main`.
+- A repository ruleset only allows these branch names (lowercase kebab-case); pushes to any other name are rejected:
+  - `feature/<description>`: all regular work, including fixes, chores and docs
+  - `hotfix/<description>`: urgent fixes for a problem in production
+- Reserved for automation; don't create them by hand: `release/*` (Create Release Branch workflow), `dependabot/*`, `copilot/*`.
+- `feature/*` branches can't be force-pushed. Add commits instead of rebasing or amending pushed work.
+- To fix a release, merge the fix to `main` first, then run the Backport Fix to Release workflow. Don't commit to `release/*` directly.
+- PR titles use Conventional Commits (`feat: …`, `fix: …`, `chore: …`, `docs: …`). PRs are squash-merged, so the title becomes the commit on `main`.
+- Merging needs passing required checks, a branch that is up to date with `main`, and code-owner approval for files in [.github/CODEOWNERS](.github/CODEOWNERS).
+- Every merge to `main` is deployed to staging. Operations cuts production releases; don't create `v*` tags.
+
+## Operations-owned files
+
+These files are listed in [.github/CODEOWNERS](.github/CODEOWNERS) and need review from their owner:
+`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/pages/api/health.ts`.
+
+- Change them only when the task requires it, and say so in the PR description.
+- `next.config.ts` must keep `output: 'standalone'`; the image depends on it.
+- A new `NEXT_PUBLIC_*` variable needs a `_NAME_` placeholder in `.docker/.env` so it can be injected at container start. Call it out in the PR.
+- A new server-side environment variable affects production: add it to `.env.example` and call it out in the PR.
+- Never commit secrets or hardcode URLs.

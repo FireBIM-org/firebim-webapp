@@ -1,0 +1,20 @@
+# Hosting, build and operations files. Changes need review from the operations owner.
+# Feature code (src/, public/, dependencies) has no required owner.
+
+# Ownership rules
+/.github/CODEOWNERS          @KaareH
+
+# CI/CD, release and image publishing
+/.github/workflows/          @KaareH
+/.github/dependabot.yml      @KaareH
+
+# Container image and runtime env injection
+/Dockerfile                  @KaareH
+/.dockerignore               @KaareH
+/.docker/                    @KaareH
+
+# Build output mode (standalone server used by the image)
+/next.config.ts              @KaareH
+
+# Health endpoint used by liveness/readiness probes
+/src/pages/api/health.ts     @KaareH
