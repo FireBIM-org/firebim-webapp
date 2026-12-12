@@ -3,6 +3,7 @@ import React, { ReactNode } from 'react';
 import { toast } from 'react-toastify';
 
 import { getApiErrorMessage, getErrorToastId, shouldRetryQuery } from '../utils/api-errors';
+import { isErrorToastSuppressed } from '../utils/query-meta';
 
 function showErrorToast(error: unknown) {
   const message = getApiErrorMessage(error);
@@ -13,7 +14,11 @@ function showErrorToast(error: unknown) {
 // Create a client
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
-    onError: showErrorToast,
+    onError: (error, query) => {
+      // Background queries (e.g. ['me']) opt out of the toast with meta.suppressErrorToast.
+      if (isErrorToastSuppressed(error, query.meta)) return;
+      showErrorToast(error);
+    },
   }),
   mutationCache: new MutationCache({
     onError: showErrorToast,
