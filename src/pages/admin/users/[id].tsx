@@ -32,7 +32,7 @@ export default function AdminUserPage() {
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
   const { data, isLoading, isError, error, refetch } = useAdminUser(id, !!user);
   // The API's id of the signed-in admin (session ids are Authentik subjects, not API user ids).
-  const { data: me } = useQuery({ ...meQueryOptions, enabled: !!user });
+  const { data: me } = useQuery({ ...meQueryOptions(user?.id ?? ''), enabled: !!user });
 
   if (!user) return <AdminLoading />;
 

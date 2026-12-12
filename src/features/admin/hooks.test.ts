@@ -23,6 +23,12 @@ describe('retryUnlessNotFound', () => {
     expect(retryUnlessNotFound(0, apiError(401))).toBe(false);
   });
 
+  it('follows the default policy for rate-limit, size and storage rejections', () => {
+    expect(retryUnlessNotFound(0, apiError(429))).toBe(false);
+    expect(retryUnlessNotFound(0, apiError(413))).toBe(false);
+    expect(retryUnlessNotFound(0, apiError(507))).toBe(false);
+  });
+
   it('retries other errors once', () => {
     expect(retryUnlessNotFound(0, apiError(500))).toBe(true);
     expect(retryUnlessNotFound(1, apiError(500))).toBe(false);

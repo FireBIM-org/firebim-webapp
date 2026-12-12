@@ -26,16 +26,21 @@ interface AuthContextType {
   logout: () => void;
 }
 
-/** GET /users/me, shared by every component that needs the API's view of the signed-in user. */
-export const meQueryOptions = queryOptions({
-  queryKey: ['me'],
-  // A background lookup: on any failure (a 401 included) the user is simply treated as a
-  // non-admin, without an error toast or a re-login redirect. Session expiry is handled by
-  // next-auth's refresh error below and by the pages' own API calls.
-  queryFn: () => apiClient.getCurrentUser({ skipAuthRedirect: true }),
-  staleTime: 5 * 60 * 1000,
-  meta: { suppressErrorToast: true },
-});
+/**
+ * GET /users/me, shared by every component that needs the API's view of the signed-in user.
+ * Keyed by the session subject, so another user signing in (e.g. in another tab, which
+ * next-auth syncs without a reload) gets a fresh lookup instead of the previous user's answer.
+ */
+export const meQueryOptions = (subject: string) =>
+  queryOptions({
+    queryKey: ['me', subject],
+    // A background lookup: on any failure (a 401 included) the user is simply treated as a
+    // non-admin, without an error toast or a re-login redirect. Session expiry is handled by
+    // next-auth's refresh error below and by the pages' own API calls.
+    queryFn: () => apiClient.getCurrentUser({ skipAuthRedirect: true }),
+    staleTime: 5 * 60 * 1000,
+    meta: { suppressErrorToast: true },
+  });
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -45,7 +50,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const isAuthenticated = status === 'authenticated' && !!session?.user && !session.error;
 
   const { data: me, isPending: meLoading } = useQuery({
-    ...meQueryOptions,
+    ...meQueryOptions(session?.user?.id ?? ''),
     enabled: isAuthenticated,
   });
   const isAdmin = me?.is_admin === true;

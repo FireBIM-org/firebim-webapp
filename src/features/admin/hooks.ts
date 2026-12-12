@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
+import { shouldRetryQuery } from '../../utils/api-errors';
 import adminApi, { adminKeys, type AdminUsersParams } from './api';
 
 // Admin numbers change slowly and every call costs the API a few aggregate queries.
@@ -10,11 +11,10 @@ export function isNotFound(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 404;
 }
 
-/** The app's default retry policy (one retry, none for a 401), but an unknown id is not retried. */
+/** The app's default retry policy (shouldRetryQuery), but an unknown id is not retried either. */
 export function retryUnlessNotFound(failureCount: number, error: unknown): boolean {
   if (isNotFound(error)) return false;
-  if (isAxiosError(error) && error.response?.status === 401) return false;
-  return failureCount < 1;
+  return shouldRetryQuery(failureCount, error);
 }
 
 /** Pass `enabled: !!user` from useRequireAdmin so nothing is fetched before admin is confirmed. */
