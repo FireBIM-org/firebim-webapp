@@ -6,7 +6,9 @@ import type { IncomingHttpHeaders } from 'node:http';
  */
 
 export const DEFAULT_PROXY_TIMEOUT_MS = 120_000;
-export const DEFAULT_PROXY_MAX_BODY_BYTES = 524_288_000; // 500 MiB, matches the API's MAX_UPLOAD_BYTES
+// The API's MAX_UPLOAD_BYTES (500 MiB) plus the 1 MiB it allows for multipart framing on uploads
+// (MULTIPART_OVERHEAD_BYTES), so a file the API would accept is not refused here first.
+export const DEFAULT_PROXY_MAX_BODY_BYTES = 525_336_576;
 
 /** Request headers copied verbatim from the browser request to the API. */
 const FORWARDED_REQUEST_HEADERS = [

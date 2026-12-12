@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from '@ta
 import React, { ReactNode } from 'react';
 import { toast } from 'react-toastify';
 
-import { getApiErrorMessage, shouldRetryQuery } from '../utils/api-errors';
+import { getApiErrorMessage, getErrorToastId, shouldRetryQuery } from '../utils/api-errors';
 
 function showErrorToast(error: unknown) {
   const message = getApiErrorMessage(error);
-  // toastId dedupes identical messages, e.g. a burst of 429s from parallel queries
-  if (message) toast.error(message, { toastId: message });
+  // toastId dedupes identical errors, e.g. a burst of 429s from parallel queries
+  if (message) toast.error(message, { toastId: getErrorToastId(error, message) });
 }
 
 // Create a client

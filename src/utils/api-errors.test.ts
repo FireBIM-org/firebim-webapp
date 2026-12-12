@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getApiErrorInfo,
   getApiErrorMessage,
+  getErrorToastId,
   getLimitErrorMessage,
   getUploadErrorMessage,
   isNonRetryableError,
@@ -121,6 +122,22 @@ describe('getApiErrorMessage', () => {
     );
     expect(getApiErrorMessage(new Error('boom'))).toBe('boom');
     expect(getApiErrorMessage(42)).toBe('An unexpected error occurred');
+  });
+});
+
+describe('getErrorToastId', () => {
+  it('uses one id for a burst of 429s whose countdown text differs', () => {
+    const first = axiosError(429, { code: 'RATE_LIMITED' }, { 'retry-after': '30' });
+    const later = axiosError(429, { code: 'RATE_LIMITED' }, { 'retry-after': '29' });
+    const firstMessage = getApiErrorMessage(first)!;
+    const laterMessage = getApiErrorMessage(later)!;
+    expect(firstMessage).not.toBe(laterMessage);
+    expect(getErrorToastId(first, firstMessage)).toBe(getErrorToastId(later, laterMessage));
+  });
+
+  it('keys other errors on their message', () => {
+    const error = axiosError(500, { detail: 'boom' });
+    expect(getErrorToastId(error, 'boom')).toBe('boom');
   });
 });
 

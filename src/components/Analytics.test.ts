@@ -9,6 +9,8 @@ describe('isAnalyticsConfigured', () => {
     expect(isAnalyticsConfigured('   ')).toBe(false);
     expect(isAnalyticsConfigured('change-me-ignore-local-XXXX-XXXX-XXXXXXXXXXXX')).toBe(false);
     expect(isAnalyticsConfigured('CHANGE-ME-IGNORE-LOCAL-1')).toBe(false);
+    // The Docker build placeholder, left in place when the variable is not set in the container
+    expect(isAnalyticsConfigured('_NEXT_PUBLIC_UMAMI_ANALYTICS_WEBSITE_ID_')).toBe(false);
   });
 
   it('is true for a real website ID', () => {

@@ -3,8 +3,9 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== 'production';
 
 // Report-only for now: the IFC viewer relies on WASM, web workers and blob: URLs, and Umami
-// loads from cloud.umami.is. Watch the browser console for violations, then switch to the
-// enforcing Content-Security-Policy header.
+// loads from cloud.umami.is. Violations are posted to /api/csp-report and logged as
+// `csp-violation` lines; once they are understood, switch to the enforcing
+// Content-Security-Policy header.
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''} blob: https://cloud.umami.is`,
@@ -17,6 +18,8 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
+  'report-uri /api/csp-report', // older browsers
+  'report-to csp-endpoint', // Reporting API, endpoint defined by Reporting-Endpoints below
 ].join('; ');
 
 const securityHeaders = [
@@ -26,6 +29,7 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
   { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy },
+  { key: 'Reporting-Endpoints', value: 'csp-endpoint="/api/csp-report"' },
 ];
 
 const nextConfig: NextConfig = {

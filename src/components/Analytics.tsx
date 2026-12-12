@@ -2,12 +2,18 @@ import { useSyncExternalStore } from 'react';
 
 const UMAMI_ANALYTICS_WEBSITE_ID = process.env.NEXT_PUBLIC_UMAMI_ANALYTICS_WEBSITE_ID;
 
+// The Docker build bakes in `_NEXT_PUBLIC_<NAME>_` placeholders, and the entrypoint only replaces
+// those whose variable is set in the container. An unset variable leaves the placeholder.
+const BUILD_PLACEHOLDER = /^_NEXT_PUBLIC_[A-Z0-9_]+_$/;
+
 /**
- * Analytics is not configured when the ID is empty or starts with 'change-me-ignore-local'.
+ * Analytics is not configured when the ID is empty, starts with 'change-me-ignore-local', or is
+ * still the Docker build placeholder.
  */
 export function isAnalyticsConfigured(websiteId: string | undefined): websiteId is string {
+  const id = websiteId?.trim();
   return (
-    !!websiteId?.trim() && !websiteId.trim().toLowerCase().startsWith('change-me-ignore-local')
+    !!id && !id.toLowerCase().startsWith('change-me-ignore-local') && !BUILD_PLACEHOLDER.test(id)
   );
 }
 

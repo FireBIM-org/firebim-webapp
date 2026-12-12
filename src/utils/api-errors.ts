@@ -105,6 +105,16 @@ export function getLimitErrorMessage(error: unknown): string | null {
  * Extracts a human-readable error message from an API error.
  * Returns null for 401s — those are handled by the auth interceptor (re-login redirect).
  */
+/**
+ * Key for deduplicating error toasts. Rate-limit messages include a countdown, so a burst of
+ * 429s would otherwise show one toast per second of Retry-After.
+ */
+export function getErrorToastId(error: unknown, message: string): string {
+  const info = getApiErrorInfo(error);
+  if (info && (info.code === RATE_LIMITED || info.status === 429)) return RATE_LIMITED;
+  return message;
+}
+
 export function getApiErrorMessage(error: unknown): string | null {
   if (isAxiosError(error)) {
     if (error.response?.status === 401) return null;

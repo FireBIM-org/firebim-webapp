@@ -43,6 +43,27 @@ function upstreamHandler(req: http.IncomingMessage, res: http.ServerResponse) {
     res.end(JSON.stringify({ code: 'RATE_LIMITED', detail: 'Rate limit exceeded' }));
     return;
   }
+  if (req.url?.startsWith('/half-download')) {
+    // Sends half of the declared body, then fails.
+    received.push({ method: req.method, url: req.url, headers: req.headers, body: '' });
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': '1000' });
+    res.write('x'.repeat(500));
+    setTimeout(() => res.socket?.destroy(), 20);
+    return;
+  }
+  if (req.url?.startsWith('/broken-download')) {
+    // Sends its headers, then fails before any body byte (e.g. the S3 stream raises).
+    received.push({ method: req.method, url: req.url, headers: req.headers, body: '' });
+    res.writeHead(200, {
+      'content-type': 'application/octet-stream',
+      'content-length': '1000',
+      'content-disposition': 'attachment; filename="model.ifc"',
+      'x-ratelimit-remaining': '7',
+    });
+    res.flushHeaders();
+    setTimeout(() => res.socket?.destroy(), 20);
+    return;
+  }
   const chunks: Buffer[] = [];
   req.on('data', (chunk: Buffer) => chunks.push(chunk));
   req.on('end', () => {
@@ -114,6 +135,40 @@ function request(
     for (const part of options.body ?? []) req.write(part);
     req.end();
   });
+}
+
+/** Starts an upload that declares 900 bytes but sends only 100, and waits for the response
+ * and for the proxy to close the socket (fails if the socket is left open). */
+function partialUpload(
+  path: string,
+): Promise<{ status?: number; connection?: string; body: string }> {
+  const agent = new http.Agent({ keepAlive: true });
+  return new Promise<{ status?: number; connection?: string; body: string }>((resolve, reject) => {
+    const req = http.request({
+      host: '127.0.0.1',
+      port: proxyPort,
+      path,
+      method: 'POST',
+      agent,
+      headers: { 'content-type': 'application/octet-stream', 'content-length': '900' },
+    });
+    req.write('x'.repeat(100));
+    req.on('error', () => {}); // the proxy closes the socket mid-upload
+    req.on('response', (res) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (chunk: Buffer) => chunks.push(chunk));
+      res.on('end', () => {
+        const body = Buffer.concat(chunks).toString();
+        const timeout = setTimeout(() => reject(new Error('socket left open')), 2000);
+        const done = () => {
+          clearTimeout(timeout);
+          resolve({ status: res.statusCode, connection: res.headers.connection, body });
+        };
+        if (req.socket?.destroyed) done();
+        else req.socket?.once('close', done);
+      });
+    });
+  }).finally(() => agent.destroy());
 }
 
 beforeAll(async () => {
@@ -335,6 +390,58 @@ describe('API proxy route', () => {
     } finally {
       agent.destroy();
     }
+  });
+
+  it('closes the connection when it refuses an upload without reading it (no session)', async () => {
+    getServerSession.mockResolvedValue(null);
+    const result = await partialUpload('/api/proxy/echo');
+    expect(result.status).toBe(401);
+    expect(result.connection).toBe('close');
+    expect(JSON.parse(result.body).code).toBe('NOT_AUTHENTICATED');
+    expect(received).toHaveLength(0);
+  });
+
+  it('closes the connection when it refuses an upload with a bad path', async () => {
+    const result = await partialUpload('/api/proxy/a/../b');
+    expect(result.status).toBe(400);
+    expect(result.connection).toBe('close');
+  });
+
+  it('drops headers copied from the API when the download fails before any byte', async () => {
+    const res = await request('/api/proxy/broken-download');
+    expect(res.status).toBe(502);
+    expect(JSON.parse(res.body).code).toBe('UPSTREAM_UNAVAILABLE');
+    expect(res.headers['content-disposition']).toBeUndefined();
+    expect(res.headers['x-ratelimit-remaining']).toBeUndefined();
+    expect(res.headers['content-type']).toContain('application/json');
+    expect(res.headers['x-request-id']).toBeTruthy();
+  });
+
+  it('cuts off a download that fails halfway instead of turning it into an error body', async () => {
+    const outcome = await new Promise<{ status?: number; bytes: number; complete: boolean }>(
+      (resolve) => {
+        const req = http.get({
+          host: '127.0.0.1',
+          port: proxyPort,
+          path: '/api/proxy/half-download',
+        });
+        req.on('error', () => resolve({ bytes: -1, complete: false }));
+        req.on('response', (res) => {
+          let bytes = 0;
+          res.on('data', (chunk: Buffer) => (bytes += chunk.length));
+          res.on('error', () => {});
+          res.on('close', () => resolve({ status: res.statusCode, bytes, complete: res.complete }));
+        });
+      },
+    );
+    expect(outcome.status).toBe(200);
+    expect(outcome.complete).toBe(false);
+    expect(outcome.bytes).toBeLessThan(1000);
+  });
+
+  it('forwards the whole query string, including a second question mark', async () => {
+    await request('/api/proxy/echo?q=a?b&page=2');
+    expect(received[0].url).toBe('/echo?q=a?b&page=2');
   });
 
   it('returns 504 when the API does not answer in time', async () => {
