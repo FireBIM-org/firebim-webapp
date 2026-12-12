@@ -1,57 +1,140 @@
-import React, { useCallback, useState, useEffect } from 'react';
+import { IfcTypeEnum } from '@ifc-lite/data';
 import { useRouter } from 'next/router';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'react-toastify';
+
+import { listRules } from '@/features/rulebook/api';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
+import { components } from '@/types/api';
+import { getUploadErrorMessage } from '@/utils/api-errors';
+import { handleIfcUpload } from '@/utils/upload-manager';
+
 import Layout from '../../components/Layout';
-import { useAuth } from '../../contexts/AuthContext';
-import apiClient from '../../utils/api-client';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import apiClient from '../../utils/api-client';
+
+type Profile = components['schemas']['LexiconProfileSummaryItem'] & {
+  target_classes?: string[];
+};
+
+const FULL_HIERARCHY_PROFILE: Profile = {
+  id: 'full-hierarchy',
+  name: 'Full Hierarchy',
+  description: 'Keep all IFC objects without filtering',
+  ontology_family: 'none',
+  country: 'none',
+  version: 'none',
+  target_count: 0,
+  property_requirement_count: 0,
+  target_classes: Object.values(IfcTypeEnum).map((c) => c.toString()),
+  updated_at: new Date().toISOString(),
+};
 
 export default function UploadModel() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading } = useRequireAuth();
   const router = useRouter();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [profiles, setProfiles] = useState<Profile[]>([FULL_HIERARCHY_PROFILE]);
+  const [selectedProfileId, setSelectedProfileId] = useState<string>(FULL_HIERARCHY_PROFILE.id);
+  const [loadingProfiles, setLoadingProfiles] = useState(true);
 
-  // Redirect if not authenticated
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
-  }, [authLoading, user, router]);
+    async function deriveProfile() {
+      const rules = await listRules();
+      const ruleIds = rules.map((r) => r.rule_id);
+      if (ruleIds.length < 1) {
+        return null;
+      }
 
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0) {
-      return;
+      const response = await apiClient.deriveLexiconProfile({
+        ontology_family: 'fbo',
+        country: 'dk',
+        version: 'latest',
+        rule_ids: ruleIds,
+      });
+      return {
+        id: response.profile.rule_id,
+        name: 'Derived Profile from rules',
+        target_count: response.profile.target_classes?.length || 0,
+        property_requirement_count: response.profile.property_paths?.length || 0,
+        updated_at: new Date().toISOString(),
+        ontology_family: response.ontology_family,
+        country: response.country,
+        version: response.version,
+        ...response.profile,
+      } as Profile;
     }
+    async function loadProfiles() {
+      try {
+        const response = await apiClient.getProfiles();
+        const items = response.profiles || [];
+        const derivedProfile = await deriveProfile();
 
-    const file = acceptedFiles[0];
-    
-    // Check if the file is an IFC file
-    if (!file.name.toLowerCase().endsWith('.ifc')) {
-      toast.error('Please upload an IFC file (.ifc extension)');
-      return;
+        const allProfiles = [FULL_HIERARCHY_PROFILE, ...items];
+        if (derivedProfile) {
+          allProfiles.push(derivedProfile);
+        }
+
+        setProfiles(allProfiles);
+        // 'full-hierarchy' is already the default state
+      } catch (error) {
+        console.error('Failed to load profiles:', error);
+        toast.error('Failed to load Lexicon profiles');
+      } finally {
+        setLoadingProfiles(false);
+      }
     }
+    loadProfiles();
+  }, []);
 
-    setIsUploading(true);
-    setUploadProgress(0);
-    
-    try {
-      await apiClient.uploadModel(file);
-      toast.success('Model uploaded successfully!');
-      router.push('/ifc-models');
-    } catch (error) {
-      console.error('Upload error:', error);
-      toast.error('Failed to upload model. Please try again.');
-    } finally {
+  const onDrop = useCallback(
+    async (acceptedFiles: File[]) => {
+      if (acceptedFiles.length === 0) {
+        return;
+      }
+
+      if (!selectedProfileId && profiles.length > 0) {
+        toast.error('Please select a Lexicon profile');
+        return;
+      }
+
+      const file = acceptedFiles[0];
+
+      // Check if the file is an IFC file
+      if (!file.name.toLowerCase().endsWith('.ifc')) {
+        toast.error('Please upload an IFC file (.ifc extension)');
+        return;
+      }
+
+      setIsUploading(true);
+      setUploadProgress(0);
+
+      await handleIfcUpload(file, {
+        profileId: selectedProfileId,
+        profile:
+          selectedProfileId === FULL_HIERARCHY_PROFILE.id ? FULL_HIERARCHY_PROFILE : undefined,
+        onProgress: (p) => setUploadProgress(p),
+        onSuccess: () => {
+          toast.success('Model uploaded and processed successfully!');
+          router.push('/ifc-models');
+        },
+        onError: (error) => {
+          console.error('Upload error:', error);
+          toast.error(getUploadErrorMessage(error, 'Failed to upload model. Please try again.'));
+        },
+      });
+
       setIsUploading(false);
-    }
-  }, [router]);
+    },
+    [router, selectedProfileId, profiles],
+  );
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({ 
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     multiple: false,
-    disabled: isUploading
+    disabled: isUploading,
   });
 
   if (authLoading || !user) {
@@ -72,11 +155,40 @@ export default function UploadModel() {
       </div>
 
       <div className="mt-5 md:mt-0">
-        <div className="shadow sm:rounded-md sm:overflow-hidden">
-          <div className="px-4 py-5 bg-white space-y-6 sm:p-6">
+        <div className="shadow sm:overflow-hidden sm:rounded-md">
+          <div className="space-y-6 bg-white px-4 py-5 sm:p-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Lexicon Profile</label>
+              <select
+                id="profile"
+                name="profile"
+                className="mt-1 rounded-md border border-gray-300 px-3 py-2 text-base focus:border-orange-500 focus:ring-orange-500 focus:outline-none sm:text-sm"
+                value={selectedProfileId}
+                onChange={(e) => setSelectedProfileId(e.target.value)}
+                disabled={isUploading || loadingProfiles}
+              >
+                {loadingProfiles ? (
+                  <option key="loading">Loading profiles...</option>
+                ) : profiles.length === 0 ? (
+                  <option key="no found" value="">
+                    No profiles found
+                  </option>
+                ) : (
+                  profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))
+                )}
+              </select>
+              <p className="mt-2 text-xs text-gray-500">
+                Select a profile to filter and transform the IFC data
+              </p>
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700">IFC File</label>
-              <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+              <div className="mt-1 flex justify-center rounded-md border-2 border-dashed border-gray-300 px-6 pt-5 pb-6">
                 <div className="space-y-1 text-center" {...getRootProps()}>
                   <input {...getInputProps()} />
                   <svg
@@ -98,8 +210,8 @@ export default function UploadModel() {
                       {isDragActive
                         ? 'Drop the file here'
                         : isUploading
-                        ? 'Uploading...'
-                        : 'Drag and drop an IFC file, or click to select'}
+                          ? 'Uploading...'
+                          : 'Drag and drop an IFC file, or click to select'}
                     </p>
                   </div>
                   <p className="text-xs text-gray-500">IFC files only</p>
@@ -109,29 +221,29 @@ export default function UploadModel() {
 
             {isUploading && (
               <div className="mt-4">
-                <div className="bg-gray-200 rounded-full overflow-hidden">
+                <div className="overflow-hidden rounded-full bg-gray-200">
                   <div
-                    className="h-2 bg-orange-500 rounded-full"
+                    className="h-2 rounded-full bg-orange-500"
                     style={{ width: `${uploadProgress}%` }}
                   ></div>
                 </div>
-                <p className="mt-2 text-sm text-gray-500 text-center">
+                <p className="mt-2 text-center text-sm text-gray-500">
                   Uploading... {uploadProgress}%
                 </p>
               </div>
             )}
           </div>
-          <div className="px-4 py-3 bg-gray-50 text-right sm:px-6">
+          <div className="bg-gray-50 px-4 py-3 text-right sm:px-6">
             <button
               onClick={() => router.push('/ifc-models')}
               type="button"
-              className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 mr-3"
+              className="mr-3 inline-flex justify-center rounded-md border border-transparent bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:outline-none"
             >
               Cancel
             </button>
             <button
               type="button"
-              className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
+              className="inline-flex justify-center rounded-md border border-transparent bg-orange-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-orange-700 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:outline-none"
               onClick={() => document.getElementById('fileInput')?.click()}
               disabled={isUploading}
             >
