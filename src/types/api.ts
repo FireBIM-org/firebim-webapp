@@ -2145,6 +2145,8 @@ export interface components {
       models_pending: number;
       /** Models Processing */
       models_processing: number;
+      /** Models Failed */
+      models_failed: number;
       /** Models Processed */
       models_processed: number;
     };
@@ -2454,12 +2456,18 @@ export interface components {
     };
     /** Body_upload_ids_ids_files_post */
     Body_upload_ids_ids_files_post: {
-      /** File */
+      /**
+       * File
+       * Format: binary
+       */
       file: string;
     };
     /** Body_upload_model_ifc_models_post */
     Body_upload_model_ifc_models_post: {
-      /** File */
+      /**
+       * File
+       * Format: binary
+       */
       file: string;
     };
     /** BuildInfo */
