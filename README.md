@@ -101,7 +101,7 @@ make dev      # starts Next.js with Turbopack at http://localhost:3000
 }
 ```
 
-A check's `status` is `ok`, `not configured` (Authentik without an issuer URL, counts as healthy), `error: HTTP <code>`, `error: timeout after <n> ms` or `error: unreachable`.
+A check's `status` is `ok`, `not configured` (Authentik without an issuer URL; a misconfiguration, so the endpoint reports `degraded`), `error: HTTP <code>`, `error: timeout after <n> ms` or `error: unreachable`.
 
 | Env var | Default | Meaning |
 |---------|---------|---------|

@@ -85,14 +85,16 @@ export async function runHealthCheck(
   }
 }
 
-/** Healthy when every check is `ok` or `not configured`. */
+/**
+ * Healthy only when every check is `ok`. `not configured` counts as unhealthy: every check
+ * covers a dependency the webapp needs (NextAuth throws without an Authentik
+ * issuer URL), so a missing setting is a misconfiguration, not an optional feature.
+ */
 export function aggregateHealth(checks: Record<string, HealthCheck>): {
   httpStatus: 200 | 503;
   report: HealthReport;
 } {
-  const healthy = Object.values(checks).every(
-    (check) => check.status === 'ok' || check.status === NOT_CONFIGURED.status,
-  );
+  const healthy = Object.values(checks).every((check) => check.status === 'ok');
   return {
     httpStatus: healthy ? 200 : 503,
     report: { status: healthy ? 'ok' : 'degraded', checks },
