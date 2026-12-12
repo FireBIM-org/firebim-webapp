@@ -7,8 +7,8 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 ## Commands
 
 - `pnpm install`, `pnpm dev`: local development
-- `pnpm format`, `pnpm lint`, `pnpm build`: run before committing
-- `make generate-api`: regenerate `src/types/api.ts` after updating `openapi.json` (never hand-edit that file)
+- `pnpm format`, `pnpm lint`, `pnpm tsc`, `pnpm test`, `pnpm build`: run before committing
+- `make generate-api`: regenerate `src/types/api.ts` from `openapi.json` (see API types below)
 - `make up-build`: run in Docker. Start the backend first with `docker compose up -d` in `firebim-api-server`.
   The webapp joins the `firebim-api-server_default` network; override with `FIREBIM_API_NETWORK`.
 
@@ -20,6 +20,17 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 - The browser never calls the backend directly. Requests go through `/api/proxy/[...path].ts`, which attaches the bearer token server-side.
 - Auth state comes from `src/contexts/AuthContext.tsx` (`useSession`).
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.
+
+## API types (`openapi.json`)
+
+`openapi.json` is a copy of the spec generated in `firebim-api-server`. `src/types/api.ts` is generated from it. Never edit either by hand.
+
+To pick up API changes, with both repos cloned side by side:
+
+1. In `firebim-api-server`, check out the version the webapp will run against (normally `main`) and run `make openapi`.
+2. Copy the spec: `cp ../firebim-api-server/openapi.json openapi.json`
+3. Run `make generate-api` to regenerate `src/types/api.ts`.
+4. Commit `openapi.json` and `src/types/api.ts` together, then fix any type errors (`pnpm tsc`).
 
 ## Branches and pull requests
 
@@ -37,10 +48,11 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 ## Operations-owned files
 
 These files are listed in [.github/CODEOWNERS](.github/CODEOWNERS) and need review from their owner:
-`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/pages/api/health.ts`.
+`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`.
 
 - Change them only when the task requires it, and say so in the PR description.
 - `next.config.ts` must keep `output: 'standalone'`; the image depends on it.
+- Keep `/api/livez` dependency-free: Kubernetes restarts the pod when it fails.
 - A new `NEXT_PUBLIC_*` variable needs a `_NAME_` placeholder in `.docker/.env` so it can be injected at container start. Call it out in the PR.
 - A new server-side environment variable affects production: add it to `.env.example` and call it out in the PR.
 - Never commit secrets or hardcode URLs.
