@@ -56,4 +56,4 @@ services:
 networks:
   firebim-api-server_default:
     external: true
-    name: ${FIREBIM_API_NETWORK:-firebim_api_server_lexicon_default}
+    name: ${FIREBIM_API_NETWORK:-firebim-api-server_default}

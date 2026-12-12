@@ -56,29 +56,13 @@ cp .env.example .env.local
 
 For Docker development, `.docker/.env` is a build-time placeholder file for public Next.js variables. Runtime values are supplied by `docker-compose.yml`.
 
-By default, `docker-compose.yml` matches the standard local FireBIM stack and joins the backend network `firebim_api_server_lexicon_default`. If your backend project uses another network name, set `FIREBIM_API_NETWORK` before starting the webapp:
+The defaults in `docker-compose.yml` match the dev values provisioned by the firebim-api-server Authentik blueprint, so no changes are required for a standard local setup.
+
+The container joins the backend's Docker network, `firebim-api-server_default` (the network Compose creates when the backend is started from a `firebim-api-server` checkout). If your backend runs under another Compose project name, set `FIREBIM_API_NETWORK` to its network before starting the webapp:
 
 ```bash
-FIREBIM_API_NETWORK=firebim_api_server_lexicon_default make up-build
+FIREBIM_API_NETWORK=<project>_default make up-build
 ```
-
-On Windows PowerShell:
-
-```powershell
-$env:FIREBIM_API_NETWORK = 'firebim_api_server_lexicon_default'
-make up-build
-```
-
-The standard local runtime values are:
-
-* `API_BACKEND_URL=http://api:8000`
-* `AUTHENTIK_ISSUER_URL=http://localhost:9080/application/o/firebim/`
-* `AUTHENTIK_INTERNAL_ISSUER_URL=http://authentik-server:9000/application/o/firebim/`
-* `AUTHENTIK_CLIENT_ID=firebim`
-* `AUTHENTIK_CLIENT_SECRET=local-dev-client-secret`
-* `FIREBIM_API_NETWORK=firebim_api_server_lexicon_default`
-
-That means the frontend container talks to your local API/Auth stack without any backend changes. Only update those values if your local ports, credentials, or Docker network name differ.
 
 ### 3a. Run with Docker (recommended)
 
@@ -118,7 +102,7 @@ make dev      # starts Next.js with Turbopack at http://localhost:3000
 }
 ```
 
-A check's `status` is `ok`, `not configured` (Authentik without an issuer URL, counts as healthy), `error: HTTP <code>`, `error: timeout after <n> ms` or `error: unreachable`.
+A check's `status` is `ok`, `not configured` (Authentik without an issuer URL; a misconfiguration, so the endpoint reports `degraded`), `error: HTTP <code>`, `error: timeout after <n> ms` or `error: unreachable`.
 
 | Env var | Default | Meaning |
 |---------|---------|---------|

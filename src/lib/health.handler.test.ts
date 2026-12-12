@@ -77,14 +77,15 @@ describe('/api/health', () => {
     });
   });
 
-  it('reports Authentik as not configured without an issuer URL', async () => {
+  it('reports degraded with Authentik not configured without an issuer URL', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}')),
     );
     const res = await call(await loadHandler({ API_BACKEND_URL: 'http://firebim-api:8000' }));
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(503);
     expect(res.body).toMatchObject({
+      status: 'degraded',
       checks: { authentik: { status: 'not configured', latency_ms: null } },
     });
   });

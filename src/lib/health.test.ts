@@ -130,9 +130,10 @@ describe('aggregateHealth', () => {
     });
   });
 
-  it('treats an unconfigured dependency as healthy', () => {
+  it('treats an unconfigured dependency as degraded', () => {
     const result = aggregateHealth({ api: ok, authentik: NOT_CONFIGURED });
-    expect(result.httpStatus).toBe(200);
+    expect(result.httpStatus).toBe(503);
+    expect(result.report.status).toBe('degraded');
     expect(result.report.checks.authentik).toEqual({ status: 'not configured', latency_ms: null });
   });
 
