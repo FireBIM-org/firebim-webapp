@@ -47,7 +47,7 @@ const EXPORT_PIXEL_RATIO = 4;
 
 type DragPayload = {
   kind: 'rule-node-template';
-  nodeType: 'start' | 'decision' | 'end';
+  nodeType: RuleData['element_type'];
   label: string;
   template: Record<string, unknown>;
   source?: 'local' | 'api';
@@ -82,6 +82,7 @@ type Props = {
   workspaceToLoad?: RuleBuilderWorkspace | null;
   onWorkspaceStateChange?: (workspace: RuleBuilderWorkspacePayload | null) => void;
   completenessIssueNodeIds?: string[];
+  ontologyIssueNodeIds?: string[];
 };
 
 type BranchHandle = 'true' | 'false' | 'unknown';
@@ -179,7 +180,11 @@ function clearTargetReferences(rule: RuleData, targetId: string): RuleData {
 }
 
 function allowsMultipleIncoming(rule: RuleData | undefined | null) {
-  return rule?.element_type === 'decision' || rule?.element_type === 'end';
+  return (
+    rule?.element_type === 'decision' ||
+    rule?.element_type === 'derive' ||
+    rule?.element_type === 'end'
+  );
 }
 
 function updateRuleBranch(rule: RuleData, branch: RuleBranch, targetId: string | null): RuleData {
@@ -302,6 +307,7 @@ function RuleCanvasInner({
   workspaceToLoad,
   onWorkspaceStateChange,
   completenessIssueNodeIds = [],
+  ontologyIssueNodeIds = [],
 }: Props) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const lastHandledDuplicateRequestId = useRef<number | null>(null);
@@ -322,7 +328,8 @@ function RuleCanvasInner({
   }, [nodes, selectedNodeId]);
 
   const visualNodes = useMemo(() => {
-    const issueIds = new Set(completenessIssueNodeIds);
+    const completenessIssueIds = new Set(completenessIssueNodeIds);
+    const ontologyIssueIds = new Set(ontologyIssueNodeIds);
 
     return nodes.map((node: Node) => {
       const rule = node.data?.rule as RuleData | undefined;
@@ -331,11 +338,13 @@ function RuleCanvasInner({
       const hasIncoming = edges.some((edge: Edge) => edge.target === node.id);
       const hasOutgoing = edges.some((edge: Edge) => edge.source === node.id);
       const isIsolated = !hasIncoming && !hasOutgoing;
-      const visualState = issueIds.has(node.id)
-        ? 'completeness-issue'
-        : isIsolated
-          ? 'dimmed'
-          : 'normal';
+      const visualState = ontologyIssueIds.has(node.id)
+        ? 'ontology-issue'
+        : completenessIssueIds.has(node.id)
+          ? 'completeness-issue'
+          : isIsolated
+            ? 'dimmed'
+            : 'normal';
 
       return {
         ...node,
@@ -345,7 +354,7 @@ function RuleCanvasInner({
         },
       };
     });
-  }, [completenessIssueNodeIds, edges, nodes]);
+  }, [completenessIssueNodeIds, edges, nodes, ontologyIssueNodeIds]);
 
   const entryNodeFileName = useMemo(() => {
     const startNode = nodes.find((node: Node) => {
@@ -469,6 +478,13 @@ function RuleCanvasInner({
       const branch = handleToBranch(handle);
       const sourceId = params.source;
       const targetId = params.target;
+
+      const sourceNode = nodes.find((node: Node) => node.id === sourceId);
+      const sourceRule = (sourceNode?.data?.rule as RuleData | undefined) || null;
+      if (sourceRule?.element_type === 'derive' && handle === 'false') {
+        window.alert('Derive rule elements have no false branch (only written / missing input).');
+        return;
+      }
 
       const targetNode = nodes.find((node: Node) => node.id === targetId);
       const targetRule = (targetNode?.data?.rule as RuleData | undefined) || null;
@@ -612,8 +628,9 @@ function RuleCanvasInner({
       setNodes((current: Node[]) => {
         const label = nextLabelWithBase(baseLabel, current);
 
+        const templateRule = template as RuleData;
         const rule: RuleData = {
-          ...(template as RuleData),
+          ...templateRule,
           id: canvasNodeId,
           label,
           true_path: null,
@@ -622,6 +639,12 @@ function RuleCanvasInner({
           graph_uri: null,
           element_id: payload.element_id || null,
         };
+
+        if (templateRule.element_type === 'derive') {
+          rule.expression = templateRule.expression ?? null;
+          rule.operator = null;
+          rule.value = null;
+        }
 
         const newNode: Node = {
           id: canvasNodeId,

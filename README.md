@@ -47,13 +47,37 @@ Wait for Authentik to finish initialising at [http://localhost:9080](http://loca
 
 ### 2. Configure the webapp
 
-Copy the example env file and adjust if needed:
+For local `pnpm` development, copy the example env file and adjust if needed:
 
 ```bash
 cp .env.example .env.local
 ```
 
-The defaults in `docker-compose.yml` match the dev values provisioned by the firebim-api-server Authentik blueprint, so no changes are required for a standard local setup.
+For Docker development, `.docker/.env` is a build-time placeholder file for public Next.js variables. Runtime values are supplied by `docker-compose.yml`.
+
+By default, `docker-compose.yml` matches the standard local FireBIM stack and joins the backend network `firebim_api_server_lexicon_default`. If your backend project uses another network name, set `FIREBIM_API_NETWORK` before starting the webapp:
+
+```bash
+FIREBIM_API_NETWORK=firebim_api_server_lexicon_default make up-build
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:FIREBIM_API_NETWORK = 'firebim_api_server_lexicon_default'
+make up-build
+```
+
+The standard local runtime values are:
+
+* `API_BACKEND_URL=http://api:8000`
+* `AUTHENTIK_ISSUER_URL=http://localhost:9080/application/o/firebim/`
+* `AUTHENTIK_INTERNAL_ISSUER_URL=http://authentik-server:9000/application/o/firebim/`
+* `AUTHENTIK_CLIENT_ID=firebim`
+* `AUTHENTIK_CLIENT_SECRET=local-dev-client-secret`
+* `FIREBIM_API_NETWORK=firebim_api_server_lexicon_default`
+
+That means the frontend container talks to your local API/Auth stack without any backend changes. Only update those values if your local ports, credentials, or Docker network name differ.
 
 ### 3a. Run with Docker (recommended)
 
@@ -79,10 +103,36 @@ make dev      # starts Next.js with Turbopack at http://localhost:3000
 
 ### Health checks
 
-The local health endpoint is available at [http://localhost:3000/api/health](http://localhost:3000/api/health). It checks the API and Authentik concurrently with a short timeout. A `degraded` response can happen when the backend `/health` endpoint is slow even though the backend is reachable; test the backend directly with:
+`/api/livez` is the Kubernetes liveness/readiness path: it always returns 200 while the Next.js server is serving and does not call the API or Authentik.
+
+`/api/health` is the aggregate health endpoint for humans, blackbox probes and dashboards (local: [http://localhost:3000/api/health](http://localhost:3000/api/health)). Kubernetes probes must not use it. It checks the API's `/health` and Authentik's OIDC discovery document concurrently, and returns 200 `ok` or 503 `degraded` with each check's result and latency:
+
+```json
+{
+  "status": "ok",
+  "checks": {
+    "api": { "status": "ok", "latency_ms": 2140 },
+    "authentik": { "status": "ok", "latency_ms": 38 }
+  }
+}
+```
+
+A check's `status` is `ok`, `not configured` (Authentik without an issuer URL, counts as healthy), `error: HTTP <code>`, `error: timeout after <n> ms` or `error: unreachable`.
+
+| Env var | Default | Meaning |
+|---------|---------|---------|
+| `HEALTH_API_TIMEOUT_MS` | `8000` | Max wait for the API's `/health`, which itself checks the database, S3, Celery and Authentik and can take several seconds |
+
+The Authentik discovery check times out after 5 s. If the API check reports a timeout even though the backend is reachable, test the backend directly with:
 
 ```bash
 curl http://localhost:8000/health
+```
+
+If the webapp container is attached to the backend Docker network, this should also work from inside the container:
+
+```bash
+docker exec <webapp-container> node -e "fetch('http://api:8000/health').then(async r => console.log(r.status, await r.text()))"
 ```
 
 ## Common tasks
@@ -107,7 +157,26 @@ Browser  ──►  Next.js (port 3000)
                 └─ /api/auth/…   ──►  NextAuth ──► Authentik (OIDC)
 ```
 
-Server-side NextAuth callbacks and the proxy route reach the backend and Authentik directly via the Docker network (or `localhost` via `extra_hosts` when running in a container).
+Server-side NextAuth callbacks and the proxy route reach the backend and Authentik directly via the Docker network. The browser-facing Authentik issuer stays on `localhost:9080`, with `extra_hosts` allowing the container to resolve that host binding when needed.
+
+### API proxy
+
+`/api/proxy/…` streams request and response bodies, adds the user's bearer token, forwards `X-Forwarded-For`, `X-Request-ID` and `traceparent`/`tracestate`, and mirrors `Retry-After`, `X-RateLimit-*` and `X-Request-ID` back to the browser. It only ever calls `API_BACKEND_URL`. Optional limits:
+
+| Env var | Default | Meaning |
+|---------|---------|---------|
+| `API_PROXY_TIMEOUT_MS` | `120000` | Max wait for the API's response headers, counted after the request body has been sent (slow uploads don't use it up) → 504 `UPSTREAM_TIMEOUT` |
+| `API_PROXY_MAX_BODY_BYTES` | `525336576` (500 MiB + 1 MiB, the API's upload limit plus multipart framing) | Max request body → 413 `PAYLOAD_TOO_LARGE` |
+
+If the API cannot be reached, or its response body fails before the first byte, the proxy answers 502 `UPSTREAM_UNAVAILABLE`. A download that fails after it has started is cut off, so the browser sees an incomplete download rather than an error body.
+
+### Content-Security-Policy reports
+
+The CSP is sent report-only (`next.config.ts`). Browsers post violations to `/api/csp-report`, which logs each one as a `csp-violation` JSON line (URLs without query strings, at most 60 lines a minute per process). Check those before switching to the enforcing header.
+
+### Telemetry
+
+The Next.js server is traced with OpenTelemetry (`src/instrumentation.ts`), configured by the standard `OTEL_*` env vars: `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`), `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_SERVICE_NAME` (default `firebim-webapp`), `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_TRACES_SAMPLER`/`OTEL_TRACES_SAMPLER_ARG` and `OTEL_SDK_DISABLED`. Without an OTLP endpoint, telemetry is a complete no-op. Only the `http/protobuf` (default) and `http/json` protocols are supported; with `grpc` the webapp logs a warning and leaves telemetry off. In Kubernetes these come from the `firebim-otel` ConfigMap.
 
 ## Rule Features
 
@@ -118,3 +187,10 @@ The webapp also includes two authenticated rule-focused areas:
 
 Both features follow the same Authentik/NextAuth setup and proxy-based API access as the rest of the application.
 
+## Ontologies page (registry sync)
+
+`/ontologies` lets a signed-in user pull ontology releases from the public FireBIM registry
+(https://firebim.org/documentation/ontologies/index.json — no credentials needed) into the connected
+API. It calls `POST /ontologies/sync/preview` to compare the registry with the local ontology store and
+`POST /ontologies/sync` to publish the missing versions (all new, or a selection). Another registry that
+serves the same index format can be entered as the source URL.

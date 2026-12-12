@@ -12,7 +12,7 @@ import {
 import { useMemo, useState } from 'react';
 
 import { RuleLibraryCategory, RuleNodeTemplate } from '../types';
-import { getNodePalette } from './RuleElementNode';
+import { compactExpression, compactTerm, formatValue, getNodePalette } from './RuleElementNode';
 
 type Props = {
   collapsed: boolean;
@@ -65,13 +65,17 @@ function NodeItem({
   };
 
   const palette = getNodePalette(item.type);
-  const targetClass = item.template.target_class?.trim();
-  const propertyPath = item.template.property_path?.trim();
+  const targetClass = compactTerm(item.template.target_class?.trim());
+  const propertyPath = compactTerm(item.template.property_path?.trim());
   const operator = item.template.operator?.trim();
-  const value =
-    item.template.value === null || item.template.value === undefined
-      ? null
-      : String(item.template.value);
+  const value = formatValue(item.template.value);
+  const expression = compactExpression(item.template.expression?.trim());
+  const description =
+    typeof item.template.config?.description === 'string' ? item.template.config.description : null;
+  const endKind =
+    typeof item.template.config?.end_kind === 'string' ? item.template.config.end_kind : null;
+  const nextRule =
+    typeof item.template.config?.next_rule === 'string' ? item.template.config.next_rule : null;
 
   return (
     <div
@@ -85,7 +89,13 @@ function NodeItem({
     >
       <div className={`border-b px-3 py-2 ${palette.header}`}>
         <div className={`text-[11px] font-semibold tracking-wide uppercase ${palette.badge}`}>
-          {item.type === 'start' ? 'Start' : item.type === 'decision' ? 'Decision' : 'End'}
+          {item.type === 'start'
+            ? 'Start'
+            : item.type === 'decision'
+              ? 'Decision'
+              : item.type === 'derive'
+                ? 'Derive'
+                : 'End'}
         </div>
 
         <div className="mt-1 font-medium text-gray-900">{item.label}</div>
@@ -103,17 +113,48 @@ function NodeItem({
               {propertyPath || 'Not set'}
             </div>
             <div>
-              <span className="font-medium text-gray-800">Operator / Value:</span>{' '}
-              {[operator || 'Not set', value || 'Not set'].join('  ')}
+              <span className="font-medium text-gray-800">Test:</span>{' '}
+              {operator === 'exists'
+                ? 'has a value (exists)'
+                : [operator || 'Not set', value || 'Not set'].join(' ')}
+            </div>
+          </div>
+        )}
+
+        {item.type === 'derive' && (
+          <div className="space-y-1 text-xs text-gray-600">
+            <div>
+              <span className="font-medium text-gray-800">Target class:</span>{' '}
+              {targetClass || 'Not set'}
+            </div>
+            <div>
+              <span className="font-medium text-gray-800">Writes property:</span>{' '}
+              {propertyPath || 'Not set'}
+            </div>
+            <div>
+              <span className="font-medium text-gray-800">Expression:</span>{' '}
+              <span className="font-mono">{expression || 'Not set'}</span>
             </div>
           </div>
         )}
 
         {item.type === 'end' && (
           <div className="text-xs text-gray-600">
+            {endKind ? (
+              <div>
+                <span className="font-medium text-gray-800">Outcome:</span>{' '}
+                {endKind === 'rule' && nextRule
+                  ? `continue in ${nextRule}`
+                  : endKind.replace('_', ' ')}
+              </div>
+            ) : null}
             <span className="font-medium text-gray-800">Output:</span> {value || 'Not set'}
           </div>
         )}
+
+        {description ? (
+          <p className="mt-2 text-[11px] leading-snug text-gray-500">{description}</p>
+        ) : null}
 
         {item.source === 'api' && (
           <div className="mt-2 text-[10px] text-orange-600 uppercase">stored</div>

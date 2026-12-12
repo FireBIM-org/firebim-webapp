@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 
 import type { BuildingGraphData } from '../types';
 
+import { getLimitErrorMessage } from '../../../utils/api-errors';
 import {
   fetchStoredBuildingGraphRaw,
   listStoredBuildingGraphs,
@@ -55,19 +56,18 @@ export function GraphToolbar() {
     try {
       setGraphError(null);
       const graphs = await listStoredBuildingGraphs();
-      const nextGraphs = graphs.map(
-        (graph): BuildingGraphData => ({
-          id: graph.graph_id,
-          label: graph.label ?? graph.graph_id,
-          graph_uri: graph.graph_uri ?? null,
-          source: graph.source ?? 'api',
-          triple_count: graph.triple_count ?? null,
-          ttl: null,
-          nodes: [],
-          edges: [],
-          ontology_catalog: cloneDefaultOntologyCatalog(),
-        }),
-      );
+      const nextGraphs = graphs.map((graph): BuildingGraphData => ({
+        id: graph.graph_id,
+        label: graph.label ?? graph.graph_id,
+        description: graph.description ?? null,
+        graph_uri: graph.graph_uri ?? null,
+        source: graph.source ?? 'api',
+        triple_count: graph.triple_count ?? null,
+        ttl: null,
+        nodes: [],
+        edges: [],
+        ontology_catalog: cloneDefaultOntologyCatalog(),
+      }));
 
       setAvailableGraphs(nextGraphs);
 
@@ -113,7 +113,13 @@ export function GraphToolbar() {
 
     try {
       const response = await fetchStoredBuildingGraphRaw(selected_graph_source);
-      const graph = parseBuildingGraphTtl(response, cloneDefaultOntologyCatalog());
+      const parsed = parseBuildingGraphTtl(response, cloneDefaultOntologyCatalog());
+      const listed = available_graphs.find((item) => item.id === selected_graph_source);
+      const graph: BuildingGraphData = {
+        ...parsed,
+        label: listed?.label ?? parsed.label,
+        description: listed?.description ?? parsed.description ?? null,
+      };
 
       setActiveGraphData(graph);
       setActiveGraphUri(graph.graph_uri ?? graph.id);
@@ -151,7 +157,10 @@ export function GraphToolbar() {
       setGraphUploadMessage(`Uploaded graph: ${result.graph_id}`);
     } catch (error) {
       setGraphUploadMessage(null);
-      setGraphError(error instanceof Error ? error.message : 'Graph upload failed');
+      setGraphError(
+        getLimitErrorMessage(error) ??
+          (error instanceof Error ? error.message : 'Graph upload failed'),
+      );
     } finally {
       setGraphUploading(false);
       setGraphLoading(false);
@@ -175,7 +184,8 @@ export function GraphToolbar() {
               <option value="">No stored graphs found</option>
             ) : (
               available_graphs.map((graph: BuildingGraphData) => (
-                <option key={graph.id} value={graph.id}>
+                <option key={graph.id} value={graph.id} title={graph.description ?? undefined}>
+                  {graph.source === 'ontop' ? '[Ontop] ' : ''}
                   {graph.label}
                   {graph.triple_count ? ` - ${graph.triple_count} triples` : ''}
                 </option>
@@ -256,6 +266,15 @@ export function GraphToolbar() {
           </div>
         ) : null}
       </div>
+
+      {graph_loaded && active_graph_data?.description ? (
+        <p
+          className="mt-2 text-xs whitespace-pre-line text-slate-600"
+          data-testid="graph-description"
+        >
+          {active_graph_data.description}
+        </p>
+      ) : null}
     </div>
   );
 }

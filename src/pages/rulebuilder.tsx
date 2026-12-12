@@ -1,6 +1,7 @@
 import {
   ArchiveBoxArrowDownIcon,
   BookOpenIcon,
+  ExclamationTriangleIcon,
   ArrowTopRightOnSquareIcon,
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
@@ -13,9 +14,19 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import type { RuleTermValidationIssue } from '@/utils/api-client';
+
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { env } from '@/config/env';
+import {
+  getOntologyLibrary,
+  readRuleBuilderOntologySelection,
+  refreshOntologyLibrary,
+  saveRuleBuilderOntologySelection,
+  validateRuleTermsAgainstOntologyLibrary,
+  type OntologyLibraryEntry,
+} from '@/features/ontologies/library';
 import {
   EXAMPLE_RULE_ELEMENTS,
   DetailedRuleElementListItem,
@@ -38,14 +49,17 @@ import {
   connectRuleElementBranch,
   checkRuleCompleteness,
   publishRule,
+  validateRule,
   createRuleBuilderWorkspace,
   updateRuleBuilderWorkspace,
 } from '@/features/rulebuilder/api';
 import {
   buildRuleDraftFromTree,
   buildRuleTreeFromStart,
+  describeRuleDraftValidationIssue,
   detectCyclesInRules,
   validateRuleDraft,
+  type RuleDraft,
 } from '@/features/rulebuilder/buildTree';
 import RuleCanvas from '@/features/rulebuilder/components/RuleCanvas';
 import RuleInspectorPanel from '@/features/rulebuilder/components/RuleInspectorPanel';
@@ -63,6 +77,7 @@ type ApiStatus = 'loading' | 'online' | 'offline';
 type PublishState = 'idle' | 'saving' | 'success' | 'error';
 type BuiltRuleEdgePhase = 'idle' | 'connected' | 'complete';
 type WorkspaceActionState = 'idle' | 'saving' | 'success' | 'error';
+type OntologyValidationStatus = 'idle' | 'checking' | 'complete' | 'error';
 
 type LibraryItem = RuleLibraryCategory['items'][number] & {
   id: string;
@@ -137,9 +152,11 @@ function normalizeLocalLibraryItems(): LibraryItem[] {
         ? 'local:start'
         : item.type === 'end'
           ? 'local:end'
-          : index === 0
-            ? 'local:decision'
-            : `local:${item.type}:${index}`;
+          : item.type === 'derive'
+            ? 'local:derive'
+            : index === 0 || item.id === 'local:decision'
+              ? 'local:decision'
+              : `local:${item.type}:${index}`;
 
     return {
       ...item,
@@ -342,10 +359,19 @@ export default function RuleBuilderPage() {
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [rulePublishState, setRulePublishState] = useState<PublishState>('idle');
   const [rulePublishMessage, setRulePublishMessage] = useState<string | null>(null);
+  const [ruleValidationWarnings, setRuleValidationWarnings] = useState<string[]>([]);
   const [buildAndSaveState, setBuildAndSaveState] = useState<PublishState>('idle');
   const [buildAndSaveMessage, setBuildAndSaveMessage] = useState<string | null>(null);
   const [completenessIssueNodeIds, setCompletenessIssueNodeIds] = useState<string[]>([]);
   const [workspaceState, setWorkspaceState] = useState<RuleBuilderWorkspacePayload | null>(null);
+  const [ontologyLibrary, setOntologyLibrary] = useState<OntologyLibraryEntry[]>([]);
+  const [selectedOntologyIds, setSelectedOntologyIds] = useState<string[]>([]);
+  const [ontologyValidationIssues, setOntologyValidationIssues] = useState<
+    RuleTermValidationIssue[]
+  >([]);
+  const [ontologyValidationStatus, setOntologyValidationStatus] =
+    useState<OntologyValidationStatus>('idle');
+  const [ontologyValidationError, setOntologyValidationError] = useState<string | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState<RuleBuilderWorkspaceSummary | null>(null);
   const [workspaceToLoad, setWorkspaceToLoad] = useState<RuleBuilderWorkspace | null>(null);
   const [workspaceList, setWorkspaceList] = useState<RuleBuilderWorkspaceSummary[]>([]);
@@ -366,6 +392,79 @@ export default function RuleBuilderPage() {
     () => [...localLibraryItems, ...storedElements],
     [localLibraryItems, storedElements],
   );
+
+  useEffect(() => {
+    setOntologyLibrary(getOntologyLibrary());
+    setSelectedOntologyIds(readRuleBuilderOntologySelection());
+
+    void refreshOntologyLibrary()
+      .then((entries) => setOntologyLibrary(entries))
+      .catch(() => {
+        // The cached library remains usable if ontology discovery is temporarily unavailable.
+      });
+  }, []);
+
+  const ontologyValidationRuleJson = useMemo(() => {
+    if (!workspaceState || workspaceState.nodes.length === 0) return null;
+    return JSON.stringify({
+      id: 'rulebuilder-workspace',
+      entry: workspaceState.entry_node_id || workspaceState.nodes[0]?.canvas_node_id || 'workspace',
+      elements: workspaceState.nodes.map((node) => ({
+        ...node.rule,
+        id: node.canvas_node_id,
+      })),
+    });
+  }, [workspaceState]);
+
+  useEffect(() => {
+    if (selectedOntologyIds.length === 0 || !ontologyValidationRuleJson) {
+      setOntologyValidationIssues([]);
+      setOntologyValidationStatus('idle');
+      setOntologyValidationError(null);
+      return;
+    }
+
+    let active = true;
+    const timeout = window.setTimeout(() => {
+      setOntologyValidationStatus('checking');
+      setOntologyValidationError(null);
+      void validateRuleTermsAgainstOntologyLibrary(
+        selectedOntologyIds,
+        JSON.parse(ontologyValidationRuleJson),
+      )
+        .then((response) => {
+          if (!active) return;
+          setOntologyValidationIssues(response.issues);
+          setOntologyValidationStatus('complete');
+        })
+        .catch((error: unknown) => {
+          if (!active) return;
+          setOntologyValidationIssues([]);
+          setOntologyValidationStatus('error');
+          setOntologyValidationError(
+            error instanceof Error ? error.message : 'Ontology term validation failed',
+          );
+        });
+    }, 450);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [ontologyValidationRuleJson, selectedOntologyIds]);
+
+  const ontologyIssuesByNode = useMemo(() => {
+    const grouped = new Map<string, RuleTermValidationIssue[]>();
+    for (const issue of ontologyValidationIssues) {
+      grouped.set(issue.node_id, [...(grouped.get(issue.node_id) ?? []), issue]);
+    }
+    return grouped;
+  }, [ontologyValidationIssues]);
+
+  const handleSelectedOntologyIdsChange = useCallback((ids: string[]) => {
+    setSelectedOntologyIds(ids);
+    saveRuleBuilderOntologySelection(ids);
+  }, []);
 
   const loadStoredRuleElements = useCallback(async () => {
     const items = await listRuleElementsDetailed();
@@ -559,7 +658,8 @@ export default function RuleBuilderPage() {
           const typeOrder: Record<string, number> = {
             start: 0,
             decision: 1,
-            end: 2,
+            derive: 2,
+            end: 3,
           };
 
           const aOrder = typeOrder[a.type] ?? 999;
@@ -597,6 +697,7 @@ export default function RuleBuilderPage() {
       return {
         start: 0,
         decision: 0,
+        derive: 0,
         end: 0,
       };
     }
@@ -607,6 +708,8 @@ export default function RuleBuilderPage() {
           counts.start += 1;
         } else if (node.rule.element_type === 'decision') {
           counts.decision += 1;
+        } else if (node.rule.element_type === 'derive') {
+          counts.derive += 1;
         } else if (node.rule.element_type === 'end') {
           counts.end += 1;
         }
@@ -616,13 +719,16 @@ export default function RuleBuilderPage() {
       {
         start: 0,
         decision: 0,
+        derive: 0,
         end: 0,
       },
     );
   }, [workspaceState]);
 
   const canBuildAndSaveRule =
-    canvasNodeCounts.start > 0 && canvasNodeCounts.decision > 0 && canvasNodeCounts.end > 0;
+    canvasNodeCounts.start > 0 &&
+    canvasNodeCounts.decision + canvasNodeCounts.derive > 0 &&
+    canvasNodeCounts.end > 0;
 
   const buildAndSaveButtonClass = useMemo(() => {
     const baseClass =
@@ -913,6 +1019,36 @@ export default function RuleBuilderPage() {
     return buildRuleDraftFromTree(baseId, builtTreeResult, ruleLabel);
   };
 
+  const runApiRuleValidation = async (draft: RuleDraft): Promise<string | null> => {
+    setRuleValidationWarnings([]);
+
+    let validation: Awaited<ReturnType<typeof validateRule>>;
+    try {
+      validation = await validateRule({ rule: draft });
+    } catch (error) {
+      // Validation is best-effort: publish still goes through the API's own checks.
+      console.warn('validateRule failed:', error);
+      return null;
+    }
+
+    const warnings = (validation.warnings || []).filter(
+      (warning): warning is string => typeof warning === 'string' && warning.trim() !== '',
+    );
+    setRuleValidationWarnings(warnings);
+
+    const errors = (validation.errors || []).filter(
+      (error): error is string => typeof error === 'string' && error.trim() !== '',
+    );
+
+    if (validation.valid === false || errors.length > 0) {
+      return errors.length > 0
+        ? `Rule validation failed: ${errors.join('; ')}`
+        : 'Rule validation failed';
+    }
+
+    return null;
+  };
+
   const handleConnectBuiltTree = async () => {
     const draft = buildCurrentRulesetDraft();
     if (!draft || !builtTreeResult) return;
@@ -933,9 +1069,7 @@ export default function RuleBuilderPage() {
     if (validationIssues.length > 0) {
       const issue = validationIssues[0];
       setRulePublishState('error');
-      setRulePublishMessage(
-        `Cannot connect rule: decision node "${issue.node_id}" is missing ${issue.missing_fields.join(', ')}`,
-      );
+      setRulePublishMessage(`Cannot connect rule: ${describeRuleDraftValidationIssue(issue)}`);
       return;
     }
 
@@ -973,7 +1107,7 @@ export default function RuleBuilderPage() {
       const issue = validationIssues[0];
       setRulePublishState('error');
       setRulePublishMessage(
-        `Cannot check completeness: decision node "${issue.node_id}" is missing ${issue.missing_fields.join(', ')}`,
+        `Cannot check completeness: ${describeRuleDraftValidationIssue(issue)}`,
       );
       return;
     }
@@ -1048,14 +1182,21 @@ export default function RuleBuilderPage() {
     if (validationIssues.length > 0) {
       const issue = validationIssues[0];
       setRulePublishState('error');
-      setRulePublishMessage(
-        `Cannot publish rule: decision node "${issue.node_id}" is missing ${issue.missing_fields.join(', ')}`,
-      );
+      setRulePublishMessage(`Cannot publish rule: ${describeRuleDraftValidationIssue(issue)}`);
       return;
     }
 
     try {
       setRulePublishState('saving');
+      setRulePublishMessage('Validating rule...');
+
+      const validationError = await runApiRuleValidation(draft);
+      if (validationError) {
+        setRulePublishState('error');
+        setRulePublishMessage(`Cannot publish rule: ${validationError}`);
+        return;
+      }
+
       setRulePublishMessage('Saving rule...');
 
       const baseRuleLabel = draft.label?.trim() || draft.id;
@@ -1114,10 +1255,11 @@ export default function RuleBuilderPage() {
     setBuiltRuleEdgePhase('idle');
     setRulePublishState('idle');
     setRulePublishMessage(null);
+    setRuleValidationWarnings([]);
 
     if (!workspaceState) {
       const message =
-        'No workspace is ready to build. Add start, decision and end nodes to the canvas.';
+        'No workspace is ready to build. Add start, decision/derive and end nodes to the canvas.';
       setBuildAndSaveState('error');
       setBuildAndSaveMessage(message);
       setRulePublishState('error');
@@ -1195,7 +1337,7 @@ export default function RuleBuilderPage() {
 
     if (validationIssues.length > 0) {
       const issue = validationIssues[0];
-      const message = `Cannot build rule: decision node "${issue.node_id}" is missing ${issue.missing_fields.join(', ')}`;
+      const message = `Cannot build rule: ${describeRuleDraftValidationIssue(issue)}`;
       setBuildAndSaveState('error');
       setBuildAndSaveMessage(message);
       setRulePublishState('error');
@@ -1231,6 +1373,13 @@ export default function RuleBuilderPage() {
       }
 
       setBuiltRuleEdgePhase('complete');
+      setRulePublishMessage('Validating rule...');
+
+      const validationError = await runApiRuleValidation(draft);
+      if (validationError) {
+        throw new Error(`Cannot build rule: ${validationError}`);
+      }
+
       setRulePublishMessage('Saving rule...');
 
       const baseRuleLabel = draft.label?.trim() || draft.id;
@@ -1292,6 +1441,13 @@ export default function RuleBuilderPage() {
     selectNode(nodeId, rule);
     setPublishState('idle');
     setPublishMessage(null);
+  };
+
+  const handleSelectOntologyIssueNode = (nodeId: string) => {
+    const node = workspaceState?.nodes.find((candidate) => candidate.canvas_node_id === nodeId);
+    if (!node) return;
+    handleSelectedNodeChange(nodeId, node.rule);
+    setInspectorCollapsed(false);
   };
 
   const toggleWorkspaceSelected = (workspaceId: string) => {
@@ -2014,7 +2170,54 @@ export default function RuleBuilderPage() {
               workspaceToLoad={workspaceToLoad}
               onWorkspaceStateChange={setWorkspaceState}
               completenessIssueNodeIds={completenessIssueNodeIds}
+              ontologyIssueNodeIds={[...ontologyIssuesByNode.keys()]}
             />
+            {selectedOntologyIds.length > 0 && ontologyIssuesByNode.size > 0 ? (
+              <div className="absolute bottom-3 left-3 z-10 max-h-64 w-[min(28rem,calc(100%-1.5rem))] overflow-y-auto rounded-lg border border-red-300 bg-white/95 p-3 shadow-lg backdrop-blur">
+                <div className="flex items-center gap-2 text-sm font-semibold text-red-800">
+                  <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
+                  Ontology term issues ({ontologyValidationIssues.length})
+                </div>
+                <p className="mt-1 text-xs text-red-700">
+                  {ontologyIssuesByNode.size} canvas node
+                  {ontologyIssuesByNode.size === 1 ? '' : 's'} use terms that are not in the ticked
+                  ontologies. Click a node, then either change the term, tick the ontology that
+                  defines it (Standard Library ontologies, right), or accept the term on purpose.
+                </p>
+                <div className="mt-2 space-y-2">
+                  {[...ontologyIssuesByNode.entries()].map(([nodeId, issues]) => {
+                    const node = workspaceState?.nodes.find(
+                      (candidate) => candidate.canvas_node_id === nodeId,
+                    );
+                    return (
+                      <button
+                        key={nodeId}
+                        type="button"
+                        onClick={() => handleSelectOntologyIssueNode(nodeId)}
+                        className="block w-full rounded-md border border-red-200 bg-red-50 px-3 py-2 text-left hover:bg-red-100"
+                      >
+                        <span className="block text-xs font-semibold text-red-900">
+                          {node?.rule.label || node?.rule.id || nodeId}
+                        </span>
+                        {issues.map((issue) => (
+                          <span
+                            key={`${issue.field}-${issue.value}`}
+                            className="mt-0.5 block text-[11px] text-red-700"
+                          >
+                            {issue.message}
+                          </span>
+                        ))}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+            {selectedOntologyIds.length > 0 && ontologyValidationStatus === 'error' ? (
+              <div className="absolute bottom-3 left-3 z-10 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 shadow-lg">
+                Ontology validation unavailable: {ontologyValidationError}
+              </div>
+            ) : null}
           </div>
 
           <RuleInspectorPanel
@@ -2023,6 +2226,13 @@ export default function RuleBuilderPage() {
             selectedRule={selectedRule}
             onChange={handleInspectorChange}
             onBuildTree={handleBuildTreeFromSelectedStartNode}
+            ontologyLibrary={ontologyLibrary}
+            selectedOntologyIds={selectedOntologyIds}
+            onSelectedOntologyIdsChange={handleSelectedOntologyIdsChange}
+            validationIssues={ontologyValidationIssues.filter(
+              (issue) => issue.node_id === selectedNodeId,
+            )}
+            validationStatus={ontologyValidationStatus}
           />
 
           {builtTreeResult ? (
@@ -2184,6 +2394,22 @@ export default function RuleBuilderPage() {
                         {rulePublishMessage}
                       </p>
                     )}
+
+                    {ruleValidationWarnings.length > 0 && (
+                      <div
+                        role="status"
+                        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                      >
+                        <div className="font-semibold">
+                          Validation warning{ruleValidationWarnings.length > 1 ? 's' : ''}
+                        </div>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                          {ruleValidationWarnings.map((warning: string, index: number) => (
+                            <li key={`${index}-${warning}`}>{warning}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -2205,7 +2431,8 @@ export default function RuleBuilderPage() {
           workspaceMessage ||
           publishMessage ||
           rulePublishMessage ||
-          buildAndSaveMessage) && (
+          buildAndSaveMessage ||
+          ruleValidationWarnings.length > 0) && (
           <div className="border-t border-gray-200 bg-white px-4 py-2 text-xs text-gray-600">
             <div className="flex flex-wrap items-center gap-3">
               {activeWorkspace && (
@@ -2264,6 +2491,13 @@ export default function RuleBuilderPage() {
                   }
                 >
                   {buildAndSaveMessage}
+                </span>
+              )}
+              {ruleValidationWarnings.length > 0 && (
+                <span className="text-amber-700">
+                  {ruleValidationWarnings.length} validation warning
+                  {ruleValidationWarnings.length > 1 ? 's' : ''}:{' '}
+                  {ruleValidationWarnings.join('; ')}
                 </span>
               )}
             </div>

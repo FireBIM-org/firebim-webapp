@@ -6,6 +6,7 @@ import type {
   DiagnosticRunResponse,
   CheckRunOptions,
   CheckRunResponse,
+  GraphAssertion,
   GraphHealthResponse,
   RuleDefinition,
   RuleHealthResponse,
@@ -24,6 +25,12 @@ const DEFAULT_CHECK_OPTIONS: Required<CheckRunOptions> = {
   include_targets: true,
   include_trace: true,
   debug: false,
+  persist_derived: false,
+  use_derived_from: [],
+  target_nodes: [],
+  schema: 'auto',
+  overrides: [],
+  include_questions: true,
 };
 
 type DeleteRuleInput = {
@@ -35,6 +42,8 @@ type GraphListApiItem = {
   graph_id: string;
   graph_uri?: string | null;
   label?: string | null;
+  /** what the graph says about itself (`<graph_uri> rdfs:comment`), e.g. which rules it is meant for */
+  description?: string | null;
   source?: string | null;
   triple_count?: number | null;
 };
@@ -43,7 +52,9 @@ type GraphFetchApiResponse = {
   success?: boolean;
   graph_id: string;
   graph_uri: string;
-  ttl: string;
+  ttl?: string | null;
+  nodes?: any[];
+  edges?: any[];
   label?: string | null;
   source?: string | null;
   triple_count?: number | null;
@@ -60,6 +71,7 @@ type PublishRuleJsonResponse = {
   error?: string | null;
   message?: string | null;
   fallback?: boolean;
+  warnings?: string[];
 };
 
 type PublishGraphJsonRequest = {
@@ -224,6 +236,7 @@ function normalizeGraphListItems(input: unknown): GraphListApiItem[] {
       graph_id,
       graph_uri,
       label: (graph.label as string | undefined) ?? (graph.name as string | undefined) ?? graph_id,
+      description: (graph.description as string | undefined) ?? null,
       source: (graph.source as string | undefined) ?? (graph_uri ? 'api' : null),
       triple_count: typeof graph.triple_count === 'number' ? graph.triple_count : null,
     });
@@ -316,6 +329,24 @@ export function parseBuildingGraphTtl(
   payload: GraphFetchApiResponse,
   ontology_catalog: BuildingGraphData['ontology_catalog'],
 ): BuildingGraphData {
+  if (payload.nodes && payload.nodes.length > 0) {
+    return {
+      id: payload.graph_id,
+      label: payload.label ?? payload.graph_id,
+      graph_uri: payload.graph_uri,
+      source: payload.source ?? 'api',
+      triple_count: payload.triple_count ?? null,
+      ttl: payload.ttl ?? null,
+      nodes: payload.nodes,
+      edges: payload.edges ?? [],
+      ontology_catalog,
+    };
+  }
+
+  if (!payload.ttl) {
+    throw new Error('Graph payload must include either ttl or nodes/edges');
+  }
+
   const prefixes = Object.fromEntries(
     Array.from(payload.ttl.matchAll(/PREFIX\s+([A-Za-z][\w-]*):\s*<([^>]+)>/g)).map((match) => [
       match[1],
@@ -430,6 +461,14 @@ export async function getRulesHealth(): Promise<RuleHealthResponse> {
   return res.json();
 }
 
+/** "Start: Flow-UseCategory" → "Flow-UseCategory" (the API does the same when a rule has no title). */
+export function displayRuleTitle(label: string | null | undefined): string | null {
+  if (!label) return null;
+  const text = label.trim();
+  const match = /^start\s*[:\-–]\s*(.+)$/i.exec(text);
+  return (match ? match[1] : text).trim() || null;
+}
+
 export async function listRules(): Promise<RuleListItem[]> {
   const res = await fetch(`${env.apiBaseUrl}/rules/list`);
 
@@ -463,9 +502,12 @@ export async function listRules(): Promise<RuleListItem[]> {
       getRuleIdFromGraphUri(graph_uri) ??
       `rule-${index}`;
 
+    const start_label =
+      (raw.label as string | undefined) ?? (raw.name as string | undefined) ?? null;
     return {
       rule_id,
-      label: (raw.label as string | undefined) ?? (raw.name as string | undefined) ?? rule_id,
+      label: (raw.title as string | undefined) ?? displayRuleTitle(start_label) ?? rule_id,
+      start_label,
       graph_uri,
       source: raw.source === 'example' ? 'example' : 'api',
       entry: (raw.entry as string | undefined) ?? null,
@@ -562,6 +604,37 @@ export async function publishRuleJson(input: unknown): Promise<PublishRuleJsonRe
   });
 
   return parseJsonResponse<PublishRuleJsonResponse>(res);
+}
+
+export type GraphAnswersResponse = {
+  success: boolean;
+  graph_id: string;
+  graph_uri: string;
+  base_graph_id: string;
+  created: boolean;
+  applied: number;
+  triple_count: number;
+  message: string;
+};
+
+/** Write answers into the answered copy of a graph (`<graph_id>--answered`; created on the first call). */
+export async function answerBuildingGraph(input: {
+  graph_id: string;
+  assertions: GraphAssertion[];
+  answered_graph_id?: string | null;
+}): Promise<GraphAnswersResponse> {
+  const res = await fetch(
+    `${env.apiBaseUrl}/graphs/${encodeURIComponent(input.graph_id)}/answers`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        assertions: input.assertions,
+        ...(input.answered_graph_id ? { answered_graph_id: input.answered_graph_id } : {}),
+      }),
+    },
+  );
+  return parseJsonResponse<GraphAnswersResponse>(res);
 }
 
 export async function getGraphsHealth(): Promise<GraphHealthResponse> {

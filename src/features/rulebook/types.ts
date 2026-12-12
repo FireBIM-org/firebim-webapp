@@ -1,13 +1,18 @@
+import type { components } from '@/types/api';
+
 export type RuleHealthResponse = {
   status?: string;
   ok?: boolean;
 };
 
-export type RuleElementType = 'start' | 'decision' | 'end';
+export type RuleElementType = 'start' | 'decision' | 'end' | 'derive';
 
 export type RuleListItem = {
   rule_id: string;
+  /** Human-facing name (the API's title; falls back to the start label without "Start:"). */
   label: string;
+  /** The start element's raw label, kept for reference. */
+  start_label?: string | null;
   graph_uri?: string | null;
   source: 'api' | 'example';
   entry?: string | null;
@@ -26,6 +31,7 @@ export type RuleDefinition = {
     property_path?: string | null;
     operator?: string | null;
     value?: unknown;
+    expression?: string | null;
     true_path?: string | null;
     false_path?: string | null;
     unknown_path?: string | null;
@@ -55,6 +61,10 @@ export type RuleRunnerItem = {
   rule_id: string;
   label: string;
   graph_uri?: string | null;
+  /** Set on items the runner added itself because an earlier rule's end element links to this rule. */
+  chained_from?: { rule_id: string; end_node_id: string } | null;
+  /** Only these targets are evaluated (the ones that reached the linking end element). */
+  target_nodes?: string[];
 };
 
 export type BuildingGraphTargetClass =
@@ -97,6 +107,8 @@ export type BuildingGraphEdge = {
 export type BuildingGraphData = {
   id: string;
   label: string;
+  /** the graph's own note about itself (rdfs:comment on the graph URI) — e.g. expected rule outcomes */
+  description?: string | null;
   graph_uri?: string | null;
   source?: string | null;
   triple_count?: number | null;
@@ -111,6 +123,43 @@ export type GraphHealthResponse = {
   graph_uri_example?: string;
 };
 
+/** A fact a person asserts about the building graph: `subject property value`. */
+export type GraphAssertion = {
+  subject: string;
+  property: string;
+  value: unknown;
+  datatype?: string | null;
+  replace?: boolean;
+};
+
+/** What a rule would need to know about one target to get past an Unknown (from the API). */
+export type CheckQuestion = {
+  target_node: string;
+  node_id: string;
+  node_type: 'decision' | 'derive' | string;
+  label?: string | null;
+  property_path: string;
+  operator?: string | null;
+  value?: unknown;
+  reason_code?: string | null;
+  message?: string | null;
+  kind: 'boolean' | 'choice' | 'number' | 'text' | string;
+  options: unknown[];
+  current_value?: unknown;
+  write_subject?: string | null;
+  write_property?: string | null;
+  problem?: string | null;
+};
+
+/** A question as the Rule Runner shows it: which run asked it. */
+export type OpenQuestion = CheckQuestion & {
+  rule_id: string;
+  rule_label: string;
+  runner_item_id: string;
+  /** stable key: write_subject|write_property (or target|path when the answer cannot be written) */
+  key: string;
+};
+
 export type CheckRunOptions = {
   solver?: 'standard' | 'horizontal' | 'vertical';
   inference?: 'none' | 'rdfs' | 'owlrl' | 'both';
@@ -120,7 +169,15 @@ export type CheckRunOptions = {
   include_targets?: boolean;
   include_trace?: boolean;
   debug?: boolean;
+  persist_derived?: boolean;
+  use_derived_from?: string[];
+  target_nodes?: string[];
+  schema?: string;
+  overrides?: GraphAssertion[];
+  include_questions?: boolean;
 };
+
+export type DerivedValue = components['schemas']['CheckDerivedValue'];
 
 export type CheckTargetTraceItem = {
   step_index?: number;
@@ -135,6 +192,7 @@ export type CheckTargetResult = {
   target_class?: string | null;
   status: string;
   message?: string | null;
+  terminal_node_id?: string | null;
   trace?: CheckTargetTraceItem[];
 };
 
@@ -165,6 +223,19 @@ export type CheckRunResponse = {
   report_text?: string | null;
   report_graph_ttl?: string | null;
   debug?: Record<string, unknown>;
+  derived_values?: DerivedValue[];
+  derived_graph_uri?: string | null;
+  derived_persisted?: boolean;
+  questions?: CheckQuestion[];
+  end_nodes?: Array<{
+    end_node_id: string;
+    terminal_value?: string | null;
+    terminal_kind?: string | null;
+    label?: string | null;
+    output_text?: string | null;
+    next_rule?: string | null;
+    count?: number;
+  }>;
 };
 
 export type DiagnosticSequenceEvent = {
@@ -243,11 +314,35 @@ export type ExecutionStep = {
   node_results: Record<string, NodeEvaluationResult>;
   console_lines: string[];
   active_node_ids?: string[];
+  derived_values?: DerivedValue[];
+  derived_graph_uri?: string | null;
+  derived_persisted?: boolean;
   raw_json?: unknown;
+};
+
+/** One line per rule run: what the runner actually checked. */
+export type RunSummary = {
+  runner_item_id: string;
+  rule_id: string;
+  rule_label: string;
+  success: boolean;
+  error?: string | null;
+  total_targets: number;
+  passed: number;
+  failed: number;
+  unknown: number;
+  target_classes_required: string[];
+  missing_target_classes: string[];
+  missing_properties: string[];
+  chained_from?: string | null;
 };
 
 export type ExecutionTimeline = {
   graph_id: string;
   steps: ExecutionStep[];
   raw_result?: unknown;
+  /** Open questions (Unknown targets) collected over every run of the timeline. */
+  questions?: OpenQuestion[];
+  /** What each run checked (0 targets = the rule found nothing to check in this graph). */
+  run_summaries?: RunSummary[];
 };

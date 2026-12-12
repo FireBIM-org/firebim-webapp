@@ -89,6 +89,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/graphs/{graph_id}/answers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Answer Graph
+     * @description Write answers (facts the model did not state) into an answered copy of `graph_id` and publish that copy.
+     *
+     *     The first call copies the base graph to `<graph_id>--answered`; later calls extend the copy, so a person can
+     *     answer the open questions of a rule run one at a time and re-run against the same copy.
+     */
+    post: operations['answer_graph_graphs__graph_id__answers_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/graphs/{graph_id}': {
     parameters: {
       query?: never;
@@ -162,7 +185,11 @@ export interface paths {
     get: operations['get_model_ifc_models__id__get'];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete Model
+     * @description Delete an IFC model, its related data in DB, and its files in S3.
+     */
+    delete: operations['delete_model_ifc_models__id__delete'];
     options?: never;
     head?: never;
     patch?: never;
@@ -182,6 +209,26 @@ export interface paths {
     get: operations['download_model_ifc_models__id__download_get'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ifc-models/{id}/data-payload': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload Data Payload
+     * @description Bulk upload IFC model data (entities, properties, relationships) into SQL tables.
+     */
+    post: operations['upload_data_payload_ifc_models__id__data_payload_post'];
     delete?: never;
     options?: never;
     head?: never;
@@ -382,6 +429,26 @@ export interface paths {
     put?: never;
     /** Score Rule Ontology Similarity */
     post: operations['score_rule_ontology_similarity_lexicon_catalog_rule_ontology_similarity_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lexicon/catalog/rule-term-validation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Validate Rule Terms
+     * @description Validate rule target classes and property paths against the selected ontologies.
+     */
+    post: operations['validate_rule_terms_lexicon_catalog_rule_term_validation_post'];
     delete?: never;
     options?: never;
     head?: never;
@@ -886,6 +953,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/ontologies': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Ontologies
+     * @description List every ontology family/country currently published in this API.
+     */
+    get: operations['list_ontologies_ontologies_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/ontologies/publish': {
     parameters: {
       query?: never;
@@ -897,6 +984,106 @@ export interface paths {
     put?: never;
     /** Publish Ontology */
     post: operations['publish_ontology_ontologies_publish_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ontologies/sync/source': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Sync Source
+     * @description The public registry this API syncs from by default (no credentials needed to read it).
+     */
+    get: operations['get_sync_source_ontologies_sync_source_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ontologies/sync/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview Ontology Sync
+     * @description Fetch a registry index and report what a sync would publish, update or skip. Publishes nothing.
+     */
+    post: operations['preview_ontology_sync_ontologies_sync_preview_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ontologies/sync': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sync Ontologies
+     * @description Pull ontology releases from a public registry (default: firebim.org) into this API.
+     *
+     *     New versions are published; existing versions are left untouched unless ``overwrite`` is set.
+     *     Use ``selections`` to sync specific ``family/country/version`` items, or ``dry_run`` to preview.
+     */
+    post: operations['sync_ontologies_ontologies_sync_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ontologies/sync/jobs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Ontology Sync Job
+     * @description Queue an ontology sync so large releases do not hold an HTTP request open.
+     */
+    post: operations['start_ontology_sync_job_ontologies_sync_jobs_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ontologies/sync/jobs/{job_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Ontology Sync Job */
+    get: operations['get_ontology_sync_job_ontologies_sync_jobs__job_id__get'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1815,6 +2002,27 @@ export interface components {
        * @default 100000
        */
       max_steps: number;
+      /**
+       * Schema
+       * @description see CheckRunOptions.schema
+       * @default auto
+       */
+      schema: string;
+      /**
+       * Use Derived From
+       * @description see CheckRunOptions.use_derived_from
+       */
+      use_derived_from?: string[];
+      /**
+       * Target Nodes
+       * @description see CheckRunOptions.target_nodes
+       */
+      target_nodes?: string[];
+      /**
+       * Overrides
+       * @description see CheckRunOptions.overrides
+       */
+      overrides?: components['schemas']['GraphAssertion'][];
     };
     /** BlindCheckRunRequest */
     BlindCheckRunRequest: {
@@ -1860,6 +2068,8 @@ export interface components {
       message_counts?: {
         [key: string]: number;
       };
+      /** Derived Values */
+      derived_values?: components['schemas']['CheckDerivedValue'][];
       /** Debug */
       debug?: {
         [key: string]: unknown;
@@ -1951,6 +2161,25 @@ export interface components {
       /** Warnings */
       warnings?: components['schemas']['CompatibilityWarning'][];
     };
+    /** CheckDerivedValue */
+    CheckDerivedValue: {
+      /** Target */
+      target: string;
+      /** Property */
+      property: string;
+      /** Value */
+      value?: unknown;
+      /** Node Id */
+      node_id?: string | null;
+      /** Expression */
+      expression?: string | null;
+      /** Inputs */
+      inputs?: {
+        [key: string]: unknown;
+      };
+      /** Overwrote Previous */
+      overwrote_previous?: unknown;
+    };
     /** CheckDiagnosticResponse */
     CheckDiagnosticResponse: {
       /**
@@ -1991,6 +2220,20 @@ export interface components {
       debug?: {
         [key: string]: unknown;
       };
+      /** Derived Values */
+      derived_values?: components['schemas']['CheckDerivedValue'][];
+      /** Derived Graph Uri */
+      derived_graph_uri?: string | null;
+      /**
+       * Derived Persisted
+       * @default false
+       */
+      derived_persisted: boolean;
+      /**
+       * Questions
+       * @description What the rule would need to know for the targets that ended Unknown (answer with options.overrides or POST /graphs/{graph_id}/answers and run again)
+       */
+      questions?: components['schemas']['CheckQuestion'][];
       /** Compiled Rule */
       compiled_rule?: {
         [key: string]: unknown;
@@ -2069,6 +2312,11 @@ export interface components {
       /** Analysis Code */
       analysis_code?: string | null;
       /**
+       * Next Rule
+       * @description end_kind 'rule': rule that continues for these targets
+       */
+      next_rule?: string | null;
+      /**
        * Count
        * @default 0
        */
@@ -2080,6 +2328,52 @@ export interface components {
       end_node_id: string;
       /** Target Nodes */
       target_nodes?: string[];
+    };
+    /**
+     * CheckQuestion
+     * @description What a rule would need to know about one target to get past an Unknown.
+     */
+    CheckQuestion: {
+      /** Target Node */
+      target_node: string;
+      /** Node Id */
+      node_id: string;
+      /**
+       * Node Type
+       * @default decision
+       */
+      node_type: string;
+      /** Label */
+      label?: string | null;
+      /** Property Path */
+      property_path: string;
+      /** Operator */
+      operator?: string | null;
+      /** Value */
+      value?: unknown | null;
+      /** Reason Code */
+      reason_code?: string | null;
+      /** Message */
+      message?: string | null;
+      /**
+       * Kind
+       * @description boolean | choice | number | text
+       * @default text
+       */
+      kind: string;
+      /** Options */
+      options?: unknown[];
+      /** Current Value */
+      current_value?: unknown | null;
+      /**
+       * Write Subject
+       * @description Where an answer is written (None if ambiguous)
+       */
+      write_subject?: string | null;
+      /** Write Property */
+      write_property?: string | null;
+      /** Problem */
+      problem?: string | null;
     };
     /** CheckRunEngineInfo */
     CheckRunEngineInfo: {
@@ -2115,6 +2409,11 @@ export interface components {
        * @default false
        */
       diagnostics_enabled: boolean;
+      /**
+       * Merged Schemas
+       * @description Published ontologies (family/country/version) whose schema subset was merged into the graph
+       */
+      merged_schemas?: string[];
     };
     /** CheckRunOptions */
     CheckRunOptions: {
@@ -2198,6 +2497,39 @@ export interface components {
        * @default false
        */
       diagnostic_success_only: boolean;
+      /**
+       * Persist Derived
+       * @description Publish values written by derive elements to the derived named graph of this graph/rule
+       * @default false
+       */
+      persist_derived: boolean;
+      /**
+       * Use Derived From
+       * @description Rule ids whose persisted derived graphs are merged into the building graph before evaluation
+       */
+      use_derived_from?: string[];
+      /**
+       * Overrides
+       * @description Facts to assert on the building graph for this run only (a person's answers / what-if)
+       */
+      overrides?: components['schemas']['GraphAssertion'][];
+      /**
+       * Include Questions
+       * @description Return open questions for the targets that ended Unknown
+       * @default true
+       */
+      include_questions: boolean;
+      /**
+       * Target Nodes
+       * @description Restrict the run to these target IRIs (used by the RuleBook to chain a rule only for the targets that reached an end element with next_rule)
+       */
+      target_nodes?: string[];
+      /**
+       * Schema
+       * @description Which published ontologies' schema triples (subClassOf, subPropertyOf, equivalentClass/Property, inverseOf) are merged into the building graph before evaluation: 'auto' = every ontology whose namespace the rule uses, 'none' = no merge, or a comma-separated list of family/country[/version]
+       * @default auto
+       */
+      schema: string;
     };
     /** CheckRunRequest */
     CheckRunRequest: {
@@ -2283,6 +2615,20 @@ export interface components {
       debug?: {
         [key: string]: unknown;
       };
+      /** Derived Values */
+      derived_values?: components['schemas']['CheckDerivedValue'][];
+      /** Derived Graph Uri */
+      derived_graph_uri?: string | null;
+      /**
+       * Derived Persisted
+       * @default false
+       */
+      derived_persisted: boolean;
+      /**
+       * Questions
+       * @description What the rule would need to know for the targets that ended Unknown (answer with options.overrides or POST /graphs/{graph_id}/answers and run again)
+       */
+      questions?: components['schemas']['CheckQuestion'][];
     };
     /** CheckTargetResult */
     CheckTargetResult: {
@@ -2338,6 +2684,79 @@ export interface components {
       /** Message */
       message: string;
     };
+    /**
+     * GraphAnswersRequest
+     * @description Write a person's answers into an *answered copy* of a building graph (the original is never changed).
+     */
+    GraphAnswersRequest: {
+      /** Assertions */
+      assertions: components['schemas']['GraphAssertion'][];
+      /**
+       * Answered Graph Id
+       * @description Id of the answered copy (default '<graph_id>--answered'); answering again extends the same copy
+       */
+      answered_graph_id?: string | null;
+    };
+    /** GraphAnswersResponse */
+    GraphAnswersResponse: {
+      /**
+       * Success
+       * @default true
+       */
+      success: boolean;
+      /**
+       * Graph Id
+       * @description The answered copy
+       */
+      graph_id: string;
+      /** Graph Uri */
+      graph_uri: string;
+      /** Base Graph Id */
+      base_graph_id: string;
+      /**
+       * Created
+       * @description False when the answered copy already existed and was extended
+       */
+      created: boolean;
+      /** Applied */
+      applied: number;
+      /** Triple Count */
+      triple_count: number;
+      /** Message */
+      message: string;
+    };
+    /**
+     * GraphAssertion
+     * @description A fact supplied by a person: `subject property value` (replaces existing values of that property).
+     */
+    GraphAssertion: {
+      /**
+       * Subject
+       * @description IRI of the node the fact is about
+       */
+      subject: string;
+      /**
+       * Property
+       * @description IRI of the property
+       */
+      property: string;
+      /**
+       * Value
+       * @description Literal value (bool / number / string) or {"iri": ...} for a resource
+       */
+      value: unknown;
+      /**
+       * Datatype
+       * @description Optional XSD local name or IRI, or 'iri'
+       */
+      datatype?: string | null;
+      /**
+       * Replace
+       * @description Remove the existing values of the property first
+       * @default true
+       */
+      replace: boolean;
+    };
     /** GraphDeleteResponse */
     GraphDeleteResponse: {
       /**
@@ -2366,7 +2785,15 @@ export interface components {
       /** Graph Uri */
       graph_uri: string;
       /** Ttl */
-      ttl: string;
+      ttl?: string | null;
+      /** Nodes */
+      nodes?: {
+        [key: string]: unknown;
+      }[];
+      /** Edges */
+      edges?: {
+        [key: string]: unknown;
+      }[];
     };
     /** GraphListItem */
     GraphListItem: {
@@ -2374,6 +2801,10 @@ export interface components {
       graph_uri: string;
       /** Triple Count */
       triple_count?: number | null;
+      /** Label */
+      label?: string | null;
+      /** Source */
+      source?: string | null;
     };
     /** GraphListResponse */
     GraphListResponse: {
@@ -2505,6 +2936,70 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components['schemas']['ValidationError'][];
+    };
+    /** IfcEntityCreate */
+    IfcEntityCreate: {
+      /** Id */
+      id: string;
+      /** Type */
+      type: string;
+      /** Globalid */
+      globalId: string;
+      /** Name */
+      name?: string | null;
+      /**
+       * Attributes
+       * @default {}
+       */
+      attributes: {
+        [key: string]: unknown;
+      };
+      /** Parentid */
+      parentId?: string | null;
+    };
+    /** IfcPropertyCreate */
+    IfcPropertyCreate: {
+      /** Entity Id */
+      entity_id: string;
+      /** Property Set Name */
+      property_set_name: string;
+      /** Property Name */
+      property_name: string;
+      /** Value */
+      value: string;
+      /** Value Type */
+      value_type: string;
+    };
+    /** IfcQuantityCreate */
+    IfcQuantityCreate: {
+      /** Entity Id */
+      entity_id: string;
+      /** Quantity Set Name */
+      quantity_set_name: string;
+      /** Quantity Name */
+      quantity_name: string;
+      /** Value */
+      value: string;
+      /** Value Type */
+      value_type: string;
+    };
+    /** IfcSqlDataUpload */
+    IfcSqlDataUpload: {
+      /**
+       * Entities
+       * @default []
+       */
+      entities: components['schemas']['IfcEntityCreate'][];
+      /**
+       * Properties
+       * @default []
+       */
+      properties: components['schemas']['IfcPropertyCreate'][];
+      /**
+       * Quantities
+       * @default []
+       */
+      quantities: components['schemas']['IfcQuantityCreate'][];
     };
     /** LexiconAcceptedTarget */
     LexiconAcceptedTarget: {
@@ -3669,6 +4164,119 @@ export interface components {
       /** Matches */
       matches?: components['schemas']['LexiconRuleSimilarityMatch'][];
     };
+    /** LexiconRuleTermValidationFieldResult */
+    LexiconRuleTermValidationFieldResult: {
+      /**
+       * Field
+       * @enum {string}
+       */
+      field: 'target_class' | 'property_path';
+      /**
+       * Expected Kind
+       * @enum {string}
+       */
+      expected_kind: 'class' | 'property';
+      /** Value */
+      value: string;
+      /** Valid */
+      valid: boolean;
+      /** Matches */
+      matches?: components['schemas']['LexiconRuleTermValidationMatch'][];
+      issue?: components['schemas']['LexiconRuleTermValidationIssue'] | null;
+    };
+    /** LexiconRuleTermValidationIssue */
+    LexiconRuleTermValidationIssue: {
+      /** Rule Id */
+      rule_id: string;
+      /** Node Id */
+      node_id: string;
+      /**
+       * Field
+       * @enum {string}
+       */
+      field: 'target_class' | 'property_path';
+      /**
+       * Expected Kind
+       * @enum {string}
+       */
+      expected_kind: 'class' | 'property';
+      /** Value */
+      value: string;
+      /**
+       * Code
+       * @enum {string}
+       */
+      code: 'unknown_term' | 'wrong_term_kind';
+      /** Message */
+      message: string;
+    };
+    /** LexiconRuleTermValidationMatch */
+    LexiconRuleTermValidationMatch: {
+      /** Ontology Family */
+      ontology_family: string;
+      /** Country */
+      country: string;
+      /** Version */
+      version: string;
+      /** Term Id */
+      term_id: string;
+      /** Uri */
+      uri: string;
+    };
+    /** LexiconRuleTermValidationNodeResult */
+    LexiconRuleTermValidationNodeResult: {
+      /** Rule Id */
+      rule_id: string;
+      /** Node Id */
+      node_id: string;
+      /** Label */
+      label?: string | null;
+      /** Valid */
+      valid: boolean;
+      /** Fields */
+      fields?: components['schemas']['LexiconRuleTermValidationFieldResult'][];
+    };
+    /** LexiconRuleTermValidationRequest */
+    LexiconRuleTermValidationRequest: {
+      /** Selected Ontologies */
+      selected_ontologies?: components['schemas']['LexiconSelectedOntology'][];
+      /** Rule Id */
+      rule_id?: string | null;
+      /** Rule Ids */
+      rule_ids?: string[];
+      rule?: components['schemas']['RuleDraft'] | null;
+      /** Rules */
+      rules?: components['schemas']['RuleDraft'][];
+    };
+    /** LexiconRuleTermValidationResponse */
+    LexiconRuleTermValidationResponse: {
+      /** Valid */
+      valid: boolean;
+      /** Rule Ids */
+      rule_ids?: string[];
+      /** Selected Ontologies */
+      selected_ontologies?: components['schemas']['LexiconSelectedOntology'][];
+      /** Nodes */
+      nodes?: components['schemas']['LexiconRuleTermValidationNodeResult'][];
+      /** Issues */
+      issues?: components['schemas']['LexiconRuleTermValidationIssue'][];
+      stats: components['schemas']['LexiconRuleTermValidationStats'];
+    };
+    /** LexiconRuleTermValidationStats */
+    LexiconRuleTermValidationStats: {
+      /** Rule Count */
+      rule_count: number;
+      /** Ontology Count */
+      ontology_count: number;
+      /** Validated Node Count */
+      validated_node_count: number;
+      /** Validated Field Count */
+      validated_field_count: number;
+      /** Invalid Node Count */
+      invalid_node_count: number;
+      /** Issue Count */
+      issue_count: number;
+    };
     /** LexiconSelectedOntology */
     LexiconSelectedOntology: {
       /** Ontology Family */
@@ -4179,6 +4787,13 @@ export interface components {
       /** Resource Directories */
       resource_directories?: string[];
     };
+    /** OntologyListResponse */
+    OntologyListResponse: {
+      /** Count */
+      count: number;
+      /** Ontologies */
+      ontologies?: components['schemas']['OntologySummaryResponse'][];
+    };
     /** OntologyPublishRequest */
     OntologyPublishRequest: {
       /** Ontology Family */
@@ -4283,6 +4898,209 @@ export interface components {
       latest_url: string;
       /** Stable Url */
       stable_url: string;
+    };
+    /**
+     * OntologySyncAction
+     * @enum {string}
+     */
+    OntologySyncAction: 'publish' | 'update' | 'current' | 'skip' | 'failed';
+    /** OntologySyncItem */
+    OntologySyncItem: {
+      /**
+       * Id
+       * @description '<family>/<country>/<version>'
+       */
+      id: string;
+      /** Ontology Family */
+      ontology_family: string;
+      /** Country */
+      country: string;
+      /** Version */
+      version: string;
+      status: components['schemas']['OntologyReleaseStatus'];
+      /**
+       * Issued At
+       * Format: date
+       */
+      issued_at: string;
+      /**
+       * Kind
+       * @default ontology
+       */
+      kind: string;
+      /**
+       * Visibility
+       * @default public
+       */
+      visibility: string;
+      /** Title */
+      title?: string | null;
+      /** Ttl Url */
+      ttl_url: string;
+      /** Remote Sha256 */
+      remote_sha256?: string | null;
+      /** Remote Byte Size */
+      remote_byte_size?: number | null;
+      /**
+       * Is Latest
+       * @default false
+       */
+      is_latest: boolean;
+      /**
+       * Is Stable
+       * @default false
+       */
+      is_stable: boolean;
+      /**
+       * Is Default
+       * @default false
+       */
+      is_default: boolean;
+      /**
+       * Local Exists
+       * @default false
+       */
+      local_exists: boolean;
+      /** Local Sha256 */
+      local_sha256?: string | null;
+      local_status?: components['schemas']['OntologyReleaseStatus'] | null;
+      action: components['schemas']['OntologySyncAction'];
+      /** Reason */
+      reason: string;
+      /**
+       * Published
+       * @default false
+       */
+      published: boolean;
+      /** Error */
+      error?: string | null;
+    };
+    /** OntologySyncJobResponse */
+    OntologySyncJobResponse: {
+      /** Job Id */
+      job_id: string;
+      status: components['schemas']['OntologySyncJobStatus'];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Started At */
+      started_at?: string | null;
+      /** Completed At */
+      completed_at?: string | null;
+      result?: components['schemas']['OntologySyncResponse'] | null;
+      /** Error */
+      error?: string | null;
+    };
+    /**
+     * OntologySyncJobStatus
+     * @enum {string}
+     */
+    OntologySyncJobStatus: 'queued' | 'running' | 'completed' | 'failed';
+    /** OntologySyncRequest */
+    OntologySyncRequest: {
+      /**
+       * Source Url
+       * @description URL of a registry index (default: the public firebim.org registry). Any registry serving the same JSON format is accepted.
+       */
+      source_url?: string | null;
+      /**
+       * Families
+       * @description Only sync these ontology families, e.g. ['fbo']
+       */
+      families?: string[] | null;
+      /**
+       * Countries
+       * @description Only sync these countries, e.g. ['dk', 'core']
+       */
+      countries?: string[] | null;
+      /**
+       * Selections
+       * @description Explicit '<family>/<country>/<version>' identifiers to sync; overrides the other filters
+       */
+      selections?: string[] | null;
+      /**
+       * Include Unlisted
+       * @description Also sync entries the registry marks as unlisted
+       * @default true
+       */
+      include_unlisted: boolean;
+      /**
+       * Latest Only
+       * @description Only sync the newest version of each ontology
+       * @default false
+       */
+      latest_only: boolean;
+      /**
+       * Overwrite
+       * @description Re-publish versions that already exist locally but whose content or status differs
+       * @default false
+       */
+      overwrite: boolean;
+      /**
+       * Dry Run
+       * @description Only compute the plan; publish nothing
+       * @default false
+       */
+      dry_run: boolean;
+    };
+    /** OntologySyncResponse */
+    OntologySyncResponse: {
+      /**
+       * Success
+       * @default true
+       */
+      success: boolean;
+      /** Source Url */
+      source_url: string;
+      /** Registry */
+      registry?: string | null;
+      /** Schema Version */
+      schema_version?: number | null;
+      /** Dry Run */
+      dry_run: boolean;
+      /**
+       * Fetched At
+       * Format: date-time
+       */
+      fetched_at: string;
+      /** Total */
+      total: number;
+      /** To Publish */
+      to_publish: number;
+      /** To Update */
+      to_update: number;
+      /** Current */
+      current: number;
+      /** Skipped */
+      skipped: number;
+      /** Published */
+      published: number;
+      /** Failed */
+      failed: number;
+      /** Items */
+      items?: components['schemas']['OntologySyncItem'][];
+    };
+    /** OntologySyncSourceResponse */
+    OntologySyncSourceResponse: {
+      /** Default Source Url */
+      default_source_url: string;
+      /**
+       * Registry Format
+       * @default firebim-ontology-registry
+       */
+      registry_format: string;
+      /**
+       * Schema Version
+       * @default 1
+       */
+      schema_version: number;
+      /**
+       * Documentation Url
+       * @default https://firebim.org/documentation/ontologies/#developers
+       */
+      documentation_url: string;
     };
     /** OntologyVersionFetchResponse */
     OntologyVersionFetchResponse: {
@@ -4753,6 +5571,8 @@ export interface components {
       element_count: number;
       /** Ttl */
       ttl: string;
+      /** Warnings */
+      warnings?: string[];
       /**
        * Success
        * @default true
@@ -4895,6 +5715,20 @@ export interface components {
       entry: string;
       /** Elements */
       elements?: components['schemas']['RuleElementPayload'][];
+      /**
+       * Title
+       * @description Human-facing name of the rule (e.g. the Miro frame title). Falls back to the start element's label without a leading 'Start:'.
+       */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /**
+       * Source
+       * @description Where the rule comes from, e.g. {system: miro, board, frame_id, frame_title, url}
+       */
+      source?: {
+        [key: string]: unknown;
+      } | null;
     };
     /** RuleElementDeleteRequest */
     RuleElementDeleteRequest: {
@@ -4992,6 +5826,11 @@ export interface components {
       operator?: string | null;
       /** Value */
       value?: unknown | null;
+      /**
+       * Expression
+       * @description derive elements only: expression written to property_path (see app.rules.expressions)
+       */
+      expression?: string | null;
       /** True Path */
       true_path?: string | null;
       /** False Path */
@@ -5060,6 +5899,11 @@ export interface components {
       operator?: string | null;
       /** Value */
       value?: unknown | null;
+      /**
+       * Expression
+       * @description derive elements only: expression written to property_path (see app.rules.expressions)
+       */
+      expression?: string | null;
       /** True Path */
       true_path?: string | null;
       /** False Path */
@@ -5090,6 +5934,11 @@ export interface components {
       operator?: string | null;
       /** Value */
       value?: unknown | null;
+      /**
+       * Expression
+       * @description derive elements only: expression written to property_path (see app.rules.expressions)
+       */
+      expression?: string | null;
       /** True Path */
       true_path?: string | null;
       /** False Path */
@@ -5212,6 +6061,10 @@ export interface components {
       entry?: string | null;
       /** Label */
       label?: string | null;
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
       /**
        * Element Count
        * @default 0
@@ -5455,6 +6308,8 @@ export interface components {
       element_count: number;
       /** Errors */
       errors?: string[];
+      /** Warnings */
+      warnings?: string[];
       /**
        * Success
        * @default true
@@ -5606,6 +6461,41 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['GraphPublishResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  answer_graph_graphs__graph_id__answers_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        graph_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GraphAnswersRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GraphAnswersResponse'];
         };
       };
       /** @description Validation Error */
@@ -5798,6 +6688,35 @@ export interface operations {
       };
     };
   };
+  delete_model_ifc_models__id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
   download_model_ifc_models__id__download_get: {
     parameters: {
       query?: never;
@@ -5811,6 +6730,41 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  upload_data_payload_ifc_models__id__data_payload_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['IfcSqlDataUpload'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
         headers: {
           [name: string]: unknown;
         };
@@ -6191,6 +7145,39 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['LexiconRuleOntologySimilarityResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  validate_rule_terms_lexicon_catalog_rule_term_validation_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LexiconRuleTermValidationRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LexiconRuleTermValidationResponse'];
         };
       };
       /** @description Validation Error */
@@ -7290,6 +8277,26 @@ export interface operations {
       };
     };
   };
+  list_ontologies_ontologies_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OntologyListResponse'];
+        };
+      };
+    };
+  };
   publish_ontology_ontologies_publish_post: {
     parameters: {
       query?: never;
@@ -7310,6 +8317,156 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['OntologyPublishResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_sync_source_ontologies_sync_source_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OntologySyncSourceResponse'];
+        };
+      };
+    };
+  };
+  preview_ontology_sync_ontologies_sync_preview_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['OntologySyncRequest'] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OntologySyncResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  sync_ontologies_ontologies_sync_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['OntologySyncRequest'] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OntologySyncResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  start_ontology_sync_job_ontologies_sync_jobs_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['OntologySyncRequest'] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OntologySyncJobResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_ontology_sync_job_ontologies_sync_jobs__job_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OntologySyncJobResponse'];
         };
       };
       /** @description Validation Error */

@@ -1,5 +1,7 @@
 import axios, { AxiosInstance } from 'axios';
 
+import type { components } from '@/types/api';
+
 import { env } from '@/config/env';
 
 const API_HOST = process.env.NEXT_PUBLIC_API_HOST ?? '';
@@ -46,7 +48,7 @@ export type RuleHealthResponse = {
   ok?: boolean;
 };
 
-export type RuleElementType = 'start' | 'decision' | 'end';
+export type RuleElementType = 'start' | 'decision' | 'derive' | 'end';
 export type RuleBranch = 'true_path' | 'false_path' | 'unknown_path';
 type ApiRuleBranch = 'true' | 'false' | 'unknown';
 
@@ -65,6 +67,7 @@ export type RuleElementJson = {
   property_path?: string | null;
   operator?: string | null;
   value?: unknown;
+  expression?: string | null;
   true_path?: string | null;
   false_path?: string | null;
   unknown_path?: string | null;
@@ -237,6 +240,12 @@ export type PublishRuleRequest = {
   rule: RuleJson;
 };
 
+export type ValidateRuleRequest = {
+  rule: RuleJson;
+};
+
+export type RuleValidateResponse = components['schemas']['RuleValidateResponse'];
+
 export type PublishRuleResponse = {
   published?: boolean;
   rule_id?: string;
@@ -397,13 +406,181 @@ export const EXAMPLE_RULE_ELEMENTS: RuleElementJson[] = [
     label: 'Example end rule element — Missing data',
     config: {
       library_category: 'Examples',
-      end_kind: 'output',
+      end_kind: 'missing_data',
       output_text: 'The rule is missing data and cannot be evaluated',
     },
     graph_uri: null,
     element_id: null,
   },
+  // --- rule elements v2 -----------------------------------------------------------------------------------
+  {
+    id: 'derive-example-permitted-area',
+    element_type: 'derive',
+    target_class: 'https://firebim.org/ontologies/fbo/dk#FireCompartment',
+    property_path: 'https://firebim.org/ontologies/fbo/dk#MaxAreaFireCompartment',
+    operator: null,
+    value: null,
+    expression: '2000',
+    true_path: null,
+    false_path: null,
+    unknown_path: null,
+    label: 'Derive — permitted area = 2 000 m² (constant)',
+    config: {
+      library_category: 'Examples',
+      description:
+        'Writes a value on the target and continues. Put one of these on each branch of a flow, then compare the actual area with $ref → MaxAreaFireCompartment in one decision.',
+    },
+    graph_uri: null,
+    element_id: null,
+  },
+  {
+    id: 'derive-example-formula',
+    element_type: 'derive',
+    target_class: 'https://firebim.org/ontologies/fbo/lt#FireCompartment',
+    property_path: 'https://firebim.org/ontologies/fbo/lt#MaxAreaFireCompartment',
+    operator: null,
+    value: null,
+    expression:
+      '$https://firebim.org/ontologies/fbo/lt#FsAreaConditionalFireCompartment * $https://firebim.org/ontologies/fbo/lt#GCoeficient * cosd(90 * $https://firebim.org/ontologies/fbo/lt#FireCompartmentHeight / $https://firebim.org/ontologies/fbo/lt#HabsCalculatedAltitude)',
+    true_path: null,
+    false_path: null,
+    unknown_path: null,
+    label: 'Derive — formula (Lithuanian Fg = Fs · G · cos(90°·H/Habs))',
+    config: {
+      library_category: 'Examples',
+      description:
+        '$<property> reads a value of the target; + - * / ^, min max abs round sqrt, sin cos tan (degrees: sind cosd tand), if(cond, a, b), lookup(). A missing input → Unknown → unknown path.',
+    },
+    graph_uri: null,
+    element_id: null,
+  },
+  {
+    id: 'derive-example-count',
+    element_type: 'derive',
+    target_class: 'https://firebim.org/ontologies/fbo/dk#BuildingFunctionalFireUnit',
+    property_path: 'https://firebim.org/ontologies/fbo/dk#NumberOfExits',
+    operator: null,
+    value: null,
+    expression:
+      'sum($https://firebim.org/ontologies/fbo#hasSubitem/https://firebim.org/ontologies/fbo#hasSubitem/https://firebim.org/ontologies/fbo/dk#IsFireExit)',
+    true_path: null,
+    false_path: null,
+    unknown_path: null,
+    label: 'Derive — aggregate over a path: number of exit doors = sum(…/IsFireExit)',
+    config: {
+      library_category: 'Examples',
+      description:
+        'count / sum / min / max / avg / any / all over every value of a path (a/b/c walks the graph, ^p goes backwards). count of nothing is 0; the others are Unknown when the path has no values.',
+    },
+    graph_uri: null,
+    element_id: null,
+  },
+  {
+    id: 'derive-example-max-code',
+    element_type: 'derive',
+    target_class: 'https://firebim.org/ontologies/fbo/dk#BuildingFunctionalFireUnit',
+    property_path: 'https://firebim.org/ontologies/fbo/dk#RiskClass',
+    operator: null,
+    value: null,
+    expression:
+      'max($https://firebim.org/ontologies/fbo#hasSubitem/https://firebim.org/ontologies/fbo/dk#RiskClass)',
+    true_path: null,
+    false_path: null,
+    unknown_path: null,
+    label: "Derive — highest code: unit RiskClass = max(compartments' RiskClass)",
+    config: {
+      library_category: 'Examples',
+      description:
+        'min/max on codes such as "RK1" < "RK2" < "RK4" or "AK2" < "AK3" compare the codes as text.',
+    },
+    graph_uri: null,
+    element_id: null,
+  },
+  {
+    id: 'decision-example-ref',
+    element_type: 'decision',
+    target_class: 'https://firebim.org/ontologies/fbo/dk#FireCompartment',
+    property_path: 'https://firebim.org/ontologies/fbo/dk#AreaFireCompartment',
+    operator: '<=',
+    value: { $ref: 'https://firebim.org/ontologies/fbo/dk#MaxAreaFireCompartment' },
+    true_path: null,
+    false_path: null,
+    unknown_path: null,
+    label: 'Decision — compare with another property ($ref): area ≤ permitted area',
+    config: {
+      library_category: 'Examples',
+      description:
+        'The value is read from another property of the same target — typically one a derive element wrote just before.',
+    },
+    graph_uri: null,
+    element_id: null,
+  },
+  {
+    id: 'decision-example-exists',
+    element_type: 'decision',
+    target_class: 'https://firebim.org/ontologies/fbo/dk#FireCompartment',
+    property_path:
+      'https://firebim.org/ontologies/fbo/dk#partOf/https://firebim.org/ontologies/fbo/dk#EmergencyExitLighting',
+    operator: 'exists',
+    value: null,
+    true_path: null,
+    false_path: null,
+    unknown_path: null,
+    label: 'Decision — presence check (exists): emergency exit lighting in the unit?',
+    config: {
+      library_category: 'Examples',
+      description:
+        '"exists" is True when the path has a value and False otherwise — never Unknown. The path walks partOf to the bygningsafsnit first.',
+    },
+    graph_uri: null,
+    element_id: null,
+  },
+  {
+    id: 'decision-example-classification',
+    element_type: 'decision',
+    target_class: 'https://firebim.org/ontologies/fbo/dk#FireCompartment',
+    property_path: 'https://firebim.org/ontologies/fbo/dk#RiskClass',
+    operator: '==',
+    value: ['RK1', 'RK2'],
+    true_path: null,
+    false_path: null,
+    unknown_path: null,
+    label: 'Decision — classification check: risk class is RK1 or RK2',
+    config: {
+      library_category: 'Examples',
+      description:
+        'Codes such as RiskClass / UseCategory / a fire-resistance class are compared as text. A list means "one of"; a single code ("AK2") is an exact match. Several values on the target → Unknown, never a guess.',
+    },
+    graph_uri: null,
+    element_id: null,
+  },
+  {
+    id: 'end-example-rule-link',
+    element_type: 'end',
+    target_class: null,
+    property_path: null,
+    operator: null,
+    value: '→ dk-compartments-size-ak2-v2',
+    true_path: null,
+    false_path: null,
+    unknown_path: null,
+    label: 'End — continue in another rule (link)',
+    config: {
+      library_category: 'Examples',
+      end_kind: 'rule',
+      next_rule: 'dk-compartments-size-ak2-v2',
+      output_text: '→ dk-compartments-size-ak2-v2',
+      description:
+        'In the RuleBook the linked rule runs right after this one, only for the targets that ended here — the "What is the maximum area?" dispatcher uses six of these.',
+    },
+    graph_uri: null,
+    element_id: null,
+  },
 ];
+
+function isRuleElementType(value: unknown): value is RuleElementType {
+  return value === 'start' || value === 'decision' || value === 'derive' || value === 'end';
+}
 
 function normalizeRuleElement(input: unknown): RuleElementJson {
   const raw = (input ?? {}) as Record<string, unknown>;
@@ -415,16 +592,11 @@ function normalizeRuleElement(input: unknown): RuleElementJson {
         : raw;
 
   const id = String(ruleElement.id ?? raw.element_id ?? '');
-  const elementType =
-    ruleElement.element_type === 'start' ||
-    ruleElement.element_type === 'decision' ||
-    ruleElement.element_type === 'end'
-      ? ruleElement.element_type
-      : ruleElement.node_type === 'start' ||
-          ruleElement.node_type === 'decision' ||
-          ruleElement.node_type === 'end'
-        ? ruleElement.node_type
-        : 'decision';
+  const elementType = isRuleElementType(ruleElement.element_type)
+    ? ruleElement.element_type
+    : isRuleElementType(ruleElement.node_type)
+      ? ruleElement.node_type
+      : 'decision';
 
   return {
     id,
@@ -434,6 +606,7 @@ function normalizeRuleElement(input: unknown): RuleElementJson {
     property_path: (ruleElement.property_path as string | null | undefined) ?? null,
     operator: (ruleElement.operator as string | null | undefined) ?? null,
     value: ruleElement.value,
+    expression: (ruleElement.expression as string | null | undefined) ?? null,
     true_path: (ruleElement.true_path as string | null | undefined) ?? null,
     false_path: (ruleElement.false_path as string | null | undefined) ?? null,
     unknown_path: (ruleElement.unknown_path as string | null | undefined) ?? null,
@@ -502,6 +675,18 @@ export async function checkRuleCompleteness(
   });
 
   return parseJsonResponse<CheckRuleCompletenessResponse>(res);
+}
+
+export async function validateRule(payload: ValidateRuleRequest): Promise<RuleValidateResponse> {
+  const res = await fetch(`${env.apiBaseUrl}/rules/validate`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  return parseJsonResponse<RuleValidateResponse>(res);
 }
 
 export async function publishRule(payload: PublishRuleRequest): Promise<PublishRuleResponse> {
@@ -717,12 +902,7 @@ export async function listRuleElementsDetailed(): Promise<DetailedRuleElementLis
     basic.map(
       async (item: RuleElementListItem, index: number): Promise<DetailedRuleElementListItem> => {
         const id = item.element_id || item.id || `rule-element-${index}`;
-        const listElementType =
-          item.element_type === 'start' ||
-          item.element_type === 'decision' ||
-          item.element_type === 'end'
-            ? item.element_type
-            : null;
+        const listElementType = isRuleElementType(item.element_type) ? item.element_type : null;
         const hasListMetadata =
           typeof item.label === 'string' && item.label.trim() !== '' && listElementType !== null;
 
@@ -752,10 +932,7 @@ export async function listRuleElementsDetailed(): Promise<DetailedRuleElementLis
             item_id: `api:${id}`,
             element_id: id,
             graph_uri: item.graph_uri || '',
-            element_type:
-              item.element_type === 'start' || item.element_type === 'end'
-                ? item.element_type
-                : 'decision',
+            element_type: isRuleElementType(item.element_type) ? item.element_type : 'decision',
             label: item.label?.trim() || id,
           };
         }

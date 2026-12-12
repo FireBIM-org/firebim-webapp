@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 
 import type { RuleListItem } from '../types';
 
+import { getLimitErrorMessage } from '../../../utils/api-errors';
 import { deleteRule, getRule, getRulesHealth, listRules, publishRuleJson } from '../api';
 import { getVisibleRuleLibraryGroups, useRuleBookStore, type RuleBookStore } from '../store';
 
@@ -76,11 +77,16 @@ function RuleCard({
       <div className="border-b border-gray-100 px-3 py-2">
         <div className="text-[11px] font-semibold tracking-wide text-sky-700 uppercase">Rule</div>
         <div className="mt-1 font-medium text-gray-900">{display_label}</div>
+        <div className="mt-0.5 truncate font-mono text-[10px] text-gray-400" title={rule.rule_id}>
+          {rule.rule_id}
+        </div>
       </div>
 
       <div className="space-y-1 px-3 py-2">
         {rule.description ? (
-          <div className="line-clamp-2 text-xs text-gray-500">{rule.description}</div>
+          <div className="line-clamp-3 text-xs text-gray-500" title={rule.description}>
+            {rule.description}
+          </div>
         ) : (
           <div className="text-xs text-gray-400">Stored rule ready for the Rule Runner</div>
         )}
@@ -387,10 +393,18 @@ export default function RuleBookLibraryPanel({
         await loadAvailableRules();
 
         const label = result.label || result.rule_id || file.name;
-        setRuleUploadMessage(`Uploaded rule: ${label}`);
+        const warnings = Array.isArray(result.warnings) ? result.warnings.filter(Boolean) : [];
+        setRuleUploadMessage(
+          warnings.length > 0
+            ? `Uploaded rule: ${label} · Warnings: ${warnings.join('; ')}`
+            : `Uploaded rule: ${label}`,
+        );
       } catch (error) {
         setRuleUploadMessage(null);
-        setRulesError(error instanceof Error ? error.message : 'Rule upload failed');
+        setRulesError(
+          getLimitErrorMessage(error) ??
+            (error instanceof Error ? error.message : 'Rule upload failed'),
+        );
       } finally {
         setRuleUploading(false);
       }
