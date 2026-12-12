@@ -78,6 +78,23 @@ describe('getLimitErrorMessage', () => {
     expect(getLimitErrorMessage(axiosError(507))).toBe('Storage limit reached — contact support');
   });
 
+  it('maps 503 STORAGE_ACCOUNTING_UNAVAILABLE, but not other 503s', () => {
+    const unavailable = axiosError(503, {
+      code: 'STORAGE_ACCOUNTING_UNAVAILABLE',
+      detail: 'Storage accounting is temporarily unavailable',
+    });
+    expect(getLimitErrorMessage(unavailable)).toBe(
+      'Storage is temporarily unavailable — please try again in a moment',
+    );
+    expect(getApiErrorMessage(unavailable)).toBe(
+      'Storage is temporarily unavailable — please try again in a moment',
+    );
+    expect(getUploadErrorMessage(unavailable, 'Upload failed')).toBe(
+      'Storage is temporarily unavailable — please try again in a moment',
+    );
+    expect(getLimitErrorMessage(axiosError(503, { detail: 'maintenance' }))).toBeNull();
+  });
+
   it('maps the JSON error text thrown by the fetch-based clients', () => {
     const error = new Error(JSON.stringify({ code: 'STORAGE_LIMIT_EXCEEDED', detail: 'full' }));
     expect(getLimitErrorMessage(error)).toBe('Storage limit reached — contact support');
@@ -155,6 +172,13 @@ describe('retry policy', () => {
       expect(shouldRetryQuery(0, axiosError(status))).toBe(false);
     }
     expect(isNonRetryableError(new Error(JSON.stringify({ code: 'RATE_LIMITED' })))).toBe(true);
+  });
+
+  it('retries a temporary storage accounting outage once', () => {
+    const unavailable = axiosError(503, { code: 'STORAGE_ACCOUNTING_UNAVAILABLE' });
+    expect(isNonRetryableError(unavailable)).toBe(false);
+    expect(shouldRetryQuery(0, unavailable)).toBe(true);
+    expect(shouldRetryQuery(1, unavailable)).toBe(false);
   });
 
   it('retries other errors once', () => {

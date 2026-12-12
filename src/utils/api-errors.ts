@@ -8,6 +8,11 @@ export const RATE_LIMITED = 'RATE_LIMITED';
 export const PAYLOAD_TOO_LARGE = 'PAYLOAD_TOO_LARGE';
 export const STORAGE_LIMIT_EXCEEDED = 'STORAGE_LIMIT_EXCEEDED';
 export const USER_QUOTA_EXCEEDED = 'USER_QUOTA_EXCEEDED';
+/**
+ * 503: the API could not reach its storage accounting database, so it refused the write (the
+ * storage cap fails closed). Temporary, so unlike the other storage codes it may be retried.
+ */
+export const STORAGE_ACCOUNTING_UNAVAILABLE = 'STORAGE_ACCOUNTING_UNAVAILABLE';
 
 /** Statuses where retrying the same request immediately cannot succeed. */
 const NON_RETRYABLE_STATUSES = new Set([401, 413, 429, 507]);
@@ -97,6 +102,9 @@ export function getLimitErrorMessage(error: unknown): string | null {
   }
   if (code === STORAGE_LIMIT_EXCEEDED || status === 507) {
     return 'Storage limit reached — contact support';
+  }
+  if (code === STORAGE_ACCOUNTING_UNAVAILABLE) {
+    return 'Storage is temporarily unavailable — please try again in a moment';
   }
   return null;
 }
