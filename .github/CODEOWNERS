@@ -16,5 +16,9 @@
 # Build output mode (standalone server used by the image)
 /next.config.ts              @KaareH
 
-# Health endpoint used by liveness/readiness probes
+# Health and liveness endpoints used by probes and monitoring
 /src/pages/api/health.ts     @KaareH
+/src/pages/api/livez.ts      @KaareH
+
+# Telemetry setup (OpenTelemetry export)
+/src/instrumentation.ts      @KaareH

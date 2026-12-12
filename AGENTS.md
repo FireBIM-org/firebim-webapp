@@ -7,7 +7,7 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 ## Commands
 
 - `pnpm install`, `pnpm dev`: local development
-- `pnpm format`, `pnpm lint`, `pnpm build`: run before committing
+- `pnpm format`, `pnpm lint`, `pnpm tsc`, `pnpm test`, `pnpm build`: run before committing
 - `make generate-api`: regenerate `src/types/api.ts` after updating `openapi.json` (never hand-edit that file)
 - `make up-build`: run in Docker. Start the backend first with `docker compose up -d` in `firebim-api-server`.
   The webapp joins the `firebim-api-server_default` network; override with `FIREBIM_API_NETWORK`.
@@ -37,10 +37,11 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 ## Operations-owned files
 
 These files are listed in [.github/CODEOWNERS](.github/CODEOWNERS) and need review from their owner:
-`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/pages/api/health.ts`.
+`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`.
 
 - Change them only when the task requires it, and say so in the PR description.
 - `next.config.ts` must keep `output: 'standalone'`; the image depends on it.
+- Keep `/api/livez` dependency-free: Kubernetes restarts the pod when it fails.
 - A new `NEXT_PUBLIC_*` variable needs a `_NAME_` placeholder in `.docker/.env` so it can be injected at container start. Call it out in the PR.
 - A new server-side environment variable affects production: add it to `.env.example` and call it out in the PR.
 - Never commit secrets or hardcode URLs.
