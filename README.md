@@ -103,7 +103,27 @@ make dev      # starts Next.js with Turbopack at http://localhost:3000
 
 ### Health checks
 
-The local health endpoint is available at [http://localhost:3000/api/health](http://localhost:3000/api/health). It checks the API and Authentik concurrently with a short timeout. A `degraded` response can happen when the backend `/health` endpoint is slow even though the backend is reachable; test the backend directly with:
+`/api/livez` is the Kubernetes liveness/readiness path: it always returns 200 while the Next.js server is serving and does not call the API or Authentik.
+
+`/api/health` is the aggregate health endpoint for humans, blackbox probes and dashboards (local: [http://localhost:3000/api/health](http://localhost:3000/api/health)). Kubernetes probes must not use it. It checks the API's `/health` and Authentik's OIDC discovery document concurrently, and returns 200 `ok` or 503 `degraded` with each check's result and latency:
+
+```json
+{
+  "status": "ok",
+  "checks": {
+    "api": { "status": "ok", "latency_ms": 2140 },
+    "authentik": { "status": "ok", "latency_ms": 38 }
+  }
+}
+```
+
+A check's `status` is `ok`, `not configured` (Authentik without an issuer URL, counts as healthy), `error: HTTP <code>`, `error: timeout after <n> ms` or `error: unreachable`.
+
+| Env var | Default | Meaning |
+|---------|---------|---------|
+| `HEALTH_API_TIMEOUT_MS` | `8000` | Max wait for the API's `/health`, which itself checks the database, S3, Celery and Authentik and can take several seconds |
+
+The Authentik discovery check times out after 5 s. If the API check reports a timeout even though the backend is reachable, test the backend directly with:
 
 ```bash
 curl http://localhost:8000/health
@@ -138,6 +158,25 @@ Browser  ──►  Next.js (port 3000)
 ```
 
 Server-side NextAuth callbacks and the proxy route reach the backend and Authentik directly via the Docker network. The browser-facing Authentik issuer stays on `localhost:9080`, with `extra_hosts` allowing the container to resolve that host binding when needed.
+
+### API proxy
+
+`/api/proxy/…` streams request and response bodies, adds the user's bearer token, forwards `X-Forwarded-For`, `X-Request-ID` and `traceparent`/`tracestate`, and mirrors `Retry-After`, `X-RateLimit-*` and `X-Request-ID` back to the browser. It only ever calls `API_BACKEND_URL`. Optional limits:
+
+| Env var | Default | Meaning |
+|---------|---------|---------|
+| `API_PROXY_TIMEOUT_MS` | `120000` | Max wait for the API's response headers, counted after the request body has been sent (slow uploads don't use it up) → 504 `UPSTREAM_TIMEOUT` |
+| `API_PROXY_MAX_BODY_BYTES` | `525336576` (500 MiB + 1 MiB, the API's upload limit plus multipart framing) | Max request body → 413 `PAYLOAD_TOO_LARGE` |
+
+If the API cannot be reached, or its response body fails before the first byte, the proxy answers 502 `UPSTREAM_UNAVAILABLE`. A download that fails after it has started is cut off, so the browser sees an incomplete download rather than an error body.
+
+### Content-Security-Policy reports
+
+The CSP is sent report-only (`next.config.ts`). Browsers post violations to `/api/csp-report`, which logs each one as a `csp-violation` JSON line (URLs without query strings, at most 60 lines a minute per process). Check those before switching to the enforcing header.
+
+### Telemetry
+
+The Next.js server is traced with OpenTelemetry (`src/instrumentation.ts`), configured by the standard `OTEL_*` env vars: `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`), `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_SERVICE_NAME` (default `firebim-webapp`), `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_TRACES_SAMPLER`/`OTEL_TRACES_SAMPLER_ARG` and `OTEL_SDK_DISABLED`. Without an OTLP endpoint, telemetry is a complete no-op. Only the `http/protobuf` (default) and `http/json` protocols are supported; with `grpc` the webapp logs a warning and leaves telemetry off. In Kubernetes these come from the `firebim-otel` ConfigMap.
 
 ## Rule Features
 
