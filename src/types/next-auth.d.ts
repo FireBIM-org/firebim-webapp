@@ -15,6 +15,8 @@ declare module 'next-auth/jwt' {
   interface JWT {
     accessToken?: string;
     refreshToken?: string;
+    /** Sent to Authentik as id_token_hint on logout (/api/logout); not copied into the session. */
+    idToken?: string;
     expiresAt?: number;
     username?: string;
     error?: string;
