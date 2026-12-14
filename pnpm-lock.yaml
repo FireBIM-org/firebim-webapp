@@ -37,8 +37,8 @@ importers:
         specifier: ^2.4.1
         version: 2.4.1
       '@ifc-lite/renderer':
-        specifier: ^1.41.1
-        version: 1.41.1
+        specifier: ^9.0.0
+        version: 9.0.0(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))
       '@opentelemetry/api':
         specifier: 1.9.1
         version: 1.9.1
@@ -278,14 +278,14 @@ packages:
   '@ifc-lite/data@2.5.0':
     resolution: {integrity: sha512-LQGbld27TiH+nEuOCMcW3lXrsN9n4eDMCsz48821eNtBRN5viV8UksrtSouvDzS39hnKap19ysDT/vy5nOC03A==}
 
-  '@ifc-lite/data@3.2.3':
-    resolution: {integrity: sha512-nrI4TT6fY/d63xnfbogsQW6/oJq22Os0aVHznJOwC7wx6IACrimaiTDEw7BTVXDHuFGEHAs+1wXVSroKmRP26Q==}
+  '@ifc-lite/data@7.2.0':
+    resolution: {integrity: sha512-S8NmNWpJrgg/koeV7voorl9ASoh8WZl78B0YuFJrdm9y9RW9ZH42zz3NztQNDMOzTh/6DxejzGAfm54Jrlwo6Q==}
 
   '@ifc-lite/encoding@1.14.6':
     resolution: {integrity: sha512-B3zTnUm8mQBa6kXNy7g2ad+WSvIChk8VVj87oFtmuMnipj6Kd9iwUGNVL3R/WEYhWgKSUkkXYTUvaDehI+eFqQ==}
 
-  '@ifc-lite/encoding@1.16.0':
-    resolution: {integrity: sha512-IUTJTTYjDrfmkNjA43vCTY1d2Kcmdh2Ide2yLeMRkeEMPAhwf/ElPmaL0xQxUbWcbneWevEG4cvN1sjAr58XAQ==}
+  '@ifc-lite/encoding@2.5.0':
+    resolution: {integrity: sha512-waKUExOp0bfrWi5sFCFfFxiQR3FqMC0MrFpfOYrj04XKImZ00FyIU4m24TeTjSEEaurlI4m57ylq8utCfZ7qmw==}
 
   '@ifc-lite/geometry@1.18.5':
     resolution: {integrity: sha512-LVZ2D2gsLipyANCD2jBtBc3fSHmQ9KnTTdO4oW3Ws5o49oDP9cqFWOkANr2SekKpgE0hNfTQ1+o6zhKfIHI5Rw==}
@@ -295,11 +295,14 @@ packages:
       '@ifc-lite/wasm-threaded':
         optional: true
 
-  '@ifc-lite/geometry@3.8.0':
-    resolution: {integrity: sha512-Q1g45i39KW8gYTmHAUpeC/ObN5Zmhek9TiXXp0tgd316yWlAaEqJxkZZjtsvlQS30WbKDVwd75JMCNRxpXcV1Q==}
+  '@ifc-lite/geometry@10.1.0':
+    resolution: {integrity: sha512-IoHib1tR6T8/LP05fegpS6TAq6AWEJkHyCaXG4+KKX9vyXVilHoHjHuq1Y782YMyfKVJnP5pmvJTsNVnT0GayA==}
 
   '@ifc-lite/ifcx@2.1.1':
     resolution: {integrity: sha512-aFpLhYYoblOQU73+0XcJ+7Qe1uBHLgiyUym11LJmvlkeYyvkLGCCtZguuV16l2Ap9ICiyNEnIPMjIkSKdshVoQ==}
+
+  '@ifc-lite/load-trace@0.4.0':
+    resolution: {integrity: sha512-Y5THw7nMWTzpb/VwDgtYqg4VaR78fvd5qr6UurAEh+PkFgtH4C/KLHyMlRZ5lyrTMLC7X7VYyDhOeva6CO+K/A==}
 
   '@ifc-lite/mutations@1.15.0':
     resolution: {integrity: sha512-WB9jz9zcSt7+jQ/XCHwGBsQTdHwV6Tg58Ps3W6bZ21XMlwbxS2JHr3qcpVfcPV8O7SQPl1mCg/dFdI3kgPHXzA==}
@@ -310,17 +313,20 @@ packages:
   '@ifc-lite/pointcloud@0.3.1':
     resolution: {integrity: sha512-wMLXmJFUfZPT5SrDDHsw0r3w2vk2+owKDDD28+WTaOecimpmOTcYW6G7HfRnLEdp99/UeFLIQz0gSM42VLURgA==}
 
-  '@ifc-lite/renderer@1.41.1':
-    resolution: {integrity: sha512-P8TpfY2eM6LDw3yZbLfdFWmkh4La+NsKNZ/Lxg6DfctG3BuCmGCE1GZ5ku8IGPVFh5qhfY+fYodhgh3U0Q4hbg==}
+  '@ifc-lite/renderer@9.0.0':
+    resolution: {integrity: sha512-fF+328VEIxeO93GkYfdvGbuHrHyMg2bCaw81d2RSiBj1CML2A7vgmia2e4w2JC9dwvSj5haj6dXPK/qpFiVcZg==}
 
-  '@ifc-lite/spatial@1.14.13':
-    resolution: {integrity: sha512-45602hI2yLq6B1B4Qvkvwzx+cRSeyTi6MYevitguk/qEWmTccYscdlLpsmhJrdaMb6oWo4MYD157n886qAFNzA==}
+  '@ifc-lite/spatial@1.16.2':
+    resolution: {integrity: sha512-TTyyusGlKPcTTkS08EXSKPQRVsz+vj8dq/4x4oEfI6T96aGM7wIvLsCmZOi0S5xqywyXMh1Gmgc6RGCmWi10yg==}
+
+  '@ifc-lite/wasm-lifecycle@0.3.0':
+    resolution: {integrity: sha512-+ct/FwFMwdDqB/AU5xZ3xxqkpApBEcpzrltqF6PgNvUgf1mdNHqdhhByJ5/5lj73HaO9Tug/fUMeAFNp6XHu+g==}
 
   '@ifc-lite/wasm@1.16.10':
     resolution: {integrity: sha512-wK2Ts522X28uEGcDJC/Qw9gXAllz3DBmKLU5XcIDJc47lHJZb65IMPLHP0Kyyh/HBqxWAU+qh1mqlkBD5VhtdQ==}
 
-  '@ifc-lite/wasm@4.4.0':
-    resolution: {integrity: sha512-bqx2pZ568ibt4TP7XSIU4koYx63mZQsx+RnMjqG9L2jrP2KwSHcIp2OXSIUeyCRo9xK14rkErkJdfUfafA+gnA==}
+  '@ifc-lite/wasm@16.0.0':
+    resolution: {integrity: sha512-jDqsKL8vVYgHxlnlOey7nkrPJA5vvhoP14X3hGPMgMguD4csGubYMkOL8ld7OTtiT2HQcw5XUpvpZHPhU/3wfg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -499,6 +505,50 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@luma.gl/core@9.4.2':
+    resolution: {integrity: sha512-VFol6FUSHQeYR40NrkCM/mkP5DX7aI8pcDewxI8DBjtrcP4+ZJiJwnxWZnsMBzM4RuuvmDoHkPWCxj6Ob9yo+w==}
+
+  '@luma.gl/engine@9.4.2':
+    resolution: {integrity: sha512-gBAcn+b1jOwE4pDF5zbuzMxCa/KGY3Q2Gq0gNUPU1AZHNk4aDgOEQaY2sqMsaoGHkDXB+pxneJQPw5c6Q5mnHA==}
+    peerDependencies:
+      '@luma.gl/core': ~9.4.0
+      '@luma.gl/shadertools': ~9.4.0
+
+  '@luma.gl/experimental@9.4.2':
+    resolution: {integrity: sha512-i3m/THlWmk+GxVw7A1UAMAoMZECZpUm2WvIDXAAe2U9IQ0mnOYbo9aDQcFcrCcnxMpROSgk0lrjddca4Z0uC2Q==}
+    peerDependencies:
+      '@luma.gl/core': ~9.4.0
+      '@luma.gl/engine': ~9.4.0
+      '@luma.gl/shadertools': ~9.4.0
+
+  '@luma.gl/gpgpu@9.4.2':
+    resolution: {integrity: sha512-LoEqoViPZqMHqQzvq/txFuOLsxI6sn8xmv+IZyovRFBqcWaV184PE/8Ieufww0pjVyJMfubhUCQmGuGrOME8oA==}
+    peerDependencies:
+      '@luma.gl/core': ~9.4.0
+      '@luma.gl/engine': ~9.4.0
+      '@luma.gl/shadertools': ~9.4.0
+      '@luma.gl/webgpu': ~9.4.0
+
+  '@luma.gl/shadertools@9.4.2':
+    resolution: {integrity: sha512-0/6pLZSfnQnvcWdYePKKSwVet+gFtAAnKeGXNfxpgp3I8E3WsF/SbD6oEzgU7jdnRqONwGsoACWNpQHO0zZvIQ==}
+    peerDependencies:
+      '@luma.gl/core': ~9.4.0
+
+  '@luma.gl/splats@9.4.2':
+    resolution: {integrity: sha512-MbevszBEJ2W5P0yisbmGwAihwH3NzfaL/JuO851OnhqG/wk3sbIpS1PbaeMlHoljjBv5OBfe7sJKVRD/IsebAw==}
+
+  '@luma.gl/webgpu@9.4.2':
+    resolution: {integrity: sha512-24gDOmLyL81fVHxn+UXajnYN5jVln7XgB9fvobc1Yh3PAtXjlcAkmVTqYRvULVGeEamuqvqPDscAkaK/T+R1iQ==}
+    peerDependencies:
+      '@luma.gl/core': ~9.4.0
+      '@luma.gl/shadertools': ~9.4.0
+
+  '@math.gl/core@4.1.1':
+    resolution: {integrity: sha512-8n6D+qHxydIfwS9+4d6vib70KfzjBjbh5XtkCu/NTF1s4tAoMz+WNNbExpcLhT56NzQbvqvKb54ud3w2+oQ+mA==}
+
+  '@math.gl/types@4.1.1':
+    resolution: {integrity: sha512-0hmpCha+a5KX69U642L5NxNgw1CnetfvhzMiktIX4BJpM9unesbU8v2TWvEa9GMrhuMduHWw9JoPWvjyQ4T/dQ==}
 
   '@next/env@16.5.1':
     resolution: {integrity: sha512-D1m3eyvnEKz7i2HtYrcghprEvR5WGLI1AfVaWRmJzdWy2glqibp9r03UGhdqyR5XVKmLVvn7eABIvDDe622CgA==}
@@ -931,6 +981,15 @@ packages:
   '@panva/hkdf@1.2.1':
     resolution: {integrity: sha512-6oclG6Y3PiDFcoyk8srjLfVKyMfVCKJ27JwNPViuXziFpmdz+MZnZN/aKY0JGXgYuO/VghU0jcOAZgWXZ1Dmrw==}
 
+  '@probe.gl/env@4.1.2':
+    resolution: {integrity: sha512-KIcdjrEiEZVIGX9nh7pZSmTMIKrd+wCb09gyXqpYYI4hs9WMqrQHvKZ7KD8ASutf6kwARwgd4WNQn8aucLSz3g==}
+
+  '@probe.gl/log@4.1.2':
+    resolution: {integrity: sha512-2LqSq4CHhc/HJQasHMPOzA6c7rprlGz8CCREGebo19jxcuKdvXQo0DEmlfId076U6UldMp6jGhWvDHEFLX111Q==}
+
+  '@probe.gl/stats@4.1.2':
+    resolution: {integrity: sha512-Hqc0UIHd0IZ2+JbovzTz7lYG7CY9D8yCB81zyP92Zl9UDSPcw2cLbTySW14keAQeAo1sjGjUw0+KHxr0Y2h/hA==}
+
   '@react-aria/focus@3.21.5':
     resolution: {integrity: sha512-V18fwCyf8zqgJdpLQeDU5ZRNd9TeOfBbhLgmX77Zr5ae9XwaoJ1R3SFJG1wCJX60t34AW+aLZSEEK+saQElf3Q==}
     peerDependencies:
@@ -1211,8 +1270,8 @@ packages:
   '@tauri-apps/api@2.11.0':
     resolution: {integrity: sha512-7CinYODhky9lmO23xHnUFv0Xt43fbtWMyxZcLcRBlFkcgXKuEirBvHpmtJ89YMhyeGcq20Wuc47Fa4XjyniywA==}
 
-  '@tauri-apps/api@2.11.1':
-    resolution: {integrity: sha512-M2FPuYND2m+wh5hfW9ZpSdxMPdEJovPBWwoHJmwUpysTYNHaOkVFN419m/K0LIgjb/7KU2vBgsUepJWugQCvAA==}
+  '@tauri-apps/api@2.13.0':
+    resolution: {integrity: sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -1243,6 +1302,9 @@ packages:
 
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
+
+  '@types/offscreencanvas@2019.7.3':
+    resolution: {integrity: sha512-ieXiYmgSRXUDeOntE1InxjWyvEelZGP63M+cGuquuRLuIKKT1osnkXjxev9B7d1nXSug5vpunx+gNlbVxMlC9A==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -1292,6 +1354,9 @@ packages:
 
   '@vitest/utils@4.1.12':
     resolution: {integrity: sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==}
+
+  '@webgpu/types@0.1.74':
+    resolution: {integrity: sha512-lgiI4hbuLcI9unnm2cL/tvCaQU45dp0xcLWJh5uB/9MBGvIA4F8XIk7nSiBeg+K4xWGYwgZKn80LmERI5CxoTA==}
 
   '@xyflow/react@12.12.0':
     resolution: {integrity: sha512-74oXI0Rgm1Eu33cHQAd74J6oVgCH9mbFyTVQbsGgp2kmWwh0HdtBr2VP04z8mbPD+M/xO69nqG5dDEt7/EN2rQ==}
@@ -2214,13 +2279,13 @@ snapshots:
 
   '@ifc-lite/data@2.5.0': {}
 
-  '@ifc-lite/data@3.2.3':
+  '@ifc-lite/data@7.2.0':
     dependencies:
-      '@ifc-lite/encoding': 1.16.0
+      '@ifc-lite/encoding': 2.5.0
 
   '@ifc-lite/encoding@1.14.6': {}
 
-  '@ifc-lite/encoding@1.16.0': {}
+  '@ifc-lite/encoding@2.5.0': {}
 
   '@ifc-lite/geometry@1.18.5':
     dependencies:
@@ -2229,18 +2294,22 @@ snapshots:
     optionalDependencies:
       '@tauri-apps/api': 2.11.0
 
-  '@ifc-lite/geometry@3.8.0':
+  '@ifc-lite/geometry@10.1.0':
     dependencies:
-      '@ifc-lite/data': 3.2.3
-      '@ifc-lite/wasm': 4.4.0
+      '@ifc-lite/data': 7.2.0
+      '@ifc-lite/load-trace': 0.4.0
+      '@ifc-lite/wasm': 16.0.0
+      '@ifc-lite/wasm-lifecycle': 0.3.0
     optionalDependencies:
-      '@tauri-apps/api': 2.11.1
+      '@tauri-apps/api': 2.13.0
 
   '@ifc-lite/ifcx@2.1.1':
     dependencies:
       '@ifc-lite/data': 1.17.0
       '@ifc-lite/mutations': 1.15.0
       '@ifc-lite/pointcloud': 0.3.1
+
+  '@ifc-lite/load-trace@0.4.0': {}
 
   '@ifc-lite/mutations@1.15.0':
     dependencies:
@@ -2257,18 +2326,28 @@ snapshots:
     dependencies:
       laz-perf: 0.0.6
 
-  '@ifc-lite/renderer@1.41.1':
+  '@ifc-lite/renderer@9.0.0(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))':
     dependencies:
-      '@ifc-lite/geometry': 3.8.0
-      '@ifc-lite/spatial': 1.14.13
+      '@ifc-lite/data': 7.2.0
+      '@ifc-lite/geometry': 10.1.0
+      '@ifc-lite/load-trace': 0.4.0
+      '@ifc-lite/spatial': 1.16.2
+      '@luma.gl/core': 9.4.2
+      '@luma.gl/splats': 9.4.2(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))
+      '@luma.gl/webgpu': 9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))
+    transitivePeerDependencies:
+      - '@luma.gl/shadertools'
 
-  '@ifc-lite/spatial@1.14.13':
+  '@ifc-lite/spatial@1.16.2':
     dependencies:
-      '@ifc-lite/geometry': 3.8.0
+      '@ifc-lite/data': 7.2.0
+      '@ifc-lite/geometry': 10.1.0
+
+  '@ifc-lite/wasm-lifecycle@0.3.0': {}
 
   '@ifc-lite/wasm@1.16.10': {}
 
-  '@ifc-lite/wasm@4.4.0': {}
+  '@ifc-lite/wasm@16.0.0': {}
 
   '@img/colour@1.1.0':
     optional: true
@@ -2395,6 +2474,74 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@luma.gl/core@9.4.2':
+    dependencies:
+      '@math.gl/types': 4.1.1
+      '@probe.gl/env': 4.1.2
+      '@probe.gl/log': 4.1.2
+      '@probe.gl/stats': 4.1.2
+      '@types/offscreencanvas': 2019.7.3
+
+  '@luma.gl/engine@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))':
+    dependencies:
+      '@luma.gl/core': 9.4.2
+      '@luma.gl/shadertools': 9.4.2(@luma.gl/core@9.4.2)
+      '@math.gl/core': 4.1.1
+      '@math.gl/types': 4.1.1
+      '@probe.gl/log': 4.1.2
+      '@probe.gl/stats': 4.1.2
+
+  '@luma.gl/experimental@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))':
+    dependencies:
+      '@luma.gl/core': 9.4.2
+      '@luma.gl/engine': 9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))
+      '@luma.gl/gpgpu': 9.4.2(@luma.gl/core@9.4.2)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))
+      '@luma.gl/shadertools': 9.4.2(@luma.gl/core@9.4.2)
+      '@math.gl/core': 4.1.1
+      '@math.gl/types': 4.1.1
+    transitivePeerDependencies:
+      - '@luma.gl/webgpu'
+
+  '@luma.gl/gpgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))':
+    dependencies:
+      '@luma.gl/core': 9.4.2
+      '@luma.gl/engine': 9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))
+      '@luma.gl/shadertools': 9.4.2(@luma.gl/core@9.4.2)
+      '@luma.gl/webgpu': 9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))
+      '@math.gl/core': 4.1.1
+      '@math.gl/types': 4.1.1
+      '@probe.gl/log': 4.1.2
+      '@probe.gl/stats': 4.1.2
+
+  '@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)':
+    dependencies:
+      '@luma.gl/core': 9.4.2
+      '@math.gl/core': 4.1.1
+      '@math.gl/types': 4.1.1
+
+  '@luma.gl/splats@9.4.2(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))':
+    dependencies:
+      '@luma.gl/core': 9.4.2
+      '@luma.gl/engine': 9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))
+      '@luma.gl/experimental': 9.4.2(@luma.gl/core@9.4.2)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))
+      '@luma.gl/gpgpu': 9.4.2(@luma.gl/core@9.4.2)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))
+      '@luma.gl/shadertools': 9.4.2(@luma.gl/core@9.4.2)
+    transitivePeerDependencies:
+      - '@luma.gl/webgpu'
+
+  '@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))':
+    dependencies:
+      '@luma.gl/core': 9.4.2
+      '@luma.gl/shadertools': 9.4.2(@luma.gl/core@9.4.2)
+      '@probe.gl/env': 4.1.2
+      '@webgpu/types': 0.1.74
+
+  '@math.gl/core@4.1.1':
+    dependencies:
+      '@math.gl/types': 4.1.1
+
+  '@math.gl/types@4.1.1': {}
 
   '@next/env@16.5.1': {}
 
@@ -2646,6 +2793,14 @@ snapshots:
 
   '@panva/hkdf@1.2.1': {}
 
+  '@probe.gl/env@4.1.2': {}
+
+  '@probe.gl/log@4.1.2':
+    dependencies:
+      '@probe.gl/env': 4.1.2
+
+  '@probe.gl/stats@4.1.2': {}
+
   '@react-aria/focus@3.21.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@react-aria/interactions': 3.27.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2870,7 +3025,7 @@ snapshots:
   '@tauri-apps/api@2.11.0':
     optional: true
 
-  '@tauri-apps/api@2.11.1':
+  '@tauri-apps/api@2.13.0':
     optional: true
 
   '@types/chai@5.2.3':
@@ -2906,6 +3061,8 @@ snapshots:
   '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
+
+  '@types/offscreencanvas@2019.7.3': {}
 
   '@types/react-dom@19.3.0(@types/react@19.3.3)':
     dependencies:
@@ -2965,6 +3122,8 @@ snapshots:
       '@vitest/pretty-format': 4.1.12
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.1
+
+  '@webgpu/types@0.1.74': {}
 
   '@xyflow/react@12.12.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
