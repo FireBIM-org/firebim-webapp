@@ -3,6 +3,7 @@ import type { JWT } from 'next-auth/jwt';
 
 import NextAuth from 'next-auth';
 
+import { isEndSessionUrl } from '../../../lib/authentik-logout';
 import { publicIssuerHeaders } from '../../../lib/authentik-refresh';
 
 if (!process.env.AUTHENTIK_ISSUER_URL) {
@@ -10,7 +11,7 @@ if (!process.env.AUTHENTIK_ISSUER_URL) {
 }
 
 // Public issuer URL — used for browser-facing OAuth redirects and the NextAuth wellKnown config.
-const issuerUrl = process.env.AUTHENTIK_ISSUER_URL.replace(/\/+$/, '');
+export const issuerUrl = process.env.AUTHENTIK_ISSUER_URL.replace(/\/+$/, '');
 
 // Internal issuer URL — used for server-side token refresh requests.
 // In containerised / K8s deployments the public URL may not be reachable from inside
@@ -21,7 +22,12 @@ const internalIssuerUrl = (
   process.env.AUTHENTIK_INTERNAL_ISSUER_URL?.trim() || process.env.AUTHENTIK_ISSUER_URL
 ).replace(/\/+$/, '');
 
-let discoveryPromise: Promise<{ token_endpoint: string }> | null = null;
+interface Discovery {
+  token_endpoint: string;
+  revocation_endpoint?: string;
+}
+
+let discoveryPromise: Promise<Discovery> | null = null;
 
 async function getDiscovery() {
   if (!discoveryPromise) {
@@ -31,7 +37,7 @@ async function getDiscovery() {
           throw new Error(`OIDC discovery failed: ${response.status}`);
         }
 
-        return response.json() as Promise<{ token_endpoint: string }>;
+        return response.json() as Promise<Discovery>;
       })
       .catch((error) => {
         discoveryPromise = null;
@@ -79,6 +85,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
       error: undefined,
       accessToken: refreshed.access_token,
       refreshToken: refreshed.refresh_token ?? token.refreshToken,
+      idToken: refreshed.id_token ?? token.idToken,
       expiresAt: Math.floor(Date.now() / 1000) + (refreshed.expires_in ?? 300),
     };
   } catch (error) {
@@ -86,6 +93,38 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     // Return the current token WITHOUT an error flag so the next request retries the refresh.
     console.error('Error refreshing access token:', error);
     return token;
+  }
+}
+
+/**
+ * Revokes a refresh token at Authentik (RFC 7009), on logout. Ending the Authentik session only
+ * deletes its access tokens, so without this the refresh token would stay valid for its full
+ * lifetime. Best effort: a failure is logged and does not stop the logout.
+ */
+export async function revokeRefreshToken(refreshToken: string): Promise<void> {
+  try {
+    const { revocation_endpoint } = await getDiscovery();
+    if (!revocation_endpoint) {
+      console.error('Token revocation skipped: Authentik has no revocation_endpoint');
+      return;
+    }
+
+    const response = await fetch(revocation_endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: process.env.AUTHENTIK_CLIENT_ID!,
+        client_secret: process.env.AUTHENTIK_CLIENT_SECRET!,
+        token: refreshToken,
+        token_type_hint: 'refresh_token',
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      console.error('Token revocation failed:', response.status, await response.text());
+    }
+  } catch (error) {
+    console.error('Error revoking refresh token:', error);
   }
 }
 
@@ -122,6 +161,7 @@ export const authOptions: NextAuthOptions = {
       if (account) {
         token.accessToken = account.access_token;
         token.refreshToken = account.refresh_token;
+        token.idToken = account.id_token;
         token.expiresAt = account.expires_at;
       }
       if (profile) {
@@ -144,6 +184,18 @@ export const authOptions: NextAuthOptions = {
       }
 
       return token;
+    },
+    // NextAuth's default, plus Authentik's end-session endpoint: logout() signs out with that
+    // as its callbackUrl, so the browser ends the Authentik session too (see /api/logout).
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith('/')) return `${baseUrl}${url}`;
+      if (isEndSessionUrl(url, issuerUrl)) return url;
+      try {
+        if (new URL(url).origin === baseUrl) return url;
+      } catch {
+        // Not a URL: fall through to the home page
+      }
+      return baseUrl;
     },
     async session({ session, token }) {
       session.accessToken = token.accessToken as string | undefined;

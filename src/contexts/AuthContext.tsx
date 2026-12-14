@@ -49,11 +49,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const isSigningIn = useRef(false);
   const isAuthenticated = status === 'authenticated' && !!session?.user && !session.error;
 
-  const { data: me, isPending: meLoading } = useQuery({
+  const {
+    data: me,
+    isPending: meLoading,
+    isError: meFailed,
+    refetch: refetchMe,
+  } = useQuery({
     ...meQueryOptions(session?.user?.id ?? ''),
     enabled: isAuthenticated,
   });
   const isAdmin = me?.is_admin === true;
+
+  // A failed lookup (a 401 is not retried) would otherwise hide the admin link until a full
+  // reload. Try again whenever next-auth fetches the session, e.g. when the window regains focus.
+  useEffect(() => {
+    if (meFailed) void refetchMe();
+  }, [session, meFailed, refetchMe]);
 
   // Derive user synchronously so there is never a render where isLoading=false but user=null
   const user = useMemo<AuthUser | null>(() => {
@@ -84,8 +95,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await signIn('authentik', { callbackUrl });
   };
 
+  // Ends the Authentik session too, not only the webapp's: /api/logout revokes the refresh token
+  // and returns Authentik's end-session URL, which sends the browser back to the app afterwards.
+  // If that fails, sign out of the webapp alone, as before.
   const logout = async () => {
-    await signOut({ callbackUrl: '/' });
+    let endSessionUrl: string | undefined;
+    try {
+      const response = await fetch('/api/logout', { method: 'POST' });
+      if (response.ok) {
+        endSessionUrl = ((await response.json()) as { url?: string }).url;
+      }
+    } catch (error) {
+      console.error('Logout from Authentik failed:', error);
+    }
+    await signOut({ callbackUrl: endSessionUrl ?? '/' });
   };
 
   return (
