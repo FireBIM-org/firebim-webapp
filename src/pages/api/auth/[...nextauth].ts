@@ -3,6 +3,8 @@ import type { JWT } from 'next-auth/jwt';
 
 import NextAuth from 'next-auth';
 
+import { publicIssuerHeaders } from '../../../lib/authentik-refresh';
+
 if (!process.env.AUTHENTIK_ISSUER_URL) {
   throw new Error('AUTHENTIK_ISSUER_URL environment variable is required');
 }
@@ -46,7 +48,11 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
 
     const response = await fetch(token_endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        // Without these, a refresh via the internal URL returns tokens whose issuer the API rejects.
+        ...publicIssuerHeaders(issuerUrl, internalIssuerUrl),
+      },
       body: new URLSearchParams({
         client_id: process.env.AUTHENTIK_CLIENT_ID!,
         client_secret: process.env.AUTHENTIK_CLIENT_SECRET!,
