@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  AUTHENTIK_DISCOVERY_TIMEOUT_MS,
+  AUTH_SERVER_DISCOVERY_TIMEOUT_MS,
   DEFAULT_HEALTH_API_TIMEOUT_MS,
   type FetchLike,
   NOT_CONFIGURED,
@@ -32,10 +32,10 @@ afterEach(() => {
 });
 
 describe('resolveHealthConfig', () => {
-  it('defaults to 8 s for the API and 5 s for Authentik', () => {
-    expect(resolveHealthConfig({})).toEqual({ apiTimeoutMs: 8_000, authentikTimeoutMs: 5_000 });
+  it('defaults to 8 s for the API and 5 s for the authorization server', () => {
+    expect(resolveHealthConfig({})).toEqual({ apiTimeoutMs: 8_000, authServerTimeoutMs: 5_000 });
     expect(DEFAULT_HEALTH_API_TIMEOUT_MS).toBe(8_000);
-    expect(AUTHENTIK_DISCOVERY_TIMEOUT_MS).toBe(5_000);
+    expect(AUTH_SERVER_DISCOVERY_TIMEOUT_MS).toBe(5_000);
   });
 
   it('reads HEALTH_API_TIMEOUT_MS', () => {
@@ -96,7 +96,7 @@ describe('runHealthCheck', () => {
   it('settles at the deadline even if the fetch ignores the abort signal', async () => {
     vi.useFakeTimers();
     const fetchImpl: FetchLike = () => new Promise(() => undefined);
-    const pending = runHealthCheck('http://authentik/.well-known', 5_000, fetchImpl);
+    const pending = runHealthCheck('http://keycloak/.well-known', 5_000, fetchImpl);
     await vi.advanceTimersByTimeAsync(5_000);
     expect((await pending).status).toBe('error: timeout after 5000 ms');
   });
@@ -124,25 +124,28 @@ describe('aggregateHealth', () => {
   const ok = { status: 'ok', latency_ms: 12 };
 
   it('is ok when every check is ok', () => {
-    expect(aggregateHealth({ api: ok, authentik: ok })).toEqual({
+    expect(aggregateHealth({ api: ok, auth_server: ok })).toEqual({
       httpStatus: 200,
-      report: { status: 'ok', checks: { api: ok, authentik: ok } },
+      report: { status: 'ok', checks: { api: ok, auth_server: ok } },
     });
   });
 
   it('treats an unconfigured dependency as degraded', () => {
-    const result = aggregateHealth({ api: ok, authentik: NOT_CONFIGURED });
+    const result = aggregateHealth({ api: ok, auth_server: NOT_CONFIGURED });
     expect(result.httpStatus).toBe(503);
     expect(result.report.status).toBe('degraded');
-    expect(result.report.checks.authentik).toEqual({ status: 'not configured', latency_ms: null });
+    expect(result.report.checks.auth_server).toEqual({
+      status: 'not configured',
+      latency_ms: null,
+    });
   });
 
   it.each([
     ['error: HTTP 503', 'api'],
     ['error: timeout after 8000 ms', 'api'],
-    ['error: unreachable', 'authentik'],
+    ['error: unreachable', 'auth_server'],
   ])('is degraded (503) when a check reports %s', (status, name) => {
-    const result = aggregateHealth({ api: ok, authentik: ok, [name]: { status, latency_ms: 1 } });
+    const result = aggregateHealth({ api: ok, auth_server: ok, [name]: { status, latency_ms: 1 } });
     expect(result.httpStatus).toBe(503);
     expect(result.report.status).toBe('degraded');
   });

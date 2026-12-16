@@ -18,7 +18,7 @@ export default function Login() {
       router.push(callbackUrl);
       return;
     }
-    // Automatically redirect to Authentik sign-in
+    // Automatically redirect to the authorization server's sign-in
     if (!isLoading && !user) {
       login(callbackUrl);
     }

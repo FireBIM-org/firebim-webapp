@@ -1,44 +1,285 @@
-import { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosAdapter,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+import { describe, expect, it, vi } from 'vitest';
 
-import type { ApiClient } from './api-client';
+import { ApiClient, errorBodyText, type ApiAuth } from './api-client';
 
-const signIn = vi.hoisted(() => vi.fn());
-vi.mock('next-auth/react', () => ({ signIn }));
+function fakeAuth(overrides: Partial<ApiAuth> = {}) {
+  let token = 'token-1';
+  const auth = {
+    authHeaders: vi.fn(async (method: string, url: string, nonce?: string) => ({
+      Authorization: `DPoP ${token}`,
+      DPoP: `proof:${method}:${url}${nonce ? `:${nonce}` : ''}`,
+    })),
+    refresh: vi.fn(async () => {
+      token = 'token-2';
+      return { access_token: token };
+    }),
+    isSignedIn: vi.fn(() => true),
+    signInAgain: vi.fn(),
+    stepUp: vi.fn(),
+    ...overrides,
+  };
+  return auth;
+}
 
-/** Every request fails with a 401, as the proxy answers when the session or the API token is dead. */
-const unauthorized: AxiosAdapter = (config) => {
-  const response = { status: 401, data: {}, config, headers: {} } as AxiosResponse;
-  return Promise.reject(new AxiosError('Unauthorized', '401', config, null, response));
-};
+function respond(
+  config: InternalAxiosRequestConfig,
+  status: number,
+  data: unknown = {},
+  headers: Record<string, string> = {},
+): Promise<AxiosResponse> {
+  const response = {
+    status,
+    statusText: String(status),
+    data,
+    config,
+    headers: new AxiosHeaders(headers),
+  } as AxiosResponse;
+  if (status >= 200 && status < 300) return Promise.resolve(response);
+  return Promise.reject(new AxiosError(`HTTP ${status}`, String(status), config, null, response));
+}
+
+/** A client whose transport answers with `handler`, recording each request's headers. */
+function client(auth: ApiAuth | null, handler: (config: InternalAxiosRequestConfig) => number) {
+  const seen: InternalAxiosRequestConfig[] = [];
+  const api = new ApiClient(
+    () => auth,
+    () => '/ifc-models?page=2',
+  );
+  api.http.defaults.baseURL = 'https://api.example';
+  const adapter: AxiosAdapter = (config) => {
+    seen.push(config);
+    return respond(config, handler(config), { ok: true });
+  };
+  api.http.defaults.adapter = adapter;
+  return { api, seen };
+}
+
+describe('ApiClient auth headers', () => {
+  it('asks the auth module for DPoP headers per request, with the full request URL', async () => {
+    const auth = fakeAuth();
+    const { api, seen } = client(auth, () => 200);
+
+    await api.http.get('/ifc-models', { params: { limit: 5 } });
+    await api.http.post('/ids-files', {});
+
+    expect(auth.authHeaders).toHaveBeenNthCalledWith(
+      1,
+      'get',
+      'https://api.example/ifc-models?limit=5',
+      undefined,
+    );
+    expect(auth.authHeaders).toHaveBeenNthCalledWith(
+      2,
+      'post',
+      'https://api.example/ids-files',
+      undefined,
+    );
+    expect(seen[0].headers.get('Authorization')).toBe('DPoP token-1');
+    expect(seen[0].headers.get('DPoP')).toBe('proof:get:https://api.example/ifc-models?limit=5');
+    expect(seen[1].headers.get('DPoP')).toBe('proof:post:https://api.example/ids-files');
+  });
+
+  it('sends no token with skipAuth or without an auth module (server side)', async () => {
+    const auth = fakeAuth();
+    const { api, seen } = client(auth, () => 200);
+    await api.http.get('/rules/health', { skipAuth: true });
+    expect(auth.authHeaders).not.toHaveBeenCalled();
+    expect(seen[0].headers.get('Authorization')).toBeUndefined();
+
+    const server = client(null, () => 200);
+    await server.api.http.get('/rules/health');
+    expect(server.seen[0].headers.get('Authorization')).toBeUndefined();
+  });
+});
 
 describe('ApiClient 401 handling', () => {
-  let ApiClientClass: typeof ApiClient;
+  it('refreshes once and repeats the request with the new token', async () => {
+    const auth = fakeAuth();
+    const { api, seen } = client(auth, (config) =>
+      config.headers.get('Authorization') === 'DPoP token-1' ? 401 : 200,
+    );
 
-  beforeAll(async () => {
-    // The re-login interceptor is only installed in the browser.
-    vi.stubGlobal('window', {});
-    ({ ApiClient: ApiClientClass } = await import('./api-client'));
+    const response = await api.http.get('/users/me');
+
+    expect(response.data).toEqual({ ok: true });
+    expect(auth.refresh).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveLength(2);
+    expect(seen[1].headers.get('Authorization')).toBe('DPoP token-2');
+    expect(auth.signInAgain).not.toHaveBeenCalled();
   });
 
-  afterAll(() => {
-    vi.unstubAllGlobals();
+  it('sends the user to sign in when the repeat is refused too', async () => {
+    const auth = fakeAuth();
+    const { api, seen } = client(auth, () => 401);
+
+    await expect(api.http.get('/ifc-models')).rejects.toBeInstanceOf(AxiosError);
+
+    expect(auth.refresh).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveLength(2);
+    expect(auth.signInAgain).toHaveBeenCalledWith('/ifc-models?page=2');
   });
 
-  function client(): ApiClient {
-    const instance = new ApiClientClass();
-    instance.http.defaults.adapter = unauthorized;
-    return instance;
+  it('sends the user to sign in when the refresh ends the session', async () => {
+    const auth = fakeAuth({ refresh: vi.fn(async () => null), isSignedIn: vi.fn(() => false) });
+    const { api, seen } = client(auth, () => 401);
+
+    await expect(api.http.get('/ifc-models')).rejects.toBeInstanceOf(AxiosError);
+
+    expect(seen).toHaveLength(1);
+    expect(auth.signInAgain).toHaveBeenCalledWith('/ifc-models?page=2');
+  });
+
+  it('keeps the page when the authorization server could not be reached', async () => {
+    // Offline or a timeout: the session keeps its tokens; a redirect would lose the page's state.
+    const auth = fakeAuth({ refresh: vi.fn(async () => null) });
+    const { api, seen } = client(auth, () => 401);
+
+    await expect(api.http.get('/ifc-models')).rejects.toBeInstanceOf(AxiosError);
+
+    expect(seen).toHaveLength(1);
+    expect(auth.signInAgain).not.toHaveBeenCalled();
+  });
+
+  it('does not redirect for requests with skipAuthRedirect', async () => {
+    const auth = fakeAuth({ refresh: vi.fn(async () => null), isSignedIn: vi.fn(() => false) });
+    const { api } = client(auth, () => 401);
+
+    await expect(api.getCurrentUser({ skipAuthRedirect: true })).rejects.toBeInstanceOf(AxiosError);
+    expect(auth.signInAgain).not.toHaveBeenCalled();
+  });
+
+  it('sends GET /users/me at most twice when the API keeps refusing the session', async () => {
+    // A background lookup must not loop (it once did, until the rate limit answered 429).
+    const auth = fakeAuth();
+    const { api, seen } = client(auth, () => 401);
+
+    await expect(api.getCurrentUser({ skipAuthRedirect: true })).rejects.toBeInstanceOf(AxiosError);
+
+    expect(seen).toHaveLength(2);
+    expect(auth.refresh).toHaveBeenCalledTimes(1);
+    expect(auth.signInAgain).not.toHaveBeenCalled();
+  });
+
+  it('repeats a request once with the API-provided DPoP nonce', async () => {
+    const auth = fakeAuth();
+    const seen: InternalAxiosRequestConfig[] = [];
+    const api = new ApiClient(
+      () => auth,
+      () => '/',
+    );
+    api.http.defaults.adapter = (config) => {
+      seen.push(config);
+      return config.dpopNonce
+        ? respond(config, 200, { ok: true })
+        : respond(config, 401, {}, { 'DPoP-Nonce': 'n-1' });
+    };
+
+    await api.http.get('/users/me');
+
+    expect(seen).toHaveLength(2);
+    expect(auth.authHeaders).toHaveBeenLastCalledWith('get', '/users/me', 'n-1');
+    expect(auth.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('ApiClient 503 AUTH_SERVER_UNAVAILABLE', () => {
+  it('waits for the authorization server: no refresh, no sign-in, the token kept', async () => {
+    const auth = fakeAuth();
+    const api = new ApiClient(
+      () => auth,
+      () => '/ifc-models',
+    );
+    api.http.defaults.adapter = (config) =>
+      respond(
+        config,
+        503,
+        { code: 'AUTH_SERVER_UNAVAILABLE', detail: 'x' },
+        { 'Retry-After': '5' },
+      );
+
+    const error = await api.http.get('/ifc-models').catch((e: unknown) => e);
+
+    expect((error as AxiosError).response?.status).toBe(503);
+    expect(auth.refresh).not.toHaveBeenCalled();
+    expect(auth.signInAgain).not.toHaveBeenCalled();
+    expect(auth.stepUp).not.toHaveBeenCalled();
+  });
+});
+
+describe('ApiClient 403 handling', () => {
+  const forbidden = (code: string) => (config: InternalAxiosRequestConfig) =>
+    respond(config, 403, { code, detail: 'no' });
+
+  function clientAnswering(code: string) {
+    const auth = fakeAuth();
+    const api = new ApiClient(
+      () => auth,
+      () => '/admin/users',
+    );
+    api.http.defaults.adapter = forbidden(code);
+    return { api, auth };
   }
 
-  // One test, in this order: after a redirect the module-level guard stays set until the page
-  // navigates away, so a later redirect could not be observed.
-  it('redirects to the login on a 401, unless the request has skipAuthRedirect', async () => {
-    const api = client();
-    await expect(api.getCurrentUser({ skipAuthRedirect: true })).rejects.toBeInstanceOf(AxiosError);
-    expect(signIn).not.toHaveBeenCalled();
+  it.each(['ADMIN_SCOPE_REQUIRED', 'STEP_UP_REQUIRED'])(
+    'asks for the admin step-up on a 403 %s',
+    async (code) => {
+      const { api, auth } = clientAnswering(code);
 
-    await expect(api.getCurrentUser()).rejects.toBeInstanceOf(AxiosError);
-    expect(signIn).toHaveBeenCalledWith('authentik');
+      await expect(api.http.get('/admin/users')).rejects.toBeInstanceOf(AxiosError);
+
+      expect(auth.stepUp).toHaveBeenCalledWith('/admin/users');
+      expect(auth.refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['INSUFFICIENT_SCOPE', 'FORBIDDEN'])(
+    'passes a 403 %s to the page without a new sign-in',
+    async (code) => {
+      const { api, auth } = clientAnswering(code);
+
+      const error = await api.http.get('/admin/users').catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(AxiosError);
+      expect((error as AxiosError).response?.data).toEqual({ code, detail: 'no' });
+      expect(auth.stepUp).not.toHaveBeenCalled();
+      expect(auth.signInAgain).not.toHaveBeenCalled();
+      expect(auth.refresh).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('ApiClient fetch-style helpers', () => {
+  it('requestRaw returns the status without throwing; requestJson throws the body text', async () => {
+    const api = new ApiClient(
+      () => null,
+      () => '/',
+    );
+    api.http.defaults.adapter = (config) =>
+      config.url === '/missing'
+        ? respond(config, 404, { code: 'NOT_FOUND', detail: 'gone' })
+        : respond(config, 200, { id: 1 });
+
+    expect(await api.requestRaw({ url: '/missing' })).toEqual({
+      ok: false,
+      status: 404,
+      data: { code: 'NOT_FOUND', detail: 'gone' },
+    });
+    expect(await api.requestJson({ url: '/x' })).toEqual({ id: 1 });
+    await expect(api.requestJson({ url: '/missing' })).rejects.toThrow(
+      '{"code":"NOT_FOUND","detail":"gone"}',
+    );
+  });
+
+  it('errorBodyText falls back to the status', () => {
+    expect(errorBodyText('', 502)).toBe('HTTP 502');
+    expect(errorBodyText(undefined, 500)).toBe('HTTP 500');
+    expect(errorBodyText('boom', 500)).toBe('boom');
   });
 });

@@ -1,7 +1,17 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import { useSession, signIn, signOut } from 'next-auth/react';
-import React, { createContext, useContext, useMemo, useEffect, useRef, ReactNode } from 'react';
+import type { User as OidcUser } from 'oidc-client-ts';
 
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  ReactNode,
+} from 'react';
+
+import { currentPath, getAuthSession } from '../lib/auth';
 import apiClient from '../utils/api-client';
 
 export interface AuthUser {
@@ -13,6 +23,7 @@ export interface AuthUser {
 
 interface AuthContextType {
   user: AuthUser | null;
+  /** True until the session restore on page load has finished. */
   isLoading: boolean;
   /**
    * From GET /users/me (`is_admin`); false until that answer arrives and when it fails. Cosmetic
@@ -22,117 +33,132 @@ interface AuthContextType {
   isAdmin: boolean;
   /** True while a signed-in user's GET /users/me is still in flight, i.e. `isAdmin` is not known yet. */
   isAdminLoading: boolean;
+  /**
+   * From GET /users/me (`admin_session`): whether the current token passes the API's admin check
+   * (admin scope and second factor). True when the API does not report it.
+   */
+  adminSession: boolean;
   login: (callbackUrl?: string) => Promise<void>;
+  /** Sends the user to the authorization server's registration form. */
+  register: (callbackUrl?: string) => Promise<void>;
+  /**
+   * Admins only: a new sign-in with the admin scope and a second factor. Not started again within
+   * a minute of the last one (a loop guard) unless `force` (a click).
+   */
+  stepUp: (callbackUrl?: string, options?: { force?: boolean }) => Promise<void>;
   logout: () => void;
 }
 
 /**
  * GET /users/me, shared by every component that needs the API's view of the signed-in user.
- * Keyed by the session subject, so another user signing in (e.g. in another tab, which
- * next-auth syncs without a reload) gets a fresh lookup instead of the previous user's answer.
+ * Keyed by the subject and by whether the token carries the admin scope, so another user, or the
+ * same user after a step-up, gets a fresh answer (with its admin_session) instead of a cached one.
  */
-export const meQueryOptions = (subject: string) =>
+export const meQueryOptions = (subject: string, elevated = false) =>
   queryOptions({
-    queryKey: ['me', subject],
+    queryKey: ['me', subject, elevated ? 'admin' : 'user'],
     // A background lookup: on any failure (a 401 included) the user is simply treated as a
-    // non-admin, without an error toast or a re-login redirect. Session expiry is handled by
-    // next-auth's refresh error below and by the pages' own API calls.
+    // non-admin, without an error toast or a sign-in redirect. Session expiry is handled by the
+    // API client's refresh-on-401 in the pages' own calls.
     queryFn: () => apiClient.getCurrentUser({ skipAuthRedirect: true }),
     staleTime: 5 * 60 * 1000,
     meta: { suppressErrorToast: true },
   });
 
-/**
- * Whether to retry a failed GET /users/me: at most once for each session object next-auth hands
- * out (it makes a new one each time it fetches the session). Not on every failure: refetching a
- * query that never succeeded puts it back to pending, so `meFailed` turns false and then true
- * again on each failed attempt, and retrying on that sent the request in a loop (until the rate
- * limit answered 429) whenever the API kept rejecting it, e.g. with an expired session.
- */
-export function shouldRetryMe(meFailed: boolean, session: unknown, retriedFor: unknown): boolean {
-  return meFailed && session !== retriedFor;
+/** The app user for a signed-in OIDC user, from the ID token claims. */
+export function authUserFromOidc(user: OidcUser | null): AuthUser | null {
+  if (!user?.profile?.sub) return null;
+  const profile = user.profile;
+  return {
+    id: profile.sub,
+    username: profile.preferred_username ?? profile.name ?? profile.email ?? '',
+    email: profile.email ?? '',
+    is_active: true,
+  };
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { data: session, status } = useSession();
-  const isSigningIn = useRef(false);
-  const isAuthenticated = status === 'authenticated' && !!session?.user && !session.error;
+export const AuthProvider: React.FC<{
+  children: ReactNode;
+  /** On the sign-in callback page the callback itself provides the session; nothing to restore. */
+  skipRestore?: boolean;
+}> = ({ children, skipRestore = false }) => {
+  const session = useMemo(() => getAuthSession(), []);
+  const [oidcUser, setOidcUser] = useState<OidcUser | null>(() => session?.currentUser() ?? null);
+  const [restored, setRestored] = useState(false);
 
-  const {
-    data: me,
-    isPending: meLoading,
-    isError: meFailed,
-    refetch: refetchMe,
-  } = useQuery({
-    ...meQueryOptions(session?.user?.id ?? ''),
-    enabled: isAuthenticated,
+  useEffect(() => {
+    if (!session) return;
+    const unsubscribe = session.subscribe(setOidcUser);
+    if (!skipRestore) void session.restore().finally(() => setRestored(true));
+    return unsubscribe;
+  }, [session, skipRestore]);
+  const isLoading = !skipRestore && !restored;
+
+  // Keep `user` the same object across token refreshes (a new access token every few minutes),
+  // so effects keyed on it do not run again.
+  const claims = authUserFromOidc(oidcUser);
+  const id = claims?.id;
+  const username = claims?.username ?? '';
+  const email = claims?.email ?? '';
+  const user = useMemo<AuthUser | null>(
+    () => (id ? { id, username, email, is_active: true } : null),
+    [id, username, email],
+  );
+
+  const elevated = !!oidcUser && !!session?.isElevated();
+  const { data: me, isPending: meLoading } = useQuery({
+    ...meQueryOptions(user?.id ?? '', elevated),
+    enabled: !!user,
   });
   const isAdmin = me?.is_admin === true;
-
-  // A failed lookup (a 401 is not retried) would otherwise hide the admin link until a full
-  // reload. Try again whenever next-auth fetches the session, e.g. when the window regains focus.
-  const meRetriedFor = useRef<unknown>(null);
-  useEffect(() => {
-    if (!shouldRetryMe(meFailed, session, meRetriedFor.current)) return;
-    meRetriedFor.current = session;
-    void refetchMe();
-  }, [session, meFailed, refetchMe]);
-
-  // Derive user synchronously so there is never a render where isLoading=false but user=null
-  const user = useMemo<AuthUser | null>(() => {
-    if (status === 'authenticated' && session?.user && !session.error) {
-      return {
-        id: session.user.id ?? '',
-        username: session.user.username ?? session.user.name ?? '',
-        email: session.user.email ?? '',
-        is_active: true,
-      };
-    }
-    return null;
-  }, [session, status]);
+  const adminSession = me?.admin_session !== false;
 
   useEffect(() => {
-    if (session?.error === 'RefreshAccessTokenError') {
-      // Token refresh failed — force re-login (guard against multiple rapid calls)
-      if (!isSigningIn.current) {
-        isSigningIn.current = true;
-        signIn('authentik');
-      }
-    } else {
-      isSigningIn.current = false;
-    }
+    session?.setKnownAdmin(isAdmin);
+  }, [session, isAdmin]);
+
+  const login = useCallback(
+    async (callbackUrl = '/dashboard') => {
+      await session?.signIn('login', callbackUrl);
+    },
+    [session],
+  );
+
+  const register = useCallback(
+    async (callbackUrl = '/dashboard') => {
+      await session?.signIn('register', callbackUrl);
+    },
+    [session],
+  );
+
+  const stepUp = useCallback(
+    async (callbackUrl?: string, options?: { force?: boolean }) => {
+      // Non-admins never ask for the admin scope.
+      if (!session || !isAdmin) return;
+      session.setKnownAdmin(true);
+      if (!options?.force && !session.canStartStepUp()) return;
+      await session.signIn('step-up', callbackUrl ?? currentPath());
+    },
+    [session, isAdmin],
+  );
+
+  const logout = useCallback(() => {
+    void session?.signOut();
   }, [session]);
-
-  const login = async (callbackUrl = '/dashboard') => {
-    await signIn('authentik', { callbackUrl });
-  };
-
-  // Ends the Authentik session too, not only the webapp's: /api/logout revokes the refresh token
-  // and returns Authentik's end-session URL, which sends the browser back to the app afterwards.
-  // If that fails, sign out of the webapp alone, as before.
-  const logout = async () => {
-    let endSessionUrl: string | undefined;
-    try {
-      const response = await fetch('/api/logout', { method: 'POST' });
-      if (response.ok) {
-        endSessionUrl = ((await response.json()) as { url?: string }).url;
-      }
-    } catch (error) {
-      console.error('Logout from Authentik failed:', error);
-    }
-    await signOut({ callbackUrl: endSessionUrl ?? '/' });
-  };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isLoading: status === 'loading',
+        isLoading,
         isAdmin,
-        isAdminLoading: isAuthenticated && meLoading,
+        isAdminLoading: !!user && meLoading,
+        adminSession,
         login,
+        register,
+        stepUp,
         logout,
       }}
     >

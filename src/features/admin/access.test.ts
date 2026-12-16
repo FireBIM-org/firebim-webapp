@@ -30,5 +30,20 @@ describe('adminAccess', () => {
 
   it('allows admins', () => {
     expect(adminAccess({ sessionLoading: false, adminLoading: false, ...admin })).toBe('allowed');
+    expect(
+      adminAccess({ sessionLoading: false, adminLoading: false, ...admin, adminSession: true }),
+    ).toBe('allowed');
+  });
+
+  it('asks admins without an admin session to step up', () => {
+    expect(
+      adminAccess({ sessionLoading: false, adminLoading: false, ...admin, adminSession: false }),
+    ).toBe('step-up');
+  });
+
+  it('never sends non-admins to the step-up', () => {
+    expect(
+      adminAccess({ sessionLoading: false, adminLoading: false, ...member, adminSession: false }),
+    ).toBe('forbidden');
   });
 });

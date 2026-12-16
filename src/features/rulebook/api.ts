@@ -1,4 +1,4 @@
-import { env } from '@/config/env';
+import apiClient, { responseText, type RawResponse } from '@/utils/api-client';
 
 import type {
   BuildingGraphData,
@@ -181,24 +181,34 @@ function normalizeRuleDefinition(input: unknown): RuleDefinition {
   };
 }
 
-async function parseJsonResponse<T>(response: Response): Promise<T> {
+/** The body of a successful response; otherwise an Error carrying the response body as text. */
+function parseJsonResponse<T>(response: RawResponse<unknown>): T {
   if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || `HTTP ${response.status}`);
+    throw new Error(responseText(response.data) || `HTTP ${response.status}`);
   }
 
-  return response.json() as Promise<T>;
+  return response.data as T;
 }
 
+/** A list the API sends either as an array or wrapped in an object (older and newer versions). */
+type ListBody =
+  | unknown[]
+  | {
+      items?: unknown[];
+      rules?: unknown[];
+      rule_elements?: unknown[];
+      graph_uris?: string[];
+    };
+
 async function requestJsonWithFallback<T>(
-  attempts: Array<{ url: string; init?: RequestInit }>,
+  attempts: Array<{ url: string; method?: 'GET' | 'POST'; data?: unknown }>,
 ): Promise<T> {
   let last_error: Error | null = null;
 
   for (const attempt of attempts) {
     try {
-      const response = await fetch(attempt.url, attempt.init);
-      return await parseJsonResponse<T>(response);
+      const response = await apiClient.requestRaw<unknown>(attempt);
+      return parseJsonResponse<T>(response);
     } catch (error) {
       last_error = error instanceof Error ? error : new Error('Request failed');
     }
@@ -452,13 +462,13 @@ export function parseBuildingGraphTtl(
 }
 
 export async function getRulesHealth(): Promise<RuleHealthResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/health`);
+  const res = await apiClient.requestRaw<unknown>({ url: '/rules/health' });
 
   if (!res.ok) {
     throw new Error(`Rules health failed: ${res.status}`);
   }
 
-  return res.json();
+  return res.data as RuleHealthResponse;
 }
 
 /** "Start: Flow-UseCategory" → "Flow-UseCategory" (the API does the same when a rule has no title). */
@@ -470,14 +480,14 @@ export function displayRuleTitle(label: string | null | undefined): string | nul
 }
 
 export async function listRules(): Promise<RuleListItem[]> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/list`);
+  const res = await apiClient.requestRaw<unknown>({ url: '/rules/list' });
 
   if (!res.ok) {
-    const text = await res.text();
+    const text = responseText(res.data);
     throw new Error(`List rules failed: ${res.status} ${text}`);
   }
 
-  const data = await res.json();
+  const data = res.data as ListBody;
 
   const items = Array.isArray(data)
     ? data
@@ -529,7 +539,7 @@ export async function getRule(rule_id: string): Promise<RuleDefinition> {
     return cached;
   }
 
-  const res = await fetch(`${env.apiBaseUrl}/rules/${rule_id}`);
+  const res = await apiClient.requestRaw<unknown>({ url: `/rules/${rule_id}` });
   const data = await parseJsonResponse<unknown>(res);
   const normalized = normalizeRuleDefinition(data);
   ruleDefinitionCache.set(rule_id, normalized);
@@ -547,7 +557,7 @@ export async function getRuleOrNull(rule_id: string): Promise<RuleDefinition | n
     return null;
   }
 
-  const res = await fetch(`${env.apiBaseUrl}/rules/${rule_id}`);
+  const res = await apiClient.requestRaw<unknown>({ url: `/rules/${rule_id}` });
 
   if (res.status === 404) {
     missingRuleDefinitionCache.add(rule_id);
@@ -570,22 +580,20 @@ export async function deleteRule(
     throw new Error('Delete rule failed: missing rule_id');
   }
 
-  const res = await fetch(`${env.apiBaseUrl}/rules/delete`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/delete',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    data: {
       rule_id,
-    }),
+    },
   });
 
   if (!res.ok) {
-    const text = await res.text();
+    const text = responseText(res.data);
     throw new Error(`Delete rule failed: ${res.status} ${text}`);
   }
 
-  const data = (await res.json()) as Record<string, unknown>;
+  const data = res.data as Record<string, unknown>;
 
   return {
     deleted: Boolean(data.deleted ?? data.success ?? true),
@@ -595,12 +603,10 @@ export async function deleteRule(
 }
 
 export async function publishRuleJson(input: unknown): Promise<PublishRuleJsonResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/publish`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/publish',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(normalizeRulePublishPayload(input)),
+    data: normalizeRulePublishPayload(input),
   });
 
   return parseJsonResponse<PublishRuleJsonResponse>(res);
@@ -623,31 +629,26 @@ export async function answerBuildingGraph(input: {
   assertions: GraphAssertion[];
   answered_graph_id?: string | null;
 }): Promise<GraphAnswersResponse> {
-  const res = await fetch(
-    `${env.apiBaseUrl}/graphs/${encodeURIComponent(input.graph_id)}/answers`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        assertions: input.assertions,
-        ...(input.answered_graph_id ? { answered_graph_id: input.answered_graph_id } : {}),
-      }),
+  const res = await apiClient.requestRaw<unknown>({
+    url: `/graphs/${encodeURIComponent(input.graph_id)}/answers`,
+    method: 'POST',
+    data: {
+      assertions: input.assertions,
+      ...(input.answered_graph_id ? { answered_graph_id: input.answered_graph_id } : {}),
     },
-  );
+  });
   return parseJsonResponse<GraphAnswersResponse>(res);
 }
 
 export async function getGraphsHealth(): Promise<GraphHealthResponse> {
-  return requestJsonWithFallback<GraphHealthResponse>([{ url: `${env.apiBaseUrl}/graphs/health` }]);
+  return requestJsonWithFallback<GraphHealthResponse>([{ url: '/graphs/health' }]);
 }
 
 export async function publishBuildingGraphJson(input: unknown): Promise<PublishGraphJsonResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/graphs/publish`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/graphs/publish',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(normalizeGraphPublishPayload(input)),
+    data: normalizeGraphPublishPayload(input),
   });
 
   return parseJsonResponse<PublishGraphJsonResponse>(res);
@@ -655,8 +656,8 @@ export async function publishBuildingGraphJson(input: unknown): Promise<PublishG
 
 export async function listStoredBuildingGraphs(): Promise<GraphListApiItem[]> {
   const data = await requestJsonWithFallback<unknown>([
-    { url: `${env.apiBaseUrl}/graphs` },
-    { url: `${env.apiBaseUrl}/graphs/list` },
+    { url: '/graphs' },
+    { url: '/graphs/list' },
   ]);
 
   return normalizeGraphListItems(data);
@@ -666,17 +667,8 @@ export async function fetchStoredBuildingGraphRaw(
   graph_id: string,
 ): Promise<GraphFetchApiResponse> {
   return requestJsonWithFallback<GraphFetchApiResponse>([
-    { url: `${env.apiBaseUrl}/graphs/${graph_id}` },
-    {
-      url: `${env.apiBaseUrl}/graphs/fetch`,
-      init: {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ graph_id }),
-      },
-    },
+    { url: `/graphs/${graph_id}` },
+    { url: '/graphs/fetch', method: 'POST', data: { graph_id } },
   ]);
 }
 
@@ -685,19 +677,17 @@ export async function runBackendCheck(input: {
   graph_id: string;
   options?: CheckRunOptions;
 }): Promise<CheckRunResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/checks/run`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/checks/run',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    data: {
       rule_id: input.rule_id,
       graph_id: input.graph_id,
       options: {
         ...DEFAULT_CHECK_OPTIONS,
         ...(input.options ?? {}),
       },
-    }),
+    },
   });
 
   return parseJsonResponse<CheckRunResponse>(res);
@@ -707,15 +697,13 @@ export async function runCompatibilityCheck(input: {
   rule_id: string;
   graph_id: string;
 }): Promise<CheckCompatibilityResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/checks/compatibility`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/checks/compatibility',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    data: {
       rule_id: input.rule_id,
       graph_id: input.graph_id,
-    }),
+    },
   });
 
   return parseJsonResponse<CheckCompatibilityResponse>(res);
@@ -726,12 +714,10 @@ export async function runDiagnosticCheck(input: {
   graph_id: string;
   options?: CheckRunOptions;
 }): Promise<DiagnosticRunResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/checks/run-diagnostic`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/checks/run-diagnostic',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    data: {
       rule_id: input.rule_id,
       graph_id: input.graph_id,
       options: {
@@ -741,7 +727,7 @@ export async function runDiagnosticCheck(input: {
         debug: true,
         ...(input.options ?? {}),
       },
-    }),
+    },
   });
 
   return parseJsonResponse<DiagnosticRunResponse>(res);

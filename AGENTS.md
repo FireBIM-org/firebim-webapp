@@ -2,7 +2,7 @@
 
 Frontend for `firebim-api-server`.
 
-Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik OIDC, TanStack Query v5, Axios, React Hook Form + Zod, Tailwind CSS v4 + Headless UI. Package manager: pnpm 10 (never npm or yarn).
+Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OIDC client, DPoP), TanStack Query v5, Axios, React Hook Form + Zod, Tailwind CSS v4 + Headless UI. Package manager: pnpm 10 (never npm or yarn).
 
 ## Commands
 
@@ -16,9 +16,16 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 
 - No `any` or implicit types.
 - Pages go in `src/pages/`, shared components in `src/components/`.
-- Make backend calls with the shared Axios instance in `src/utils/api-client.ts`.
-- The browser never calls the backend directly. Requests go through `/api/proxy/[...path].ts`, which attaches the bearer token server-side.
-- Auth state comes from `src/contexts/AuthContext.tsx` (`useSession`).
+- Make backend calls with the shared Axios instance in `src/utils/api-client.ts` (`apiClient.http`, or
+  `requestJson`/`requestRaw` for fetch-style code). The browser calls the API directly at `NEXT_PUBLIC_API_HOST`;
+  the client adds the DPoP-bound access token and a proof per request and refreshes once on a 401. Never call
+  the API with plain `fetch`.
+- The app, the API and the authorization server (Keycloak) are separate origins. The API's CORS settings decide
+  which request headers the browser may send and which response headers it may read; a header the app starts
+  to read (such as `Retry-After`) must be exposed there.
+- All token handling is in `src/lib/auth/` (oidc-client-ts). Tokens stay in memory; never put them in
+  `localStorage`, `sessionStorage`, cookies or server code. Nothing server-side holds tokens.
+- Auth state comes from `src/contexts/AuthContext.tsx` (`useAuth`).
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.
 
 ## API types (`openapi.json`)

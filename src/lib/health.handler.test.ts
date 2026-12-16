@@ -32,8 +32,8 @@ function fakeResponse() {
 
 async function loadHandler(env: Record<string, string>): Promise<Handler> {
   vi.resetModules();
-  vi.stubEnv('AUTHENTIK_INTERNAL_ISSUER_URL', '');
-  vi.stubEnv('AUTHENTIK_ISSUER_URL', '');
+  vi.stubEnv('OIDC_INTERNAL_URL', '');
+  vi.stubEnv('NEXT_PUBLIC_OIDC_ISSUER', '');
   vi.stubEnv('HEALTH_API_TIMEOUT_MS', '');
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
   return (await import('../pages/api/health')).default as Handler;
@@ -52,19 +52,19 @@ afterEach(() => {
 });
 
 describe('/api/health', () => {
-  it('checks the API and Authentik and reports each latency', async () => {
+  it('checks the API and the authorization server and reports each latency', async () => {
     const fetchMock = vi.fn(async (_url: string) => new Response('{}'));
     vi.stubGlobal('fetch', fetchMock);
     const handler = await loadHandler({
       API_BACKEND_URL: 'http://firebim-api:8000/',
-      AUTHENTIK_INTERNAL_ISSUER_URL: 'http://authentik/application/o/firebim/',
+      OIDC_INTERNAL_URL: 'http://keycloak:8080/auth/realms/firebim/',
     });
 
     const res = await call(handler);
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       'http://firebim-api:8000/health',
-      'http://authentik/application/o/firebim/.well-known/openid-configuration',
+      'http://keycloak:8080/auth/realms/firebim/.well-known/openid-configuration',
     ]);
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
@@ -72,12 +72,12 @@ describe('/api/health', () => {
       status: 'ok',
       checks: {
         api: { status: 'ok', latency_ms: expect.any(Number) },
-        authentik: { status: 'ok', latency_ms: expect.any(Number) },
+        auth_server: { status: 'ok', latency_ms: expect.any(Number) },
       },
     });
   });
 
-  it('reports degraded with Authentik not configured without an issuer URL', async () => {
+  it('reports degraded with the authorization server not configured without an issuer URL', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}')),
@@ -86,11 +86,11 @@ describe('/api/health', () => {
     expect(res.statusCode).toBe(503);
     expect(res.body).toMatchObject({
       status: 'degraded',
-      checks: { authentik: { status: 'not configured', latency_ms: null } },
+      checks: { auth_server: { status: 'not configured', latency_ms: null } },
     });
   });
 
-  it('waits HEALTH_API_TIMEOUT_MS for the API and 5 s for Authentik', async () => {
+  it('waits HEALTH_API_TIMEOUT_MS for the API and 5 s for the authorization server', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       'fetch',
@@ -103,7 +103,7 @@ describe('/api/health', () => {
     );
     const handler = await loadHandler({
       API_BACKEND_URL: 'http://firebim-api:8000',
-      AUTHENTIK_ISSUER_URL: 'https://auth.example/application/o/firebim',
+      NEXT_PUBLIC_OIDC_ISSUER: 'https://auth.example/realms/firebim',
       HEALTH_API_TIMEOUT_MS: '9000',
     });
 
@@ -116,7 +116,7 @@ describe('/api/health', () => {
       status: 'degraded',
       checks: {
         api: { status: 'error: timeout after 9000 ms', latency_ms: 9_000 },
-        authentik: { status: 'error: timeout after 5000 ms', latency_ms: 5_000 },
+        auth_server: { status: 'error: timeout after 5000 ms', latency_ms: 5_000 },
       },
     });
   });

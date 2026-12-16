@@ -2,7 +2,7 @@
 [![Build & Push Image](https://github.com/FireBIM-org/firebim-webapp/actions/workflows/build-image.yml/badge.svg)](https://github.com/FireBIM-org/firebim-webapp/actions/workflows/build-image.yml)
 [![CI](https://github.com/FireBIM-org/firebim-webapp/actions/workflows/ci.yml/badge.svg)](https://github.com/FireBIM-org/firebim-webapp/actions/workflows/ci.yml)
 
-Frontend for [firebim-api-server](https://github.com/FireBIM-org/firebim-api-server). Built with Next.js (Pages Router), NextAuth, TanStack Query, and Tailwind CSS.
+Frontend for [firebim-api-server](https://github.com/FireBIM-org/firebim-api-server). Built with Next.js (Pages Router), oidc-client-ts, TanStack Query, and Tailwind CSS.
 
 ## Features
 
@@ -44,7 +44,7 @@ cd ../firebim-api-server
 docker compose up -d
 ```
 
-Wait for Authentik to finish initialising at [http://localhost:9080](http://localhost:9080) before starting the webapp.
+The webapp signs users in at Keycloak, an OpenID Connect authorization server, as the public client `NEXT_PUBLIC_OIDC_CLIENT_ID` (`firebim-web`), and the browser calls the API directly. The app, the API and Keycloak are three separate origins, so the API must allow the app's origin (CORS) and the client must have the app's exact redirect URI (`<app>/auth/callback`), post-logout redirect URI (`<app>/`) and web origin. The backend stack's Keycloak realm sets these up for `http://localhost:3000`.
 
 ### 2. Configure the webapp
 
@@ -56,7 +56,16 @@ cp .env.example .env.local
 
 For Docker development, `.docker/.env` is a build-time placeholder file for public Next.js variables. Runtime values are supplied by `docker-compose.yml`.
 
-The defaults in `docker-compose.yml` match the dev values provisioned by the firebim-api-server Authentik blueprint, so no changes are required for a standard local setup.
+Four settings point the webapp at its environment; the same image serves every environment, because the container fills them in at start:
+
+| Env var | Local (Docker) | Production |
+|---------|----------------|------------|
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | `https://app.firebim.org` |
+| `NEXT_PUBLIC_API_HOST` | `http://localhost:8000` | `https://api.firebim.org` |
+| `NEXT_PUBLIC_OIDC_ISSUER` | `http://localhost:8180/realms/firebim` | `https://auth.firebim.org/realms/firebim` |
+| `NEXT_PUBLIC_OIDC_CLIENT_ID` | `firebim-web` | `firebim-web` |
+
+Staging uses `app.staging.firebim.org`, `api.staging.firebim.org` and `auth.staging.firebim.org`.
 
 The container joins the backend's Docker network, `firebim-api-server_default` (the network Compose creates when the backend is started from a `firebim-api-server` checkout). If your backend runs under another Compose project name, set `FIREBIM_API_NETWORK` to its network before starting the webapp:
 
@@ -88,27 +97,28 @@ make dev      # starts Next.js with Turbopack at http://localhost:3000
 
 ### Health checks
 
-`/api/livez` is the Kubernetes liveness/readiness path: it always returns 200 while the Next.js server is serving and does not call the API or Authentik.
+`/api/livez` is the Kubernetes liveness/readiness path: it always returns 200 while the Next.js server is serving and does not call the API or the authorization server.
 
-`/api/health` is the aggregate health endpoint for humans, blackbox probes and dashboards (local: [http://localhost:3000/api/health](http://localhost:3000/api/health)). Kubernetes probes must not use it. It checks the API's `/health` and Authentik's OIDC discovery document concurrently, and returns 200 `ok` or 503 `degraded` with each check's result and latency:
+`/api/health` is the aggregate health endpoint for humans, blackbox probes and dashboards (local: [http://localhost:3000/api/health](http://localhost:3000/api/health)). Kubernetes probes must not use it. It checks the API's `/health` and the authorization server's OIDC discovery document concurrently, and returns 200 `ok` or 503 `degraded` with each check's result and latency:
 
 ```json
 {
   "status": "ok",
   "checks": {
     "api": { "status": "ok", "latency_ms": 2140 },
-    "authentik": { "status": "ok", "latency_ms": 38 }
+    "auth_server": { "status": "ok", "latency_ms": 38 }
   }
 }
 ```
 
-A check's `status` is `ok`, `not configured` (Authentik without an issuer URL; a misconfiguration, so the endpoint reports `degraded`), `error: HTTP <code>`, `error: timeout after <n> ms` or `error: unreachable`.
+A check's `status` is `ok`, `not configured` (no issuer URL; a misconfiguration, so the endpoint reports `degraded`), `error: HTTP <code>`, `error: timeout after <n> ms` or `error: unreachable`.
 
 | Env var | Default | Meaning |
 |---------|---------|---------|
-| `HEALTH_API_TIMEOUT_MS` | `8000` | Max wait for the API's `/health`, which itself checks the database, S3, Celery and Authentik and can take several seconds |
+| `HEALTH_API_TIMEOUT_MS` | `8000` | Max wait for the API's `/health`, which itself checks the database, S3, Celery and the authorization server and can take several seconds |
+| `OIDC_INTERNAL_URL` | `NEXT_PUBLIC_OIDC_ISSUER` | Where the server fetches the issuer's discovery document for this check, e.g. the in-cluster URL |
 
-The Authentik discovery check times out after 5 s. If the API check reports a timeout even though the backend is reachable, test the backend directly with:
+The discovery check times out after 5 s. If the API check reports a timeout even though the backend is reachable, test the backend directly with:
 
 ```bash
 curl http://localhost:8000/health
@@ -136,24 +146,48 @@ docker exec <webapp-container> node -e "fetch('http://api:8000/health').then(asy
 ## Architecture
 
 ```
-Browser  ──►  Next.js (port 3000)
-                │
-                ├─ /api/proxy/…  ──►  firebim-api-server (FastAPI)
-                └─ /api/auth/…   ──►  NextAuth ──► Authentik (OIDC)
+Browser ──► Next.js (port 3000): pages only, no tokens
+   │
+   ├─ sign-in (Authorization Code + PKCE, DPoP) ──► authorization server (NEXT_PUBLIC_OIDC_ISSUER)
+   └─ API calls (Authorization: DPoP …)         ──► firebim-api-server (NEXT_PUBLIC_API_HOST)
 ```
 
-Server-side NextAuth callbacks and the proxy route reach the backend and Authentik directly via the Docker network. The browser-facing Authentik issuer stays on `localhost:9080`, with `extra_hosts` allowing the container to resolve that host binding when needed.
+The official web app is a public OIDC client in the browser (`oidc-client-ts`). Nothing server-side
+holds a token; the Next.js server only renders pages and serves `/api/health`, `/api/livez` and
+`/api/csp-report`. It keeps a server runtime so that a backend-for-frontend can be added later.
 
-### API proxy
+### Authentication
 
-`/api/proxy/…` streams request and response bodies, adds the user's bearer token, forwards `X-Forwarded-For`, `X-Request-ID` and `traceparent`/`tracestate`, and mirrors `Retry-After`, `X-RateLimit-*` and `X-Request-ID` back to the browser. It only ever calls `API_BACKEND_URL`. Optional limits:
+All token handling is in `src/lib/auth/`, used by `src/contexts/AuthContext.tsx`; all API calls go
+through `src/utils/api-client.ts`.
 
-| Env var | Default | Meaning |
-|---------|---------|---------|
-| `API_PROXY_TIMEOUT_MS` | `120000` | Max wait for the API's response headers, counted after the request body has been sent (slow uploads don't use it up) → 504 `UPSTREAM_TIMEOUT` |
-| `API_PROXY_MAX_BODY_BYTES` | `525336576` (500 MiB + 1 MiB, the API's upload limit plus multipart framing) | Max request body → 413 `PAYLOAD_TOO_LARGE` |
-
-If the API cannot be reached, or its response body fails before the first byte, the proxy answers 502 `UPSTREAM_UNAVAILABLE`. A download that fails after it has started is cut off, so the browser sees an incomplete download rather than an error body.
+* **Sign-in:** a full-page redirect to the authorization server (Authorization Code with PKCE S256),
+  back to the exact redirect URI `NEXT_PUBLIC_APP_URL/auth/callback`. Registration is the same
+  request with `prompt=create`. Only `openid` is asked for by name: the client's default scopes
+  (profile, email and the open API scopes) come with every token.
+* **Tokens:** in memory only. The PKCE verifier and state are kept in `sessionStorage` while the
+  browser is at the authorization server and removed by the callback.
+* **Restore on page load:** a hidden iframe with `prompt=none` on the same redirect URI, which works
+  while the user still has a session at the authorization server.
+* **Refresh:** with the refresh token (rotated by the server), one refresh at a time: shortly before
+  the access token expires, before a request with an expired token, and once more when the API
+  answers 401. If the refresh token is refused, the hidden iframe tries the authorization server's
+  session; if that says no too, the user is signed out and sent to sign in. If the authorization
+  server cannot be reached (offline, a timeout, a server error), the tokens are kept and the page
+  stays as it is; the next request or renewal tries again. A second automatic sign-in
+  within a minute is not started, so a token the API keeps refusing shows an error instead of a
+  redirect loop. Each tab has its own tokens.
+* **DPoP:** tokens are bound to a WebCrypto key pair whose private key is non-extractable (kept in
+  IndexedDB). Every API request carries `Authorization: DPoP <token>` and a fresh `DPoP` proof.
+* **Admin step-up:** an admin page whose `GET /users/me` says `admin_session: false`, or an admin
+  API answer 403 `ADMIN_SCOPE_REQUIRED`/`STEP_UP_REQUIRED`, starts a sign-in with the extra scope
+  `firebim:admin`. Keycloak asks for the one-time code on every request for that scope, so the
+  request has no `acr_values` (with them Keycloak would ask for the password again too), the silent
+  restore never asks for it, and an admin steps up again after a reload; refreshes keep it. Only
+  users the API reports as admins are ever sent there, and not again within a minute. Other 403s,
+  such as `INSUFFICIENT_SCOPE`, are shown on the page.
+* **Sign-out:** revokes the refresh token, then RP-initiated logout at the authorization server with
+  `id_token_hint`, which returns to `NEXT_PUBLIC_APP_URL/`.
 
 ### Content-Security-Policy reports
 
@@ -170,7 +204,7 @@ The webapp also includes two authenticated rule-focused areas:
 * `RuleBuilder` for assembling rule elements, connecting decision flows, and publishing rules
 * `RuleBook` for loading graphs, checking rule compatibility, running diagnostics, and inspecting graph execution
 
-Both features follow the same Authentik/NextAuth setup and proxy-based API access as the rest of the application.
+Both features use the same sign-in and the shared API client as the rest of the application.
 
 ## Admin dashboard
 
@@ -178,8 +212,8 @@ Both features follow the same Authentik/NextAuth setup and proxy-based API acces
 API's `/admin/*` routes. Whether the signed-in user is an admin comes from `GET /users/me` (`is_admin`),
 fetched after sign-in under the React Query key `['me']`; the "Admin" nav item and the pages are hidden
 from everyone else. A failed lookup (a 401 included) just means "not an admin": it shows no error toast and
-does not redirect to the login. That flag is cosmetic: the API decides who is an admin (membership of the Authentik group
-`ADMIN_GROUP`, default `firebim-admins`, or the `ADMIN_EMAILS` fallback) and answers 403 otherwise. The code
+does not redirect to the login. That flag is cosmetic: the API decides who is an admin (the admin
+role, the admin scope and a second factor on the token) and answers 403 otherwise. The code
 lives in `src/features/admin/`.
 
 ## Ontologies page (registry sync)
