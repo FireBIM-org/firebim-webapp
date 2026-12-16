@@ -1,3 +1,5 @@
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -5,6 +7,7 @@ import React, { ReactNode } from 'react';
 
 import Analytics from '@/components/Analytics';
 
+import { env } from '../config/env';
 import { useAuth } from '../contexts/AuthContext';
 import { isActiveRoute } from '../utils/nav';
 
@@ -90,7 +93,7 @@ const Layout = ({ children, title = 'FireBIM App' }: LayoutProps) => {
             <div className="hidden sm:ml-6 sm:flex sm:items-center">
               {user ? (
                 <div className="flex items-center space-x-4">
-                  <span className="text-sm text-gray-700">{user.username}</span>
+                  <AccountMenu username={user.username} />
                   <button onClick={logout} className="text-sm text-gray-700 hover:text-gray-900">
                     Logout
                   </button>
@@ -136,5 +139,36 @@ const Layout = ({ children, title = 'FireBIM App' }: LayoutProps) => {
     </div>
   );
 };
+
+const menuItemClass =
+  'block px-4 py-2 text-sm text-gray-700 data-focus:bg-gray-100 data-focus:text-gray-900';
+
+/** The signed-in user's account area. */
+const AccountMenu = ({ username }: { username: string }) => (
+  <Menu as="div" className="relative">
+    <MenuButton className="inline-flex items-center gap-1 text-sm text-gray-700 hover:text-gray-900">
+      {username}
+      <ChevronDownIcon className="h-4 w-4 text-gray-400" aria-hidden="true" />
+    </MenuButton>
+    <MenuItems
+      anchor="bottom end"
+      className="z-20 mt-2 w-64 rounded-md bg-white py-1 shadow-lg ring-1 ring-black/5 focus:outline-none"
+    >
+      <MenuItem>
+        <Link href="/account/apps" className={menuItemClass}>
+          Apps you have approved
+        </Link>
+      </MenuItem>
+      {env.oidcIssuer && (
+        <MenuItem>
+          {/* Keycloak's account console, where password and two-factor sign-in are managed. */}
+          <a href={`${env.oidcIssuer}/account`} className={menuItemClass}>
+            Password and two-factor sign-in
+          </a>
+        </MenuItem>
+      )}
+    </MenuItems>
+  </Menu>
+);
 
 export default Layout;

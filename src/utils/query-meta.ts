@@ -1,13 +1,14 @@
 /**
- * `meta.suppressErrorToast` on a query opts it out of the global error toast in QueryProvider:
- * `true` for background lookups (e.g. ['me']), or a predicate for errors the page reports inline
- * (e.g. a 404 on a detail page).
+ * `meta.suppressErrorToast` on a query or mutation opts it out of the global error toast in
+ * QueryProvider: `true` for background lookups (e.g. ['me']), or a predicate for errors the page
+ * reports inline (e.g. a 404 on a detail page).
  */
 export type SuppressErrorToast = boolean | ((error: unknown) => boolean);
 
 declare module '@tanstack/react-query' {
   interface Register {
     queryMeta: { suppressErrorToast?: SuppressErrorToast };
+    mutationMeta: { suppressErrorToast?: SuppressErrorToast };
   }
 }
 

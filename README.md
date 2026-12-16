@@ -241,6 +241,16 @@ the API with them. The developer page starts with the registration steps in plai
 the environment, for developers sent there by the examples. The code lives in `src/features/developer/`;
 the API does the work through the authorization server's admin API.
 
+## Account
+
+The user's name in the navigation opens the account menu. `/account/apps` lists the third-party apps the
+user has given access to (`GET /users/me/authorized-apps`): unverified apps are marked, and each scope is
+described in the words the consent screen used. Withdrawing access
+asks for confirmation and calls `DELETE /users/me/authorized-apps/{client_id}`. The API may not change
+administrator accounts and answers them 403 `USE_ACCOUNT_CONSOLE`; the page then explains that they withdraw it
+themselves in Keycloak's account console and links to it (`<issuer>/account/applications`). The menu also links to
+Keycloak's account console (`<issuer>/account`) for the password and two-factor sign-in.
+
 ## Ontologies page (registry sync)
 
 `/ontologies` lets a signed-in user pull ontology releases from the public FireBIM registry
