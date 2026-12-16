@@ -189,9 +189,16 @@ through `src/utils/api-client.ts`.
 * **Sign-out:** revokes the refresh token, then RP-initiated logout at the authorization server with
   `id_token_hint`, which returns to `NEXT_PUBLIC_APP_URL/`.
 
-### Content-Security-Policy reports
+### Content Security Policy
 
-The CSP is sent report-only (`next.config.ts`). Browsers post violations to `/api/csp-report`, which logs each one as a `csp-violation` JSON line (URLs without query strings, at most 60 lines a minute per process). Check those before switching to the enforcing header.
+Pages get an enforcing `Content-Security-Policy` from `src/proxy.ts`, built per request in `src/lib/csp.ts`:
+scripts only with the response's nonce (`'strict-dynamic'`, no `'unsafe-inline'`, `'wasm-unsafe-eval'` for the
+IFC viewer), connections only to the app, `NEXT_PUBLIC_API_HOST`, `NEXT_PUBLIC_OIDC_ISSUER` and Umami, frames
+only from the issuer (silent restore), and `frame-ancestors 'none'` except on the sign-in callback, which the
+app frames itself. Because of the nonce every page is rendered per request (`_app.tsx` has `getInitialProps`).
+
+Browsers post violations to `/api/csp-report`, which logs each one as a `csp-violation` JSON line (URLs without
+query strings, at most 60 lines a minute per process).
 
 ### Telemetry
 

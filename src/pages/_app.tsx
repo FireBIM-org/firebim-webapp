@@ -1,5 +1,6 @@
-import type { AppProps } from 'next/app';
+import type { AppContext, AppProps } from 'next/app';
 
+import NextApp from 'next/app';
 import React from 'react';
 import { ToastContainer } from 'react-toastify';
 
@@ -21,3 +22,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
   );
 }
 
+// Renders every page per request instead of prerendering it at build time: the Content Security
+// Policy (src/proxy.ts) puts a fresh nonce on each response, and only a page rendered for that
+// request can carry it on its <script> tags (see _document.tsx).
+App.getInitialProps = async (context: AppContext) => NextApp.getInitialProps(context);

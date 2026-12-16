@@ -26,6 +26,8 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
 - All token handling is in `src/lib/auth/` (oidc-client-ts). Tokens stay in memory; never put them in
   `localStorage`, `sessionStorage`, cookies or server code. Nothing server-side holds tokens.
 - Auth state comes from `src/contexts/AuthContext.tsx` (`useAuth`).
+- The Content Security Policy is built per request in `src/lib/csp.ts` and set by `src/proxy.ts`, with a nonce
+  for Next's scripts. A new external origin (script, API, frame) must be added there.
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.
 
 ## API types (`openapi.json`)
