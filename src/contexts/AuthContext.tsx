@@ -42,6 +42,17 @@ export const meQueryOptions = (subject: string) =>
     meta: { suppressErrorToast: true },
   });
 
+/**
+ * Whether to retry a failed GET /users/me: at most once for each session object next-auth hands
+ * out (it makes a new one each time it fetches the session). Not on every failure: refetching a
+ * query that never succeeded puts it back to pending, so `meFailed` turns false and then true
+ * again on each failed attempt, and retrying on that sent the request in a loop (until the rate
+ * limit answered 429) whenever the API kept rejecting it, e.g. with an expired session.
+ */
+export function shouldRetryMe(meFailed: boolean, session: unknown, retriedFor: unknown): boolean {
+  return meFailed && session !== retriedFor;
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -62,8 +73,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // A failed lookup (a 401 is not retried) would otherwise hide the admin link until a full
   // reload. Try again whenever next-auth fetches the session, e.g. when the window regains focus.
+  const meRetriedFor = useRef<unknown>(null);
   useEffect(() => {
-    if (meFailed) void refetchMe();
+    if (!shouldRetryMe(meFailed, session, meRetriedFor.current)) return;
+    meRetriedFor.current = session;
+    void refetchMe();
   }, [session, meFailed, refetchMe]);
 
   // Derive user synchronously so there is never a render where isLoading=false but user=null
