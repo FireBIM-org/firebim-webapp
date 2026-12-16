@@ -183,6 +183,13 @@ export const authOptions: NextAuthOptions = {
         return refreshAccessToken(token);
       }
 
+      // Expired and nothing to refresh it with (sessions from before Authentik issued refresh
+      // tokens): the API rejects the token, so end the session as a failed refresh would, and the
+      // client signs in again instead of looking signed in while every API call gets 401.
+      if (typeof token.expiresAt === 'number') {
+        return { ...token, error: 'RefreshAccessTokenError' };
+      }
+
       return token;
     },
     // NextAuth's default, plus Authentik's end-session endpoint: logout() signs out with that
