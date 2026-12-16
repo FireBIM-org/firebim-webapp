@@ -17,7 +17,7 @@ const CHECK_LABELS: Record<keyof AdminSystem['checks'], string> = {
   database: 'Database (PostgreSQL)',
   s3: 'Object storage (S3)',
   celery: 'Background workers (Celery)',
-  authentik: 'Identity provider (Authentik)',
+  auth_server: 'Authorization server',
 };
 
 export default function AdminSystemPage() {
