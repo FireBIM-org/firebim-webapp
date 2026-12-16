@@ -9,6 +9,7 @@ const TABS = [
   { name: 'Users', href: '/admin/users', matchPrefix: true },
   { name: 'Storage', href: '/admin/storage', matchPrefix: true },
   { name: 'System', href: '/admin/system', matchPrefix: true },
+  { name: 'App approvals', href: '/admin/approvals', matchPrefix: true },
 ];
 
 /** Sub-navigation shared by the admin pages. */
