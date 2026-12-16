@@ -18,6 +18,7 @@ Frontend for [firebim-api-server](https://github.com/FireBIM-org/firebim-api-ser
 * Build, save, and publish rule elements and rules in RuleBuilder
 * Review, run, and inspect rules against graphs in RuleBook
 * Admin dashboard (admins only): usage overview, users, storage and system status
+* Developer pages: register third-party apps, request approval, manage service accounts
 
 ## Prerequisites
 
@@ -222,6 +223,20 @@ from everyone else. A failed lookup (a 401 included) just means "not an admin": 
 does not redirect to the login. That flag is cosmetic: the API decides who is an admin (the admin
 role, the admin scope and a second factor on the token) and answers 403 otherwise. The code
 lives in `src/features/admin/`.
+
+## Developer pages
+
+`/developer` lists the signed-in user's third-party apps (OAuth clients) and registers new ones: client
+type, exact redirect URIs, web origins, post-logout redirect URIs, device flow, scopes from
+`GET /developer/scopes` (first-party scopes are never offered; approval-required ones are marked), and an
+owner (the user or an organization they administer). A confidential app's client secret is shown once.
+`/developer/apps/[id]` shows the status, user count and cap, edits or deletes the app and sends the approval
+request (a justification per approval-required scope, homepage, privacy policy, support and security
+contacts, the API terms). `/developer/service-accounts` creates client-credentials clients with a secret
+(shown once, rotatable) or a public key (JWK/JWKS; keys with private parts are refused) and shows how to call
+the API with them. The developer page starts with the registration steps in plain words and the issuer and API addresses of
+the environment, for developers sent there by the examples. The code lives in `src/features/developer/`;
+the API does the work through the authorization server's admin API.
 
 ## Ontologies page (registry sync)
 

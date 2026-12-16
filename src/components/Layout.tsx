@@ -36,6 +36,7 @@ const Layout = ({ children, title = 'FireBIM App' }: LayoutProps) => {
     { name: 'RuleBook', href: '/rulebook', requiresAuth: true },
     { name: 'Lexicon', href: '/lexicon', requiresAuth: true },
     { name: 'Ontologies', href: '/ontologies', requiresAuth: true },
+    { name: 'Developer', href: '/developer', requiresAuth: true, matchPrefix: true },
     { name: 'Admin', href: '/admin', requiresAuth: true, requiresAdmin: true, matchPrefix: true },
   ];
 
