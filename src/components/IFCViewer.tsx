@@ -2,7 +2,8 @@ import { GeometryProcessor } from '@ifc-lite/geometry';
 import { Renderer } from '@ifc-lite/renderer';
 import React, { useEffect, useRef, useState } from 'react';
 
-import apiClient from '../utils/api-client';
+import { getIfcModelsByIdDownload } from '@/api/generated/ifc-models/ifc-models';
+
 import LoadingSpinner from './LoadingSpinner';
 
 function setupCameraControls(canvas: HTMLCanvasElement, renderer: Renderer): () => void {
@@ -134,7 +135,7 @@ const IFCViewer: React.FC<IFCViewerProps> = ({ modelId }) => {
 
         // 3. Fetch Model
         console.log(`Fetching model ${modelId} for viewer...`);
-        const blob = await apiClient.downloadModel(modelId);
+        const blob = await getIfcModelsByIdDownload(modelId);
         const arrayBuffer = await blob.arrayBuffer();
         const uint8Array = new Uint8Array(arrayBuffer);
 

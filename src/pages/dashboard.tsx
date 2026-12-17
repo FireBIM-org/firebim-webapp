@@ -1,28 +1,25 @@
 import { BookOpenIcon, PuzzlePieceIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline';
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import React from 'react';
+
+import { useGetIdsFiles } from '@/api/generated/ids-files/ids-files';
+import { useGetIfcModels } from '@/api/generated/ifc-models/ifc-models';
 
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { useRequireAuth } from '../hooks/useRequireAuth';
-import apiClient from '../utils/api-client';
 
 export default function Dashboard() {
   const { user, isLoading: authLoading } = useRequireAuth();
 
   // Fetch user's IFC models
-  const { data: models, isLoading: modelsLoading } = useQuery({
-    queryKey: ['models'],
-    queryFn: () => apiClient.getModels(),
-    enabled: !!user,
+  const { data: models, isLoading: modelsLoading } = useGetIfcModels({
+    query: { enabled: !!user },
   });
 
   // Fetch user's IDS files
-  const { data: idsFiles, isLoading: idsLoading } = useQuery({
-    queryKey: ['ids-files'],
-    queryFn: () => apiClient.getIdsFiles(),
-    enabled: !!user,
+  const { data: idsFiles, isLoading: idsLoading } = useGetIdsFiles({
+    query: { enabled: !!user },
   });
 
   if (authLoading || !user) {

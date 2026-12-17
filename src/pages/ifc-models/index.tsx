@@ -1,14 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 
+import {
+  getGetIfcModelsQueryKey,
+  getIfcModelsByIdDownload,
+  useDeleteIfcModelsById,
+  useGetIfcModels,
+} from '@/api/generated/ifc-models/ifc-models';
+
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
-import apiClient, { type IFCModel } from '../../utils/api-client';
 
 export default function IfcModels() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -16,23 +22,22 @@ export default function IfcModels() {
   const [modelToDelete, setModelToDelete] = useState<{ id: string; filename: string } | null>(null);
 
   // Fetch user's IFC models
-  const { data: models, isLoading: modelsLoading } = useQuery({
-    queryKey: ['models'],
-    queryFn: () => apiClient.getModels(),
-    enabled: !!user,
+  const { data: models, isLoading: modelsLoading } = useGetIfcModels({
+    query: { enabled: !!user },
   });
 
-  const deleteModelMutation = useMutation({
-    mutationFn: (id: string) => apiClient.deleteModel(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['models'] });
-      toast.success('Model deleted successfully');
-      setModelToDelete(null);
-    },
-    onError: (error) => {
-      console.error('Delete model error:', error);
-      toast.error('Failed to delete model');
-      setModelToDelete(null);
+  const deleteModelMutation = useDeleteIfcModelsById({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetIfcModelsQueryKey() });
+        toast.success('Model deleted successfully');
+        setModelToDelete(null);
+      },
+      onError: (error) => {
+        console.error('Delete model error:', error);
+        toast.error('Failed to delete model');
+        setModelToDelete(null);
+      },
     },
   });
 
@@ -113,7 +118,7 @@ export default function IfcModels() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 bg-white">
-                    {models.map((model: IFCModel) => (
+                    {models.map((model) => (
                       <tr key={model.id}>
                         <td className="py-4 pr-3 pl-4 text-sm whitespace-nowrap sm:pl-6">
                           <div className="flex items-center">
@@ -141,14 +146,16 @@ export default function IfcModels() {
                           {new Date(model.created_at).toLocaleDateString()}
                         </td>
                         <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500">
-                          {model.size ? `${Math.round(model.size / 1024)} KB` : 'N/A'}
+                          {model.size_bytes != null
+                            ? `${Math.round(model.size_bytes / 1024)} KB`
+                            : 'N/A'}
                         </td>
                         <td className="relative py-4 pr-4 pl-3 text-right text-sm font-medium whitespace-nowrap sm:pr-6">
                           <a
                             href="#"
                             onClick={(e) => {
                               e.preventDefault();
-                              apiClient.downloadModel(model.id);
+                              getIfcModelsByIdDownload(model.id);
                             }}
                             className="mr-4 text-orange-600 hover:text-orange-900"
                           >
@@ -175,7 +182,7 @@ export default function IfcModels() {
       <ConfirmDialog
         isOpen={!!modelToDelete}
         onClose={() => setModelToDelete(null)}
-        onConfirm={() => modelToDelete && deleteModelMutation.mutate(modelToDelete.id)}
+        onConfirm={() => modelToDelete && deleteModelMutation.mutate({ id: modelToDelete.id })}
         title="Delete Model"
         description={`Are you sure you want to delete "${modelToDelete?.filename}"? This action cannot be undone and all associated data will be removed.`}
         isLoading={deleteModelMutation.isPending}
