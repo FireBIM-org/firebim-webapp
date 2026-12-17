@@ -1,4 +1,4 @@
-import { ErrorResponse, User, type UserManager } from 'oidc-client-ts';
+import { ErrorResponse, OidcClient, User, type UserManager } from 'oidc-client-ts';
 
 import type { UserActivity } from './activity';
 import type { AuthConfig } from './config';
@@ -6,14 +6,13 @@ import type { AuthConfig } from './config';
 import {
   dpopTargetUri,
   hasScope,
-  isPopupResponse,
   isSigninState,
-  POPUP_URL_STATE,
   safeReturnTo,
   signinRedirectArgs,
   type SigninKind,
   type SigninState,
 } from './requests';
+import { listenForSignIn, SIGN_IN_TAB_URL_STATE } from './sign-in-tab';
 
 /** The parts of oidc-client-ts's UserManager that the session uses (a seam for tests). */
 export type UserManagerLike = Pick<
@@ -22,8 +21,9 @@ export type UserManagerLike = Pick<
   | 'signinSilent'
   | 'signinRedirect'
   | 'signinCallback'
-  | 'signinPopup'
-  | 'signinPopupCallback'
+  | 'signinRedirectCallback'
+  | 'generateDPoPJkt'
+  | 'settings'
   | 'signoutRedirect'
   | 'removeUser'
   | 'dpopProof'
@@ -67,6 +67,13 @@ export const RENEW_WHILE_ACTIVE_MS = 15 * 60_000;
 
 export type AuthListener = (user: User | null) => void;
 export type SessionEndedListener = (ended: boolean) => void;
+export type SignInAgainFailedListener = (error: unknown) => void;
+
+/**
+ * How many prepared "Sign in again" requests stay valid: the link is prepared again from time to
+ * time, and a tab opened from an earlier one must still be able to finish.
+ */
+const PREPARED_SIGN_INS_KEPT = 3;
 
 /**
  * Who signed in before, for the sign-in after the session ended: Keycloak fills in the address
@@ -114,9 +121,14 @@ export class AuthSession {
   private callbacks = new Map<string, Promise<SigninState | null>>();
   private redirecting = false;
   private knownAdmin = false;
-  /** Set while a page that was signed in waits for the user to sign in again (signInInPopup). */
+  /** Set while a page that was signed in waits for the user to sign in again (prepareSignInAgain). */
   private ended: { promise: Promise<User>; resume: (user: User) => void } | null = null;
   private endedListeners = new Set<SessionEndedListener>();
+  /** oidc-client-ts's protocol client on the manager's settings, for prepareSignInAgain. */
+  private client: OidcClient | null = null;
+  /** The prepared sign-in requests (state id) still listened for, newest last. */
+  private prepared: Array<{ id: string; stop: () => void }> = [];
+  private signInAgainFailedListeners = new Set<SignInAgainFailedListener>();
   /** Set once the API said this sign-in is not linked to the FireBIM account (accountNotLinked). */
   private notLinked = false;
   private notLinkedListeners = new Set<() => void>();
@@ -127,7 +139,7 @@ export class AuthSession {
     private readonly deps: AuthSessionDeps,
   ) {
     manager.events.addUserLoaded((user) => {
-      // After the session ended, signInInPopup decides what the new user's tokens are for.
+      // After the session ended, completeSignInAgain decides what the new user's tokens are for.
       if (!this.ended) this.setUser(user);
     });
     manager.events.addUserUnloaded(() => {
@@ -262,7 +274,7 @@ export class AuthSession {
       // Offline, a timeout or a server error: keep the tokens (and the page) for the next try.
       if (!isRefusal(error)) return null;
       // A page that was signed in keeps its state: the requests wait until the user has signed
-      // in again (signInInPopup) and then go on with the new tokens.
+      // in again (prepareSignInAgain) and then go on with the new tokens.
       if (this.user) return this.waitForSignIn();
       // No session at the authorization server: signed out. Drop the dead tokens as well.
       await this.manager.removeUser().catch(() => undefined);
@@ -281,21 +293,68 @@ export class AuthSession {
   }
 
   /**
-   * After the session of this signed-in page ended: a new sign-in in a popup, so the page keeps
-   * its state. Call it from the click itself, or the browser blocks the popup. This page
-   * exchanges the code, with its own DPoP key. The same user: the waiting requests go on with the
-   * new tokens. Another user: the app loads afresh for them, without this page's state. Rejects
-   * when the popup could not open or was closed before the sign-in finished (popupErrorMessage).
+   * After the session of this signed-in page ended, for the dialog's "Sign in again" link: an
+   * authorization request prepared ahead (state, PKCE verifier and the DPoP key's thumbprint), so
+   * the link can be a plain link that opens Keycloak in a new tab. That tab's callback page hands
+   * the response back (sign-in-tab.ts) and this page completes the sign-in. Call it again to
+   * replace an old link; the last few prepared requests stay valid, older ones are dropped.
    */
-  async signInInPopup(): Promise<void> {
+  async prepareSignInAgain(): Promise<string> {
+    const { settings } = this.manager;
+    this.client ??= new OidcClient(settings, this.manager.metadataService);
+    const dpopJkt = settings.dpop?.bind_authorization_code
+      ? await this.manager.generateDPoPJkt(settings.dpop)
+      : undefined;
+    const request = await this.client.createSigninRequest({
+      request_type: 'si:r',
+      url_state: SIGN_IN_TAB_URL_STATE,
+      login_hint: loginHint(this.user),
+      dpopJkt,
+    });
+    const id = request.state.id;
+    this.prepared.push({
+      id,
+      stop: listenForSignIn(id, (url) => void this.completeSignInAgain(url)),
+    });
+    const dropped = this.prepared.splice(
+      0,
+      Math.max(0, this.prepared.length - PREPARED_SIGN_INS_KEPT),
+    );
+    for (const old of dropped) this.forgetPrepared(old);
+    return request.url;
+  }
+
+  /** A sign-in through the link that did not complete (Keycloak's refusal, a failed exchange). */
+  onSignInAgainFailed(listener: SignInAgainFailedListener): () => void {
+    this.signInAgainFailedListeners.add(listener);
+    return () => {
+      this.signInAgainFailedListeners.delete(listener);
+    };
+  }
+
+  private forgetPrepared(prepared: { id: string; stop: () => void }): void {
+    prepared.stop();
+    void this.manager.settings.stateStore.remove(prepared.id).catch(() => undefined);
+  }
+
+  /**
+   * The response from the sign-in tab. The same user: the waiting requests go on with the new
+   * tokens. Another user: the app loads afresh for them, without this page's state.
+   */
+  private async completeSignInAgain(url: string): Promise<void> {
     const ended = this.ended;
     if (!ended) return;
     const previous = this.user?.profile.sub;
-    const user = await this.manager.signinPopup({
-      url_state: POPUP_URL_STATE,
-      popupAbortOnClose: true,
-      login_hint: loginHint(this.user),
-    });
+    let user: User;
+    try {
+      // The library's own completion of a redirect sign-in: reads and removes the request's state,
+      // exchanges the code with a DPoP proof and stores the tokens in memory.
+      user = await this.manager.signinRedirectCallback(url);
+    } catch (error) {
+      for (const listener of this.signInAgainFailedListeners) listener(error);
+      return;
+    }
+    for (const prepared of this.prepared.splice(0)) this.forgetPrepared(prepared);
     if (user.profile.sub !== previous) {
       this.deps.navigate(safeReturnTo(undefined));
       return;
@@ -377,17 +436,13 @@ export class AuthSession {
 
   /**
    * Handles the redirect back from the authorization server (on the redirect URI). In the hidden
-   * iframe and in the popup this only hands the response to the page that started the sign-in,
-   * and resolves to null.
+   * iframe this only hands the response to the parent page and resolves to null. (A response for
+   * the sign-in tab goes to sign-in-tab.ts's handOver instead.)
    */
   completeSignIn(url: string): Promise<SigninState | null> {
     let pending = this.callbacks.get(url);
     if (!pending) {
       pending = (async () => {
-        if (isPopupResponse(url)) {
-          await this.manager.signinPopupCallback(url);
-          return null;
-        }
         const user = await this.manager.signinCallback(url);
         if (!user) return null;
         this.setUser(user);

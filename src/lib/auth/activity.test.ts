@@ -482,7 +482,7 @@ describe('background renewal', () => {
     // The refresh token was refused, then the iframe found no session.
     expect(keycloak.presented.at(-1)).toBe('refresh-4');
     expect(tab.silent).toHaveBeenLastCalledWith({ forceIframeAuth: true });
-    // The page stays signed in as far as it knows and waits for the sign-in in a popup.
+    // The page stays signed in as far as it knows and waits for the sign-in in another tab.
     expect(tab.session.hasEnded()).toBe(true);
     expect(tab.users).not.toContain(null);
     expect(await settled(tab.session.authHeaders('get', API_URL))).toBe(false);

@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { User } from 'oidc-client-ts';
+import { ErrorResponse, User } from 'oidc-client-ts';
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LINK_MAX_AGE_MS } from '../components/SessionEndedDialog';
 import { useRequireAuth } from '../hooks/useRequireAuth';
 import { AuthProvider } from './AuthContext';
 
@@ -32,8 +33,19 @@ class FakeSession {
   notLinked = false;
   private endedListeners = new Set<(ended: boolean) => void>();
   private notLinkedListeners = new Set<() => void>();
-  signInInPopup = vi.fn(async (): Promise<void> => undefined);
-  signIn = vi.fn(async () => undefined);
+  private failedListeners = new Set<(error: unknown) => void>();
+  links = 0;
+  prepareSignInAgain = vi.fn(async () => {
+    this.links += 1;
+    return `https://auth.example/realms/firebim/auth?state=s${this.links}%3Btab`;
+  });
+  onSignInAgainFailed(listener: (error: unknown) => void) {
+    this.failedListeners.add(listener);
+    return () => void this.failedListeners.delete(listener);
+  }
+  failSignIn(error: unknown) {
+    for (const listener of this.failedListeners) listener(error);
+  }
   signOut = vi.fn(async () => undefined);
 
   subscribe = () => () => undefined;
@@ -105,6 +117,7 @@ async function render() {
 
 const work = () => document.querySelector<HTMLButtonElement>('[data-testid="work"]');
 const dialog = () => document.querySelector('[role="dialog"]');
+const signInLink = () => document.querySelector<HTMLAnchorElement>('[role="dialog"] a');
 const button = (label: RegExp) =>
   [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((b) =>
     label.test(b.textContent ?? ''),
@@ -136,12 +149,15 @@ describe('SessionEndedDialog', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('is labelled, takes the focus and is not dismissed by Escape', async () => {
+  it('is labelled, focuses the link and is not dismissed by Escape', async () => {
     await act(async () => session.setEnded(true));
 
     const labelledBy = dialog()?.getAttribute('aria-labelledby') ?? '';
     expect(document.getElementById(labelledBy)?.textContent).toBe('Your session has ended');
-    expect(document.activeElement?.textContent).toBe('Sign in again');
+    expect(dialog()?.textContent).toContain(
+      'Sign in again in a new tab. Your work on this page is kept.',
+    );
+    expect(document.activeElement).toBe(signInLink());
     await act(async () => {
       document.activeElement?.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
@@ -150,100 +166,101 @@ describe('SessionEndedDialog', () => {
     expect(dialog()).not.toBeNull();
   });
 
-  it('signs in in a popup from the click and goes away with the page as it was', async () => {
+  it('offers one plain link that opens the prepared sign-in in a new tab', async () => {
     await act(async () => session.setEnded(true));
-    session.signInInPopup.mockImplementation(async () => session.setEnded(false));
 
-    await click(button(/^Sign in again$/));
+    const link = signInLink();
+    expect(link?.textContent).toBe('Sign in again');
+    expect(link?.getAttribute('href')).toBe(
+      'https://auth.example/realms/firebim/auth?state=s1%3Btab',
+    );
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toBe('opener');
+    expect(dialog()?.querySelectorAll('button')).toHaveLength(0);
+    expect(dialog()?.textContent).not.toContain('in this tab');
+  });
 
-    expect(session.signInInPopup).toHaveBeenCalledTimes(1);
+  it('shows that it is preparing the link, not a dead link', async () => {
+    let finish: (url: string) => void = () => undefined;
+    session.prepareSignInAgain.mockImplementationOnce(
+      () => new Promise<string>((resolve) => (finish = resolve)),
+    );
+    await act(async () => session.setEnded(true));
+
+    expect(signInLink()).toBeNull();
+    expect(button(/^Preparing sign-in\.\.\.$/)?.disabled).toBe(true);
+
+    await act(async () => finish('https://auth.example/ready'));
+    expect(signInLink()?.getAttribute('href')).toBe('https://auth.example/ready');
+    expect(document.activeElement).toBe(signInLink());
+  });
+
+  it('goes away with the page as it was once the sign-in is done', async () => {
+    await act(async () => session.setEnded(true));
+
+    await act(async () => session.setEnded(false));
+
     expect(dialog()).toBeNull();
     expect(work()?.textContent).toBe('3');
     await click(work());
     expect(work()?.textContent).toBe('4');
   });
 
-  it('says so when the popup is blocked, and lets the user try again', async () => {
+  it('prepares the link again when the tab comes back into view after a while', async () => {
     await act(async () => session.setEnded(true));
-    session.signInInPopup.mockRejectedValueOnce(
-      new Error('Attempted to navigate on a disposed window'),
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now');
+
+    clock.mockReturnValue(now + LINK_MAX_AGE_MS - 1000);
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    expect(session.prepareSignInAgain).toHaveBeenCalledTimes(1);
+
+    clock.mockReturnValue(now + LINK_MAX_AGE_MS + 1000);
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    expect(session.prepareSignInAgain).toHaveBeenCalledTimes(2);
+    expect(signInLink()?.getAttribute('href')).toContain('state=s2');
+    clock.mockRestore();
+  });
+
+  it('prepares the link again when it gets old while the tab stays in view', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      await act(async () => session.setEnded(true));
+      expect(session.prepareSignInAgain).toHaveBeenCalledTimes(1);
+
+      await act(async () => vi.advanceTimersByTime(LINK_MAX_AGE_MS));
+
+      expect(session.prepareSignInAgain).toHaveBeenCalledTimes(2);
+      expect(signInLink()?.getAttribute('href')).toContain('state=s2');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says why a sign-in through the link did not complete, with a fresh link', async () => {
+    await act(async () => session.setEnded(true));
+
+    await act(async () => session.failSignIn(new ErrorResponse({ error: 'access_denied' })));
+
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(
+      'The sign-in was cancelled or refused.',
     );
-
-    await click(button(/^Sign in again$/));
-
-    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toMatch(/could not open/);
-    expect(button(/^Sign in again$/)?.disabled).toBe(false);
-    await click(button(/^Sign in again$/));
-    expect(session.signInInPopup).toHaveBeenCalledTimes(2);
+    expect(signInLink()?.getAttribute('href')).toContain('state=s2');
   });
 
-  it('says so when the popup was closed', async () => {
-    await act(async () => session.setEnded(true));
-    session.signInInPopup.mockRejectedValueOnce(new Error('Popup closed by user'));
-
-    await click(button(/^Sign in again$/));
-
-    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toMatch(/was closed/);
-    expect(button(/in this tab/)).toBeDefined();
-  });
-
-  it('offers signing in in this tab only as a quiet link', async () => {
+  it('says so when the sign-in service cannot be reached, and tries again on request', async () => {
+    session.prepareSignInAgain.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await act(async () => session.setEnded(true));
 
-    const buttons = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(['Sign in again', 'Sign in in this tab']);
-    expect(button(/in this tab/)?.className).toContain('underline');
-    expect(button(/in this tab/)?.className).not.toContain('bg-');
-  });
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(
+      'FireBIM cannot reach the sign-in service right now.',
+    );
+    expect(signInLink()).toBeNull();
 
-  it('asks before signing in in this tab, and Go back returns to the first step', async () => {
-    await act(async () => session.setEnded(true));
+    await click(button(/^Try again$/));
 
-    await click(button(/^Sign in in this tab$/));
-
-    expect(session.signIn).not.toHaveBeenCalled();
-    const labelledBy = dialog()?.getAttribute('aria-labelledby') ?? '';
-    expect(document.getElementById(labelledBy)?.textContent).toBe('Sign in in this tab?');
-    expect(dialog()?.textContent).toContain('Unsaved changes on this page will be lost.');
-    expect(document.activeElement?.textContent).toBe('Go back');
-
-    await click(button(/^Go back$/));
-
-    expect(dialog()?.textContent).toContain('Your session has ended');
-    expect(document.activeElement?.textContent).toBe('Sign in again');
-    expect(work()?.textContent).toBe('3');
-  });
-
-  it('goes back from the confirmation on Escape', async () => {
-    await act(async () => session.setEnded(true));
-    await click(button(/^Sign in in this tab$/));
-
-    await act(async () => {
-      document.activeElement?.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-      );
-    });
-
-    expect(dialog()?.textContent).toContain('Your session has ended');
-    expect(session.signIn).not.toHaveBeenCalled();
-  });
-
-  it('signs in in this tab, back to the same page, once confirmed', async () => {
-    await act(async () => session.setEnded(true));
-    await click(button(/^Sign in in this tab$/));
-
-    await click(button(/^Discard changes and sign in$/));
-
-    expect(session.signIn).toHaveBeenCalledWith('login', '/rulebuilder?x=1');
-  });
-
-  it('tells the user when someone else signed in and the app is loading for them', async () => {
-    await act(async () => session.setEnded(true));
-
-    await click(button(/^Sign in again$/));
-
-    expect(dialog()?.textContent).toContain('You signed in as a different user.');
-    expect(button(/^Sign in again$/)).toBeUndefined();
+    expect(signInLink()).not.toBeNull();
+    expect(dialog()?.querySelector('[role="alert"]')).toBeNull();
   });
 });
 

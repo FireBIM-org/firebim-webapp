@@ -194,21 +194,20 @@ through `src/utils/api-client.ts`.
   is replaced through the hidden iframe as long as another tab has kept the session alive.
 * **Session ended:** when the session of a page that was signed in ends (the refresh token and the
   hidden iframe are both refused), the page stays as it is, its API requests wait, and a dialog
-  (`src/components/SessionEndedDialog.tsx`) asks the user to sign in again. "Sign in again" opens
-  the sign-in in a popup (`signinPopup`, same redirect URI, with the previous user's address as
-  `login_hint`, so Keycloak fills it in); the page exchanges the code with its
-  own DPoP key, the popup closes, and the waiting requests go on with the new tokens, so unsaved
-  work is kept. If someone else signs in, the app loads afresh on the dashboard for them. If the
-  popup is blocked or closed, the dialog says so and offers it again. For a browser that cannot
-  open the popup, a quiet "Sign in in this tab" link leads to a confirmation ("Unsaved changes
-  on this page will be lost", "Go back" or "Discard changes and sign in") and then to the
-  full-page sign-in. The popup's response is marked in the `state` parameter (`url_state`): the
-  popup cannot read the request, which is kept in the opener's `sessionStorage`, so the callback
-  page there only hands the response to the opener.
-  A fresh visit without a session, an explicit sign-out and the admin step-up still use a
-  full-page redirect. After a popup sign-in an administrator has ordinary tokens again and steps
-  up with a redirect at the next admin request. The app must not send a
-  `Cross-Origin-Opener-Policy` that cuts the popup off from the page (`same-origin`).
+  (`src/components/SessionEndedDialog.tsx`) asks the user to sign in again in a new tab. "Sign in
+  again" is a plain link (`target="_blank"`) to an authorization request the page prepared ahead
+  (`AuthSession.prepareSignInAgain`, with the previous user's address as `login_hint`), so no
+  browser blocks it; the page prepares it again when it is older than ten minutes and keeps the
+  last three valid. Keycloak returns the new tab to `/auth/callback`; that page sees the request's
+  mark in the `state` parameter (`url_state` `tab`) and hands the response URL back over a
+  `BroadcastChannel` named after the request (`src/lib/auth/sign-in-tab.ts`). The original page
+  completes the sign-in with oidc-client-ts's `signinRedirectCallback` (its own state, PKCE
+  verifier and DPoP key), the dialog closes and the waiting requests go on, so unsaved work is
+  kept. The tab closes itself, or says that it can be closed; if the original page is gone, the
+  tab loads the app at `/dashboard`. If someone else signs in, the app loads afresh on the
+  dashboard for them. A fresh visit without a session, an explicit sign-out and the admin step-up
+  still use a full-page redirect. After signing in again an administrator has ordinary tokens and
+  steps up with a redirect at the next admin request.
 * **Account not linked:** when the API answers 409 `ACCOUNT_NOT_LINKED` (the sign-in worked, but
   the FireBIM account with this username belongs to another sign-in, for example after the
   account at the authorization server was deleted and made again), the API client tells the auth

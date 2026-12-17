@@ -152,7 +152,7 @@ describe('AuthSession.refresh', () => {
     await vi.waitFor(() => expect(ended).toHaveBeenCalledWith(true));
     expect(manager.signinSilent).toHaveBeenNthCalledWith(1);
     expect(manager.signinSilent).toHaveBeenNthCalledWith(2, { forceIframeAuth: true });
-    // The page keeps its user until the user signs in again (popup.test.ts).
+    // The page keeps its user until the user signs in again (sign-in-tab.test.ts).
     expect(auth.hasEnded()).toBe(true);
     expect(auth.isSignedIn()).toBe(true);
     expect(listener).not.toHaveBeenCalled();
