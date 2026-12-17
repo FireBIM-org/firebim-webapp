@@ -468,7 +468,7 @@ describe('background renewal', () => {
     expect(tab.silent).toHaveBeenLastCalledWith();
   });
 
-  it('signs out as before when Keycloak has ended the session meanwhile', async () => {
+  it('asks to sign in again when Keycloak has ended the session meanwhile', async () => {
     const tab = await openTab(keycloak);
     // The last renewal was at 12 minutes, so the session ends at 42.
     await elapse(45 * MINUTE);
@@ -476,12 +476,13 @@ describe('background renewal', () => {
     tab.input();
 
     await settle();
-    expect(tab.users).toContain(null);
     // The refresh token was refused, then the iframe found no session.
     expect(keycloak.presented.at(-1)).toBe('refresh-4');
     expect(tab.silent).toHaveBeenLastCalledWith({ forceIframeAuth: true });
-    expect(tab.session.isSignedIn()).toBe(false);
-    expect(await tab.session.authHeaders('get', API_URL)).toEqual({});
+    // The page stays signed in as far as it knows and waits for the sign-in in a popup.
+    expect(tab.session.hasEnded()).toBe(true);
+    expect(tab.users).not.toContain(null);
+    expect(await settled(tab.session.authHeaders('get', API_URL))).toBe(false);
   });
 
   it('makes one refresh for requests that wait at the same time', async () => {
@@ -597,7 +598,7 @@ describe('two tabs in one Keycloak session', () => {
     expect(active.session.isSignedIn()).toBe(true);
   });
 
-  it('signs both out once neither has been used for longer than the session lasts', async () => {
+  it('asks both to sign in again once neither has been used for longer than the session lasts', async () => {
     const first = await openTab(keycloak);
     const second = await openTab(keycloak);
     await elapse(3 * 60 * MINUTE);
@@ -606,7 +607,7 @@ describe('two tabs in one Keycloak session', () => {
     second.input();
 
     await settle();
-    expect(first.users).toContain(null);
-    expect(second.users).toContain(null);
+    expect(first.session.hasEnded()).toBe(true);
+    expect(second.session.hasEnded()).toBe(true);
   });
 });

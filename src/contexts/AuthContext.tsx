@@ -11,6 +11,7 @@ import React, {
   ReactNode,
 } from 'react';
 
+import SessionEndedDialog from '../components/SessionEndedDialog';
 import { currentPath, getAuthSession } from '../lib/auth';
 import apiClient from '../utils/api-client';
 
@@ -87,12 +88,19 @@ export const AuthProvider: React.FC<{
   const session = useMemo(() => getAuthSession(), []);
   const [oidcUser, setOidcUser] = useState<OidcUser | null>(() => session?.currentUser() ?? null);
   const [restored, setRestored] = useState(false);
+  // The session of this signed-in page ended: the user stays (so the page stays as it was) and
+  // signs in again in a dialog over it.
+  const [sessionEnded, setSessionEnded] = useState(() => session?.hasEnded() ?? false);
 
   useEffect(() => {
     if (!session) return;
     const unsubscribe = session.subscribe(setOidcUser);
+    const unsubscribeEnded = session.onSessionEnded(setSessionEnded);
     if (!skipRestore) void session.restore().finally(() => setRestored(true));
-    return unsubscribe;
+    return () => {
+      unsubscribe();
+      unsubscribeEnded();
+    };
   }, [session, skipRestore]);
   const isLoading = !skipRestore && !restored;
 
@@ -163,6 +171,7 @@ export const AuthProvider: React.FC<{
       }}
     >
       {children}
+      {session && sessionEnded && <SessionEndedDialog session={session} />}
     </AuthContext.Provider>
   );
 };

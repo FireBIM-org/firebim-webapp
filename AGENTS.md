@@ -32,7 +32,10 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
   inside `whileUserWaits()` from `src/lib/auth`; never wrap polling in it. Every refresh goes through
   `AuthSession.refresh()`, one at a time; don't add another renewal timer (the library's `automaticSilentRenew`
   stays off), because two refreshes with one rotating refresh token make Keycloak revoke the session.
-- Auth state comes from `src/contexts/AuthContext.tsx` (`useAuth`).
+- Auth state comes from `src/contexts/AuthContext.tsx` (`useAuth`). When the session of a signed-in page ends,
+  `AuthProvider` shows `SessionEndedDialog` over the page, which stays mounted, and the user signs in again in a
+  popup while the API requests wait. Pages must not redirect to `/login` on a failed request themselves, and the app
+  must not send `Cross-Origin-Opener-Policy: same-origin` (it would cut the popup off from the page).
 - The Content Security Policy is built per request in `src/lib/csp.ts` and set by `src/proxy.ts`, with a nonce
   for Next's scripts. A new external origin (script, API, frame) must be added there.
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.

@@ -6,7 +6,9 @@ import type { AuthConfig } from './config';
 import {
   dpopTargetUri,
   hasScope,
+  isPopupResponse,
   isSigninState,
+  POPUP_URL_STATE,
   safeReturnTo,
   signinRedirectArgs,
   type SigninKind,
@@ -20,6 +22,8 @@ export type UserManagerLike = Pick<
   | 'signinSilent'
   | 'signinRedirect'
   | 'signinCallback'
+  | 'signinPopup'
+  | 'signinPopupCallback'
   | 'signoutRedirect'
   | 'removeUser'
   | 'dpopProof'
@@ -62,6 +66,7 @@ export const REDIRECT_COOLDOWN_MS = 60_000;
 export const RENEW_WHILE_ACTIVE_MS = 15 * 60_000;
 
 export type AuthListener = (user: User | null) => void;
+export type SessionEndedListener = (ended: boolean) => void;
 
 /** OAuth error codes that mean "not now, try later", not "no". */
 const TRANSIENT_ERRORS = new Set(['server_error', 'temporarily_unavailable']);
@@ -100,6 +105,9 @@ export class AuthSession {
   private callbacks = new Map<string, Promise<SigninState | null>>();
   private redirecting = false;
   private knownAdmin = false;
+  /** Set while a page that was signed in waits for the user to sign in again (signInInPopup). */
+  private ended: { promise: Promise<User>; resume: (user: User) => void } | null = null;
+  private endedListeners = new Set<SessionEndedListener>();
 
   constructor(
     private readonly manager: UserManagerLike,
@@ -107,7 +115,8 @@ export class AuthSession {
     private readonly deps: AuthSessionDeps,
   ) {
     manager.events.addUserLoaded((user) => {
-      this.setUser(user);
+      // After the session ended, signInInPopup decides what the new user's tokens are for.
+      if (!this.ended) this.setUser(user);
     });
     manager.events.addUserUnloaded(() => {
       this.setUser(null);
@@ -123,6 +132,18 @@ export class AuthSession {
 
   isSignedIn(): boolean {
     return this.user !== null;
+  }
+
+  /** Whether the session of this signed-in page has ended and the user has to sign in again. */
+  hasEnded(): boolean {
+    return this.ended !== null;
+  }
+
+  onSessionEnded(listener: SessionEndedListener): () => void {
+    this.endedListeners.add(listener);
+    return () => {
+      this.endedListeners.delete(listener);
+    };
   }
 
   subscribe(listener: AuthListener): () => void {
@@ -173,6 +194,7 @@ export class AuthSession {
    * keep the session alive, and the user's return renews the token or finds the session ended.
    */
   refresh(): Promise<User | null> {
+    if (this.ended) return this.ended.promise;
     if (!this.refreshing) {
       const { activity } = this.deps;
       const renewal = activity.activeWithin(RENEW_WHILE_ACTIVE_MS)
@@ -204,19 +226,59 @@ export class AuthSession {
     } catch (error) {
       // Offline, a timeout or a server error: keep the tokens (and the page) for the next try.
       if (!isRefusal(error)) return null;
+      // A page that was signed in keeps its state: the requests wait until the user has signed
+      // in again (signInInPopup) and then go on with the new tokens.
+      if (this.user) return this.waitForSignIn();
       // No session at the authorization server: signed out. Drop the dead tokens as well.
       await this.manager.removeUser().catch(() => undefined);
       return this.setUser(null);
     }
   }
 
+  private waitForSignIn(): Promise<User> {
+    if (!this.ended) {
+      let resume: (user: User) => void = () => undefined;
+      const promise = new Promise<User>((resolve) => (resume = resolve));
+      this.ended = { promise, resume };
+      for (const listener of this.endedListeners) listener(true);
+    }
+    return this.ended.promise;
+  }
+
+  /**
+   * After the session of this signed-in page ended: a new sign-in in a popup, so the page keeps
+   * its state. Call it from the click itself, or the browser blocks the popup. This page
+   * exchanges the code, with its own DPoP key. The same user: the waiting requests go on with the
+   * new tokens. Another user: the app loads afresh for them, without this page's state. Rejects
+   * when the popup could not open or was closed before the sign-in finished (popupErrorMessage).
+   */
+  async signInInPopup(): Promise<void> {
+    const ended = this.ended;
+    if (!ended) return;
+    const previous = this.user?.profile.sub;
+    const user = await this.manager.signinPopup({
+      url_state: POPUP_URL_STATE,
+      popupAbortOnClose: true,
+    });
+    if (user.profile.sub !== previous) {
+      this.deps.navigate(safeReturnTo(undefined));
+      return;
+    }
+    this.ended = null;
+    this.setUser(user);
+    for (const listener of this.endedListeners) listener(false);
+    ended.resume(user);
+  }
+
   /**
    * Headers for one API request: the access token as a DPoP token and a fresh proof bound to the
    * method, the URL without query (htu) and the token's hash (ath). An expired token (e.g. after
-   * the computer slept past the renewal) is refreshed first. Empty when signed out.
+   * the computer slept past the renewal) is refreshed first; after the session ended, the request
+   * waits for the new sign-in. Empty when signed out.
    */
   async authHeaders(method: string, url: string, nonce?: string): Promise<Record<string, string>> {
     if (this.restoring) await this.restoring;
+    if (this.ended) await this.ended.promise;
     const user = this.user?.expired ? await this.refresh() : this.user;
     if (!user?.access_token) return {};
     const htu = dpopTargetUri(url, this.deps.location());
@@ -278,12 +340,17 @@ export class AuthSession {
 
   /**
    * Handles the redirect back from the authorization server (on the redirect URI). In the hidden
-   * iframe this only hands the response to the parent page and resolves to null.
+   * iframe and in the popup this only hands the response to the page that started the sign-in,
+   * and resolves to null.
    */
   completeSignIn(url: string): Promise<SigninState | null> {
     let pending = this.callbacks.get(url);
     if (!pending) {
       pending = (async () => {
+        if (isPopupResponse(url)) {
+          await this.manager.signinPopupCallback(url);
+          return null;
+        }
         const user = await this.manager.signinCallback(url);
         if (!user) return null;
         this.setUser(user);

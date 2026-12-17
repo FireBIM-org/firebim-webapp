@@ -132,7 +132,7 @@ describe('AuthSession.refresh', () => {
     expect(manager.signinSilent).toHaveBeenCalledWith();
   });
 
-  it('falls back to the iframe when the refresh token is refused, then signs out', async () => {
+  it('falls back to the iframe when the refresh token is refused, then waits for a new sign-in', async () => {
     const manager = fakeManager({
       getUser: vi.fn(async () => user({ refresh_token: 'r1' })),
       signinSilent: vi
@@ -145,13 +145,18 @@ describe('AuthSession.refresh', () => {
     const listener = vi.fn();
     auth.subscribe(listener);
 
-    expect(await auth.refresh()).toBeNull();
+    const ended = vi.fn();
+    auth.onSessionEnded(ended);
+
+    void auth.refresh();
+    await vi.waitFor(() => expect(ended).toHaveBeenCalledWith(true));
     expect(manager.signinSilent).toHaveBeenNthCalledWith(1);
     expect(manager.signinSilent).toHaveBeenNthCalledWith(2, { forceIframeAuth: true });
-    // Signed out, not left looking signed in with dead tokens.
-    expect(auth.currentUser()).toBeNull();
-    expect(listener).toHaveBeenCalledWith(null);
-    expect(manager.removeUser).toHaveBeenCalled();
+    // The page keeps its user until the user signs in again (popup.test.ts).
+    expect(auth.hasEnded()).toBe(true);
+    expect(auth.isSignedIn()).toBe(true);
+    expect(listener).not.toHaveBeenCalled();
+    expect(manager.removeUser).not.toHaveBeenCalled();
   });
 
   // Two tabs hold tokens from separate sign-ins. Should Keycloak still refuse one tab's refresh

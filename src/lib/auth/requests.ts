@@ -20,6 +20,20 @@ export interface SigninState {
 const DEFAULT_RETURN_TO = '/dashboard';
 
 /**
+ * Marks the sign-in in a popup in the `state` parameter (oidc-client-ts `url_state`). The popup
+ * cannot read the request it answers: that is kept in the opener's sessionStorage, which a popup
+ * does not share. With the mark, the callback page in the popup only hands the response to the
+ * opener, which exchanges the code itself.
+ */
+export const POPUP_URL_STATE = 'popup';
+
+/** Whether a response on the redirect URI answers a sign-in in a popup. */
+export function isPopupResponse(url: string): boolean {
+  const state = new URL(url).searchParams.get('state') ?? '';
+  return state.split(';').slice(1).includes(POPUP_URL_STATE);
+}
+
+/**
  * A path on this app to return to after sign-in, or the dashboard. Anything that could leave the
  * app (absolute or protocol-relative URLs, backslash tricks) is replaced by the default.
  */
@@ -73,6 +87,22 @@ const SIGNIN_ERRORS: Record<string, string> = {
   temporarily_unavailable: 'The sign-in service is busy. Try again in a moment.',
   server_error: 'The sign-in service had a problem. Try again in a moment.',
 };
+
+/**
+ * A plain-words reason for a sign-in in a popup that did not finish. oidc-client-ts reports a
+ * window that could not open (blocked) by failing to navigate it, and one the user closed with
+ * "Popup closed by user"; an answer from the authorization server comes as for a redirect.
+ */
+export function popupErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  if (/disposed window/i.test(message)) {
+    return 'The sign-in window could not open. Allow pop-ups for this site and try again, or sign in in this tab.';
+  }
+  if (/closed/i.test(message)) {
+    return 'The sign-in window was closed before the sign-in finished. Try again, or sign in in this tab.';
+  }
+  return signinErrorMessage(error);
+}
 
 /**
  * A plain-words reason for a failed sign-in callback. `error` is what oidc-client-ts throws: an

@@ -173,7 +173,7 @@ through `src/utils/api-client.ts`.
 * **Refresh:** with the refresh token (rotated by the server), one refresh at a time: shortly before
   the access token expires, before a request with an expired token, and once more when the API
   answers 401. If the refresh token is refused, the hidden iframe tries the authorization server's
-  session; if that says no too, the user is signed out and sent to sign in. If the authorization
+  session; if that says no too, the session has ended (see "Session ended" below). If the authorization
   server cannot be reached (offline, a timeout, a server error), the tokens are kept and the page
   stays as it is; the next request or renewal tries again. A second automatic sign-in
   within a minute is not started, so a token the API keeps refusing shows an error instead of a
@@ -187,12 +187,25 @@ through `src/utils/api-client.ts`.
   requests that need a new token wait for the next input; the page shows no error and does not
   redirect meanwhile. Keycloak then ends the session after its 30-minute idle limit, about 45
   minutes after the last input; the user's return either renews the token or finds the session
-  ended and goes to sign in (unsaved changes on the page are lost then). A page that updates
-  itself keeps updating for 15 minutes plus the rest of the token's life, and resumes on the next
-  movement of the mouse. An operation the user started and waits for (the IFC upload: parsing in
+  ended (see below). A page that updates itself keeps updating for 15 minutes plus the rest of
+  the token's life, and resumes on the next movement of the mouse. An operation the user started and waits for (the IFC upload: parsing in
   the browser, then the file, then its data) counts as use until it ends, so its last request does
   not wait for the mouse. In a second tab that the user has not touched, the expired refresh token
   is replaced through the hidden iframe as long as another tab has kept the session alive.
+* **Session ended:** when the session of a page that was signed in ends (the refresh token and the
+  hidden iframe are both refused), the page stays as it is, its API requests wait, and a dialog
+  (`src/components/SessionEndedDialog.tsx`) asks the user to sign in again. "Sign in again" opens
+  the sign-in in a popup (`signinPopup`, same redirect URI); the page exchanges the code with its
+  own DPoP key, the popup closes, and the waiting requests go on with the new tokens, so unsaved
+  work is kept. If someone else signs in, the app loads afresh on the dashboard for them. If the
+  popup is blocked or closed, the dialog says so and offers it again. "Sign in in this tab" is
+  the full-page sign-in, which loses unsaved changes. The popup's response is marked in the
+  `state` parameter (`url_state`): the popup cannot read the request, which is kept in the
+  opener's `sessionStorage`, so the callback page there only hands the response to the opener.
+  A fresh visit without a session, an explicit sign-out and the admin step-up still use a
+  full-page redirect. After a popup sign-in an administrator has ordinary tokens again and steps
+  up with a redirect at the next admin request. The app must not send a
+  `Cross-Origin-Opener-Policy` that cuts the popup off from the page (`same-origin`).
 * **DPoP:** tokens are bound to a WebCrypto key pair whose private key is non-extractable (kept in
   IndexedDB). Every API request carries `Authorization: DPoP <token>` and a fresh `DPoP` proof.
 * **Admin step-up:** an admin page whose `GET /users/me` says `admin_session: false`, or an admin
