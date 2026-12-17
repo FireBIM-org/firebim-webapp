@@ -140,7 +140,9 @@ export class ApiClient {
     return this.axiosInstance;
   }
 
-  // Analysis endpoints
+  // Analysis endpoints. The API removed all three (firebim-api-server #64) and the analysis pages
+  // don't call them while features/analysis/availability.tsx says so; kept for when the pages are
+  // connected to an operation the API offers (firebim-webapp #191).
   async asyncCheckModelWithIds(modelId: string, idsId: string): Promise<AsyncCheckResponse> {
     const response = await this.axiosInstance.post('/async/check-model-with-ids', null, {
       params: { model_id: modelId, ids_id: idsId },
