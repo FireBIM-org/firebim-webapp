@@ -1,141 +1,51 @@
+/**
+ * Rule builder API calls: rule elements, rules and the canvas workspaces. The workspace calls are
+ * the generated ones (src/api/generated/rulebuilder/); the calls here map between the API and the
+ * canvas, or keep the error messages the page shows.
+ */
+
+import { isAxiosError } from 'axios';
+
+import type {
+  RuleCompletenessRequest,
+  RuleCompletenessResponse,
+  RuleConnectRequest,
+  RuleConnectResponse,
+  RuleElementDeleteResponse,
+  RuleElementFetchResponse,
+  RuleElementListItem,
+  RuleElementPublishResponse,
+  RulePublishRequest,
+  RulePublishResponse,
+  RuleValidateRequest,
+  RuleValidateResponse,
+} from '@/api/generated/model';
+import type { RuleData } from '@/features/rulebuilder/editorStore';
 import type { RuleElementType } from '@/features/rules/types';
-import type { components } from '@/types/api';
 
-import apiClient, { responseText, type RawResponse } from '@/utils/api-client';
-
-/** The shared API client's axios instance: auth headers, refresh on 401. */
-const http = apiClient.http;
+import {
+  getRulesRuleElements,
+  getRulesRuleElementsByElementId,
+  postRulesCheckCompleteness,
+  postRulesConnect,
+  postRulesPublish,
+  postRulesRuleElements,
+  postRulesRuleElementsDelete,
+  postRulesValidate,
+} from '@/api/generated/rules/rules';
+import { withHttpErrorMessage } from '@/features/rules/httpError';
+import { responseText } from '@/utils/api-client';
 
 export type RuleBranch = 'true_path' | 'false_path' | 'unknown_path';
-type ApiRuleBranch = 'true' | 'false' | 'unknown';
 
-export type RuleElementListItem = {
-  element_id?: string;
-  id?: string;
-  graph_uri?: string;
-  element_type?: RuleElementType;
-  label?: string;
+/** The branch names /rules/connect takes. */
+const API_BRANCH: Record<RuleBranch, string> = {
+  true_path: 'true',
+  false_path: 'false',
+  unknown_path: 'unknown',
 };
 
-export type RuleElementJson = {
-  id: string;
-  element_type: RuleElementType;
-  target_class?: string | null;
-  property_path?: string | null;
-  operator?: string | null;
-  value?: unknown;
-  expression?: string | null;
-  true_path?: string | null;
-  false_path?: string | null;
-  unknown_path?: string | null;
-  label?: string | null;
-  config?: Record<string, unknown>;
-  graph_uri?: string | null;
-  element_id?: string | null;
-};
-
-export type RuleElementPayload = RuleElementJson;
-
-export type RuleBuilderViewport = {
-  x: number;
-  y: number;
-  zoom: number;
-};
-
-export type RuleBuilderWorkspaceNode = {
-  canvas_node_id: string;
-  position: {
-    x: number;
-    y: number;
-  };
-  rule: RuleElementJson;
-};
-
-export type RuleBuilderWorkspaceEdge = {
-  id: string;
-  source: string;
-  source_handle?: string | null;
-  target: string;
-  target_handle?: string | null;
-};
-
-export type RuleBuilderWorkspacePayload = {
-  name: string;
-  entry_node_id: string;
-  entry_node_label: string;
-  viewport: RuleBuilderViewport;
-  nodes: RuleBuilderWorkspaceNode[];
-  edges: RuleBuilderWorkspaceEdge[];
-};
-
-export type RuleBuilderWorkspace = RuleBuilderWorkspacePayload & {
-  id: string;
-  created_at: string;
-  updated_at: string;
-};
-
-export type RuleBuilderWorkspaceSummary = {
-  id: string;
-  name: string;
-  entry_node_id: string;
-  entry_node_label: string;
-  created_at: string;
-  updated_at: string;
-  node_count: number;
-  edge_count: number;
-};
-
-export type RuleJson = {
-  id: string;
-  label?: string | null;
-  entry: string;
-  elements: RuleElementPayload[];
-};
-
-export type PublishRuleElementResponse = {
-  published?: boolean;
-  element_id?: string;
-  graph_uri?: string;
-  element_type?: RuleElementType;
-  success?: boolean;
-  fallback?: boolean;
-  error?: string | null;
-};
-
-export type DeleteRuleElementRequest = {
-  element_id?: string;
-  graph_uri?: string;
-};
-
-export type DeleteRuleElementResponse = {
-  deleted: boolean;
-  element_id?: string;
-  graph_uri?: string;
-};
-
-export async function deleteRuleElement(
-  payload: DeleteRuleElementRequest,
-): Promise<DeleteRuleElementResponse> {
-  const elementId = payload.element_id || payload.graph_uri?.split('/').filter(Boolean).pop();
-
-  if (!elementId) {
-    throw new Error('Delete rule element failed: missing element_id');
-  }
-
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/rule-elements/delete',
-    method: 'POST',
-    data: { element_id: elementId },
-  });
-
-  if (!res.ok) {
-    const text = responseText(res.data);
-    throw new Error(`Delete rule element failed: ${res.status} ${text}`);
-  }
-
-  return res.data as DeleteRuleElementResponse;
-}
-
+/** A stored rule element as the library lists it. */
 export type DetailedRuleElementListItem = {
   item_id: string;
   element_id: string;
@@ -144,127 +54,12 @@ export type DetailedRuleElementListItem = {
   label: string;
 };
 
-export type ConnectRuleRequest = {
-  rule: RuleJson;
-  source_id: string;
-  branch: RuleBranch;
-  target_id: string;
-};
-
-export type ConnectRuleResponse = {
-  updated: boolean;
-  overwritten: boolean;
-  previous_target_id?: string | null;
-  rule: RuleJson;
-};
-
-export type DisconnectRuleRequest = {
-  rule: RuleJson;
-  source_id: string;
-  branch: RuleBranch;
-};
-
-export type DisconnectRuleResponse = {
-  updated: boolean;
-  previous_target_id?: string | null;
-  rule: RuleJson;
-};
-
-export type CheckRuleCompletenessRequest = {
-  rule: RuleJson;
-};
-
-export type CheckRuleCompletenessResponse = {
-  complete: boolean;
-  open: boolean;
-  broken: boolean;
-  entry_ok: boolean;
-  missing_entry: boolean;
-  missing_nodes: string[];
-  open_branches: Array<{
-    node_id?: string;
-    branch?: RuleBranch | string;
-    [key: string]: unknown;
-  }>;
-  errors: string[];
-  success?: boolean;
-  fallback?: boolean;
-};
-
-export type PublishRuleRequest = {
-  rule: RuleJson;
-};
-
-export type ValidateRuleRequest = {
-  rule: RuleJson;
-};
-
-export type RuleValidateResponse = components['schemas']['RuleValidateResponse'];
-
-export type PublishRuleResponse = {
-  published?: boolean;
-  rule_id?: string;
-  graph_uri?: string;
-  entry?: string;
-  element_count?: number;
-  success?: boolean;
-  error?: string | null;
-  fallback?: boolean;
-};
-
-export type CreateRuleBuilderWorkspaceResponse = {
-  workspace: RuleBuilderWorkspace;
-};
-
-export type UpdateRuleBuilderWorkspaceResponse = {
-  workspace: RuleBuilderWorkspace;
-};
-
-export type ListRuleBuilderWorkspacesResponse = {
-  count: number;
-  workspaces: RuleBuilderWorkspaceSummary[];
-};
-
-export type GetRuleBuilderWorkspaceResponse = {
-  workspace: RuleBuilderWorkspace;
-};
-
-export type DeleteRuleBuilderWorkspaceResponse = {
-  deleted: boolean;
-  workspace_id: string;
-};
-
-export type DeleteRuleBuilderWorkspacesBatchResponse = {
-  deleted_ids: string[];
-  not_found_ids: string[];
-};
-
-export type ExportRuleBuilderWorkspaceRuleElementsResponse = {
-  saved: boolean;
-  workspace_id: string;
-  group_id: string;
-  group_name: string;
-  entry_node_id: string;
-  entry_node_label: string;
-  created_count: number;
-  elements: Array<{
-    source_id: string;
-    element_id: string;
-    graph_uri: string;
-  }>;
-  duplicate_rule_element_ids: string[];
-};
-
-export type ConvertRuleToWorkspaceResponse = {
-  workspace: RuleBuilderWorkspace;
-};
-
 export type EnsureRuleElementsResult = {
   createdIds: string[];
   existingIds: string[];
 };
 
-export const EXAMPLE_RULE_ELEMENTS: RuleElementJson[] = [
+export const EXAMPLE_RULE_ELEMENTS: RuleData[] = [
   {
     id: 'decision-example-room-area',
     element_type: 'decision',
@@ -522,266 +317,106 @@ export const EXAMPLE_RULE_ELEMENTS: RuleElementJson[] = [
   },
 ];
 
-function isRuleElementType(value: unknown): value is RuleElementType {
+export function isRuleElementType(value: unknown): value is RuleElementType {
   return value === 'start' || value === 'decision' || value === 'derive' || value === 'end';
 }
 
-function normalizeRuleElement(input: unknown): RuleElementJson {
-  const raw = (input ?? {}) as Record<string, unknown>;
-  const ruleElement =
-    raw.rule_element && typeof raw.rule_element === 'object'
-      ? (raw.rule_element as Record<string, unknown>)
-      : raw.element && typeof raw.element === 'object'
-        ? (raw.element as Record<string, unknown>)
-        : raw;
+function optionalString(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
 
-  const id = String(ruleElement.id ?? raw.element_id ?? '');
-  const elementType = isRuleElementType(ruleElement.element_type)
-    ? ruleElement.element_type
-    : isRuleElementType(ruleElement.node_type)
-      ? ruleElement.node_type
-      : 'decision';
+/**
+ * A fetched rule element as the canvas uses it. The API sends the decompiled element as an untyped
+ * object, with its type in `node_type`, and the element's graph next to it.
+ */
+function toRuleData(response: RuleElementFetchResponse): RuleData {
+  const element = response.rule_element ?? {};
+  const id = String(element.id ?? '');
 
   return {
     id,
-    element_id: String((raw.element_id ?? ruleElement.element_id ?? id) || ''),
-    element_type: elementType,
-    target_class: (ruleElement.target_class as string | null | undefined) ?? null,
-    property_path: (ruleElement.property_path as string | null | undefined) ?? null,
-    operator: (ruleElement.operator as string | null | undefined) ?? null,
-    value: ruleElement.value,
-    expression: (ruleElement.expression as string | null | undefined) ?? null,
-    true_path: (ruleElement.true_path as string | null | undefined) ?? null,
-    false_path: (ruleElement.false_path as string | null | undefined) ?? null,
-    unknown_path: (ruleElement.unknown_path as string | null | undefined) ?? null,
-    label: (ruleElement.label as string | null | undefined) ?? null,
-    config: (ruleElement.config as Record<string, unknown> | undefined) ?? {},
-    graph_uri:
-      (raw.graph_uri as string | null | undefined) ??
-      (ruleElement.graph_uri as string | null | undefined) ??
-      null,
+    element_id: id,
+    element_type: isRuleElementType(element.node_type) ? element.node_type : 'decision',
+    target_class: optionalString(element.target_class),
+    property_path: optionalString(element.property_path),
+    operator: optionalString(element.operator),
+    value: element.value,
+    expression: optionalString(element.expression),
+    true_path: optionalString(element.true_path),
+    false_path: optionalString(element.false_path),
+    unknown_path: optionalString(element.unknown_path),
+    label: optionalString(element.label),
+    config:
+      element.config && typeof element.config === 'object'
+        ? (element.config as Record<string, unknown>)
+        : {},
+    graph_uri: response.graph_uri,
   };
 }
 
-/** The body of a successful response; otherwise an Error carrying the response body as text. */
-function parseJsonResponse<T>(response: RawResponse<unknown>): T {
-  if (!response.ok) {
-    throw new Error(responseText(response.data) || `HTTP ${response.status}`);
+/** POST /rules/rule-elements/delete. */
+export async function deleteRuleElement(elementId: string): Promise<RuleElementDeleteResponse> {
+  if (!elementId) {
+    throw new Error('Delete rule element failed: missing element_id');
   }
 
-  return response.data as T;
+  return withHttpErrorMessage(
+    postRulesRuleElementsDelete({ element_id: elementId }),
+    (status, body) => `Delete rule element failed: ${status} ${body}`,
+  );
 }
 
-/** A list the API sends either as an array or wrapped in an object (older and newer versions). */
-type ListBody =
-  | unknown[]
-  | {
-      items?: unknown[];
-      rules?: unknown[];
-      rule_elements?: unknown[];
-      graph_uris?: string[];
-    };
-
+/** POST /rules/connect, with the canvas's branch name. */
 export async function connectRuleElementBranch(
-  payload: ConnectRuleRequest,
-): Promise<ConnectRuleResponse> {
-  const apiBranch: ApiRuleBranch =
-    payload.branch === 'true_path' ? 'true' : payload.branch === 'false_path' ? 'false' : 'unknown';
-
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/connect',
-    method: 'POST',
-    data: {
-      ...payload,
-      branch: apiBranch,
-    },
-  });
-
-  const data = await parseJsonResponse<Record<string, unknown>>(res);
-
-  return {
-    updated: Boolean(data.updated),
-    overwritten: Boolean(data.overwritten),
-    previous_target_id: (data.previous_target_id as string | null | undefined) ?? null,
-    rule: (data.rule as RuleJson | undefined) ?? payload.rule,
-  };
+  request: Omit<RuleConnectRequest, 'branch'> & { branch: RuleBranch },
+): Promise<RuleConnectResponse> {
+  return withHttpErrorMessage(postRulesConnect({ ...request, branch: API_BRANCH[request.branch] }));
 }
 
 export async function checkRuleCompleteness(
-  payload: CheckRuleCompletenessRequest,
-): Promise<CheckRuleCompletenessResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/check-completeness',
-    method: 'POST',
-    data: payload,
-  });
-
-  return parseJsonResponse<CheckRuleCompletenessResponse>(res);
+  request: RuleCompletenessRequest,
+): Promise<RuleCompletenessResponse> {
+  return withHttpErrorMessage(postRulesCheckCompleteness(request));
 }
 
-export async function validateRule(payload: ValidateRuleRequest): Promise<RuleValidateResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/validate',
-    method: 'POST',
-    data: payload,
-  });
-
-  return parseJsonResponse<RuleValidateResponse>(res);
+export async function validateRule(request: RuleValidateRequest): Promise<RuleValidateResponse> {
+  return withHttpErrorMessage(postRulesValidate(request));
 }
 
-export async function publishRule(payload: PublishRuleRequest): Promise<PublishRuleResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/publish',
-    method: 'POST',
-    data: payload,
-  });
-
-  return parseJsonResponse<PublishRuleResponse>(res);
+export async function publishRule(request: RulePublishRequest): Promise<RulePublishResponse> {
+  return withHttpErrorMessage(postRulesPublish(request));
 }
 
-export async function createRuleBuilderWorkspace(
-  payload: RuleBuilderWorkspacePayload,
-): Promise<CreateRuleBuilderWorkspaceResponse> {
-  const response = await http.post<CreateRuleBuilderWorkspaceResponse>(
-    '/rulebuilder/workspaces',
-    payload,
-  );
-  return response.data;
-}
-
-export async function updateRuleBuilderWorkspace(
-  workspaceId: string,
-  payload: RuleBuilderWorkspacePayload,
-): Promise<UpdateRuleBuilderWorkspaceResponse> {
-  const response = await http.put<UpdateRuleBuilderWorkspaceResponse>(
-    `/rulebuilder/workspaces/${workspaceId}`,
-    payload,
-  );
-  return response.data;
-}
-
-export async function listRuleBuilderWorkspaces(): Promise<ListRuleBuilderWorkspacesResponse> {
-  const response = await http.get<ListRuleBuilderWorkspacesResponse>('/rulebuilder/workspaces');
-  return response.data;
-}
-
-export async function getRuleBuilderWorkspace(
-  workspaceId: string,
-): Promise<GetRuleBuilderWorkspaceResponse> {
-  const response = await http.get<GetRuleBuilderWorkspaceResponse>(
-    `/rulebuilder/workspaces/${workspaceId}`,
-  );
-  return response.data;
-}
-
-export async function convertRuleToRuleBuilderWorkspace(
-  ruleId: string,
-): Promise<ConvertRuleToWorkspaceResponse> {
-  const response = await http.post<ConvertRuleToWorkspaceResponse>(
-    `/rulebuilder/rules/${encodeURIComponent(ruleId)}/workspace`,
-    {},
-  );
-  return response.data;
-}
-
-export async function deleteRuleBuilderWorkspace(
-  workspaceId: string,
-): Promise<DeleteRuleBuilderWorkspaceResponse> {
-  const response = await http.delete<DeleteRuleBuilderWorkspaceResponse>(
-    `/rulebuilder/workspaces/${workspaceId}`,
-  );
-  return response.data;
-}
-
-export async function deleteRuleBuilderWorkspacesBatch(
-  workspaceIds: string[],
-): Promise<DeleteRuleBuilderWorkspacesBatchResponse> {
-  const response = await http.post<DeleteRuleBuilderWorkspacesBatchResponse>(
-    '/rulebuilder/workspaces/delete-batch',
-    { workspace_ids: workspaceIds },
-  );
-  return response.data;
-}
-
-export async function exportRuleBuilderWorkspaceRuleElements(
-  workspaceId: string,
-): Promise<ExportRuleBuilderWorkspaceRuleElementsResponse> {
-  const response = await http.post<ExportRuleBuilderWorkspaceRuleElementsResponse>(
-    `/rulebuilder/workspaces/${workspaceId}/export-rule-elements`,
-    {},
-  );
-  return response.data;
-}
-
+/** GET /rules/rule-elements; an HTTP error is logged and gives an empty list. */
 export async function listRuleElements(): Promise<RuleElementListItem[]> {
-  const res = await apiClient.requestRaw<unknown>({ url: '/rules/rule-elements' });
-
-  if (!res.ok) {
-    console.error(`List rule elements failed: ${res.status}`);
-    return [];
+  try {
+    const data = await getRulesRuleElements();
+    return data.rule_elements ?? [];
+  } catch (error) {
+    if (isAxiosError(error) && error.response) {
+      console.error(`List rule elements failed: ${error.response.status}`);
+      return [];
+    }
+    throw error;
   }
-
-  const data = res.data as ListBody;
-
-  if (Array.isArray(data)) return data as RuleElementListItem[];
-  if (Array.isArray(data?.items)) return data.items as RuleElementListItem[];
-  if (Array.isArray(data?.rule_elements)) return data.rule_elements as RuleElementListItem[];
-
-  if (Array.isArray(data?.graph_uris)) {
-    return data.graph_uris.map((graphUri: string) => {
-      const parts = graphUri.split('/');
-      const id = parts[parts.length - 1] || graphUri;
-
-      return {
-        element_id: id,
-        graph_uri: graphUri,
-        element_type: 'decision' as const,
-      };
-    });
-  }
-
-  return [];
 }
 
-export async function getRuleElement(id: string): Promise<{ rule_element: RuleElementJson }> {
-  const res = await apiClient.requestRaw<unknown>({ url: `/rules/rule-elements/${id}` });
-  const data = await parseJsonResponse<Record<string, unknown>>(res);
-
-  const rawRuleElement = data?.rule_element ?? data;
-  const normalized = normalizeRuleElement(rawRuleElement);
-
-  return {
-    rule_element: {
-      ...normalized,
-      graph_uri: (data.graph_uri as string | null | undefined) ?? normalized.graph_uri ?? null,
-    },
-  };
+export async function getRuleElement(id: string): Promise<{ rule_element: RuleData }> {
+  const data = await withHttpErrorMessage(getRulesRuleElementsByElementId(id));
+  return { rule_element: toRuleData(data) };
 }
 
-export async function getRuleElementOrNull(
-  id: string,
-): Promise<{ rule_element: RuleElementJson } | null> {
-  const res = await apiClient.requestRaw<unknown>({ url: `/rules/rule-elements/${id}` });
-
-  if (res.status === 404) {
-    return null;
+/** The stored rule element, or null when there is none (404). */
+export async function getRuleElementOrNull(id: string): Promise<{ rule_element: RuleData } | null> {
+  try {
+    const data = await getRulesRuleElementsByElementId(id);
+    return { rule_element: toRuleData(data) };
+  } catch (error) {
+    if (!isAxiosError(error) || !error.response) throw error;
+    const { status, data } = error.response;
+    if (status === 404) return null;
+    throw new Error(`Get rule element failed: ${status} ${responseText(data)}`);
   }
-
-  if (!res.ok) {
-    const text = responseText(res.data);
-    throw new Error(`Get rule element failed: ${res.status} ${text}`);
-  }
-
-  const data = res.data as { rule_element?: unknown; graph_uri?: string | null } | null;
-  const rawRuleElement = data?.rule_element ?? data;
-  const normalized = normalizeRuleElement(rawRuleElement);
-
-  return {
-    rule_element: {
-      ...normalized,
-      graph_uri: data?.graph_uri ?? normalized.graph_uri ?? null,
-    },
-  };
 }
 
 export async function listRuleElementsDetailed(): Promise<DetailedRuleElementListItem[]> {
@@ -789,18 +424,17 @@ export async function listRuleElementsDetailed(): Promise<DetailedRuleElementLis
   const detailed = await Promise.all(
     basic.map(
       async (item: RuleElementListItem, index: number): Promise<DetailedRuleElementListItem> => {
-        const id = item.element_id || item.id || `rule-element-${index}`;
+        const id = item.element_id || `rule-element-${index}`;
         const listElementType = isRuleElementType(item.element_type) ? item.element_type : null;
-        const hasListMetadata =
-          typeof item.label === 'string' && item.label.trim() !== '' && listElementType !== null;
+        const listLabel = item.label?.trim() || null;
 
-        if (hasListMetadata) {
+        if (listLabel && listElementType !== null) {
           return {
             item_id: `api:${id}`,
             element_id: id,
-            graph_uri: item.graph_uri || '',
+            graph_uri: item.graph_uri,
             element_type: listElementType,
-            label: item.label!.trim(),
+            label: listLabel,
           };
         }
 
@@ -819,9 +453,9 @@ export async function listRuleElementsDetailed(): Promise<DetailedRuleElementLis
           return {
             item_id: `api:${id}`,
             element_id: id,
-            graph_uri: item.graph_uri || '',
-            element_type: isRuleElementType(item.element_type) ? item.element_type : 'decision',
-            label: item.label?.trim() || id,
+            graph_uri: item.graph_uri,
+            element_type: listElementType ?? 'decision',
+            label: listLabel || id,
           };
         }
       },
@@ -831,33 +465,9 @@ export async function listRuleElementsDetailed(): Promise<DetailedRuleElementLis
   return detailed;
 }
 
-export async function publishRuleElement(
-  payload: RuleElementJson,
-): Promise<PublishRuleElementResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/rule-elements',
-    method: 'POST',
-    data: payload,
-  });
-
-  return parseJsonResponse<PublishRuleElementResponse>(res);
-}
-
-export async function deriveRuleElement(payload: {
-  source_id: string;
-  new_id: string;
-  preserve_paths?: boolean;
-  overrides?: Record<string, unknown>;
-  source_graph_uri?: string | null;
-}): Promise<{ rule_element: RuleElementJson }> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/rule-elements/derive',
-    method: 'POST',
-    data: payload,
-  });
-
-  const data = await parseJsonResponse<unknown>(res);
-  return { rule_element: normalizeRuleElement(data) };
+/** POST /rules/rule-elements. The API reads the payload fields and ignores the canvas's others. */
+export async function publishRuleElement(payload: RuleData): Promise<RuleElementPublishResponse> {
+  return withHttpErrorMessage(postRulesRuleElements(payload));
 }
 
 export async function ensureExampleRuleElements(): Promise<EnsureRuleElementsResult> {
@@ -889,12 +499,3 @@ export async function ensureExampleRuleElements(): Promise<EnsureRuleElementsRes
     existingIds,
   };
 }
-
-// Backward-compatible aliases while the page is being cleaned up.
-export const getRuleElementJson = getRuleElement;
-export const getRuleElementJsonOrNull = getRuleElementOrNull;
-export const connectRulesetNode = connectRuleElementBranch;
-export const checkRulesetCompleteness = checkRuleCompleteness;
-export const publishRuleset = publishRule;
-export const connectRules = connectRuleElementBranch;
-export const checkRulesCompleteness = checkRuleCompleteness;

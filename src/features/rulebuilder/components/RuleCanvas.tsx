@@ -21,12 +21,13 @@ import { toPng } from 'html-to-image';
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
+import type {
+  RuleBuilderCanvasEdge,
+  RuleBuilderCanvasNode,
   RuleBuilderWorkspace,
-  RuleBuilderWorkspaceEdge,
-  RuleBuilderWorkspaceNode,
-  RuleBuilderWorkspacePayload,
-} from '@/features/rulebuilder/api';
+} from '@/api/generated/model';
+import type { CanvasWorkspace, CanvasWorkspaceNode } from '@/features/rulebuilder/types';
+
 import {
   buildRuleTreeFromStart,
   detectCyclesInRules,
@@ -34,7 +35,7 @@ import {
 } from '@/features/rulebuilder/buildTree';
 import { BuildTreeRequest, BuiltTreeResult, RuleData } from '@/features/rulebuilder/editorStore';
 
-import { getRuleElement } from '../api';
+import { getRuleElement, isRuleElementType } from '../api';
 import RuleBranchEdge from './RuleBranchEdge';
 import RuleElementNode from './RuleElementNode';
 
@@ -80,7 +81,7 @@ type Props = {
   onTreeBuilt?: (result: BuiltTreeResult) => void;
   builtRuleEdgePhase?: 'idle' | 'connected' | 'complete';
   workspaceToLoad?: RuleBuilderWorkspace | null;
-  onWorkspaceStateChange?: (workspace: RuleBuilderWorkspacePayload | null) => void;
+  onWorkspaceStateChange?: (workspace: CanvasWorkspace | null) => void;
   completenessIssueNodeIds?: string[];
   ontologyIssueNodeIds?: string[];
 };
@@ -236,7 +237,7 @@ function currentEdgeById(edges: Edge[], edgeId: string) {
   return edges.find((edge: Edge) => edge.id === edgeId) || null;
 }
 
-function serializeWorkspaceNodes(nodes: Node[]): RuleBuilderWorkspaceNode[] {
+function serializeWorkspaceNodes(nodes: Node[]): CanvasWorkspaceNode[] {
   return nodes
     .map((node: Node) => {
       const rule = node.data?.rule as RuleData | undefined;
@@ -253,10 +254,21 @@ function serializeWorkspaceNodes(nodes: Node[]): RuleBuilderWorkspaceNode[] {
         },
       };
     })
-    .filter((node): node is RuleBuilderWorkspaceNode => Boolean(node));
+    .filter((node): node is CanvasWorkspaceNode => Boolean(node));
 }
 
-function serializeWorkspaceEdges(edges: Edge[]): RuleBuilderWorkspaceEdge[] {
+/** A saved canvas node, with its rule as canvas rule data (the API defaults a missing type to decision). */
+function toCanvasWorkspaceNode(node: RuleBuilderCanvasNode): CanvasWorkspaceNode {
+  return {
+    ...node,
+    rule: {
+      ...node.rule,
+      element_type: isRuleElementType(node.rule.element_type) ? node.rule.element_type : 'decision',
+    },
+  };
+}
+
+function serializeWorkspaceEdges(edges: Edge[]): RuleBuilderCanvasEdge[] {
   return edges.map((edge: Edge) => ({
     id: edge.id,
     source: edge.source,
@@ -270,10 +282,10 @@ function buildWorkspacePayload(
   nodes: Node[],
   edges: Edge[],
   viewport: Viewport,
-): RuleBuilderWorkspacePayload | null {
+): CanvasWorkspace | null {
   const workspaceNodes = serializeWorkspaceNodes(nodes);
   const startNode = workspaceNodes.find(
-    (node: RuleBuilderWorkspaceNode) => node.rule.element_type === 'start',
+    (node: CanvasWorkspaceNode) => node.rule.element_type === 'start',
   );
 
   if (!startNode) {
@@ -907,7 +919,10 @@ function RuleCanvasInner({
     if (lastAppliedWorkspaceKey.current === workspaceKey) return;
     lastAppliedWorkspaceKey.current = workspaceKey;
 
-    const nextNodes: Node[] = workspaceToLoad.nodes.map((node: RuleBuilderWorkspaceNode) => ({
+    const workspaceNodes = (workspaceToLoad.nodes ?? []).map(toCanvasWorkspaceNode);
+    const workspaceEdges = workspaceToLoad.edges ?? [];
+
+    const nextNodes: Node[] = workspaceNodes.map((node: CanvasWorkspaceNode) => ({
       id: node.canvas_node_id,
       type: 'ruleElement',
       position: {
@@ -922,8 +937,9 @@ function RuleCanvasInner({
       },
     }));
 
-    const nextEdges: Edge[] = workspaceToLoad.edges.map((edge: RuleBuilderWorkspaceEdge) => ({
-      id: edge.id,
+    const nextEdges: Edge[] = workspaceEdges.map((edge: RuleBuilderCanvasEdge) => ({
+      // The API stores the ids the canvas sends; an edge saved without one gets the canvas's form.
+      id: edge.id ?? `${edge.source}::${edge.source_handle ?? ''}::${edge.target}`,
       source: edge.source,
       sourceHandle: edge.source_handle ?? undefined,
       target: edge.target,
@@ -947,8 +963,8 @@ function RuleCanvasInner({
       entry_node_id: workspaceToLoad.entry_node_id,
       entry_node_label: workspaceToLoad.entry_node_label,
       viewport: workspaceToLoad.viewport,
-      nodes: workspaceToLoad.nodes,
-      edges: workspaceToLoad.edges,
+      nodes: workspaceNodes,
+      edges: workspaceEdges,
     });
 
     if (reactFlowInstance) {
