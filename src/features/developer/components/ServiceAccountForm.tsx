@@ -46,12 +46,13 @@ export const ServiceAccountForm: React.FC<{
         <Field label="Name" htmlFor="sa-name" error={errors.name?.message}>
           <input id="sa-name" className={inputClass} {...register('name')} />
         </Field>
-        <Field
-          label="Owner"
-          htmlFor="sa-owner"
-          hint="A personal account acts with your permissions and stops when you leave; an organization's account survives people leaving (use it for CI)."
-        >
-          <OwnerSelect id="sa-owner" organizations={organizations} {...register('owner')} />
+        <Field label="Owner" htmlFor="sa-owner">
+          <OwnerSelect
+            id="sa-owner"
+            organizations={organizations}
+            hint="A personal account acts with your permissions and stops when you leave; an organization's account survives people leaving (use it for CI)."
+            {...register('owner')}
+          />
         </Field>
       </div>
 

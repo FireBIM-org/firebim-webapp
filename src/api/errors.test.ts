@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getApiErrorInfo, isNonRetryableError } from '@/utils/api-errors';
 
-import { ApiRequestError, httpStatus, withHttpErrorMessage } from './errors';
+import { ApiRequestError, errorBodyText, httpStatus, withHttpErrorMessage } from './errors';
 
 function httpError(
   status: number,
@@ -93,5 +93,13 @@ describe('httpStatus', () => {
     expect(httpStatus(httpError(429, ''))).toBe(429);
     expect(httpStatus(new AxiosError('Network Error'))).toBeNull();
     expect(httpStatus(new Error('x'))).toBeNull();
+  });
+});
+
+describe('errorBodyText', () => {
+  it('falls back to the status', () => {
+    expect(errorBodyText('', 502)).toBe('HTTP 502');
+    expect(errorBodyText(undefined, 500)).toBe('HTTP 500');
+    expect(errorBodyText('boom', 500)).toBe('boom');
   });
 });
