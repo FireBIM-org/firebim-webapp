@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 
 import { shouldRetryQuery } from '../../utils/api-errors';
 import adminApi, { adminKeys, type AdminUsersParams } from './api';
+import { userActivationProblem } from './user-errors';
 
 // Admin numbers change slowly and every call costs the API a few aggregate queries.
 const STALE_TIME = 30 * 1000;
@@ -75,6 +76,8 @@ export function useSetUserActive() {
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
       adminApi.updateUser(id, { is_active: isActive }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.all }),
+    // The user's page says these in its own words.
+    meta: { suppressErrorToast: (error: unknown) => !!userActivationProblem(error, '') },
   });
 }
 
