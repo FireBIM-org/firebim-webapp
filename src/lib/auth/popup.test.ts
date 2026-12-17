@@ -125,7 +125,7 @@ afterEach(() => {
 });
 
 /** A page signed in as `u1` whose access token has expired. */
-async function signedInPage() {
+async function signedInPage(claims: Record<string, string> = { email: 'anna@acme.test' }) {
   const manager = new UserManager(
     userManagerSettings(
       config,
@@ -162,7 +162,7 @@ async function signedInPage() {
       id_token: idToken('u1'),
       token_type: 'DPoP',
       scope: 'openid profile email',
-      profile: { sub: 'u1', iss: ISSUER, aud: 'firebim-web', exp: 0, iat: 0 },
+      profile: { sub: 'u1', iss: ISSUER, aud: 'firebim-web', exp: 0, iat: 0, ...claims },
       expires_at: Math.floor(Date.now() / 1000) + 300,
     }),
   );
@@ -232,6 +232,8 @@ describe('a signed-in page whose session ends', () => {
     expect(`${authorize.origin}${authorize.pathname}`).toBe(metadata.authorization_endpoint);
     expect(authorize.searchParams.get('redirect_uri')).toBe(`${APP}/auth/callback`);
     expect(authorize.searchParams.get('scope')).toBe('openid');
+    // Keycloak fills in who signed in before (and can send a company user to their provider).
+    expect(authorize.searchParams.get('login_hint')).toBe('anna@acme.test');
     expect(authorize.searchParams.get('state')).toMatch(new RegExp(`;${POPUP_URL_STATE}$`));
     const jkt = authorize.searchParams.get('dpop_jkt');
     expect(jkt).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -264,6 +266,18 @@ describe('a signed-in page whose session ends', () => {
     expect(ended).toEqual([true, false]);
     expect(users.at(-1)?.access_token).toBe('access-new');
     expect(navigations).toEqual([]);
+  });
+
+  it('hints the username when the previous user had no email address', async () => {
+    const { session } = await signedInPage({ preferred_username: 'anna' });
+    void session.authHeaders('get', API_URL);
+    await vi.waitFor(() => expect(session.hasEnded()).toBe(true));
+
+    void session.signInInPopup().catch(() => undefined);
+    const popup = await untilPopupOpens();
+
+    expect(new URL(popup.url).searchParams.get('login_hint')).toBe('anna');
+    popup.closed = true;
   });
 
   it('loads the app afresh when someone else signs in, without releasing the page', async () => {

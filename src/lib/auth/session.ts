@@ -57,16 +57,25 @@ export const REDIRECT_COOLDOWN_MS = 60_000;
 
 /**
  * Tokens are renewed only while the user has used the tab within this time. Every renewal also
- * keeps the Keycloak session alive, which otherwise ends 30 minutes after its last use (the
- * realm's `ssoSessionIdleTimeout`). So the session of a tab nobody uses ends about 41 to 45
- * minutes after the last input (5-minute tokens, renewed a minute before expiry), not at the
- * 10-hour maximum, while someone watching a page that updates itself keeps getting updates for
- * this time plus the rest of the token's life.
+ * counts as use of the Keycloak session, so without this rule an open tab that nobody uses would
+ * keep its session alive up to the realm's maximum session length, and keep calling the API. With
+ * it, an unused tab stops renewing and polling after this time plus the rest of the token's life,
+ * and its session ends after the realm's idle limit (`ssoSessionIdleTimeout`) unless the user
+ * comes back. Someone watching a page that updates itself keeps getting updates meanwhile.
  */
 export const RENEW_WHILE_ACTIVE_MS = 15 * 60_000;
 
 export type AuthListener = (user: User | null) => void;
 export type SessionEndedListener = (ended: boolean) => void;
+
+/**
+ * Who signed in before, for the sign-in after the session ended: Keycloak fills in the address
+ * (a password user only types the password) and can send a company user straight to their
+ * company's sign-in. The email address, else the username. Someone else can still sign in.
+ */
+function loginHint(user: User | null): string | undefined {
+  return user?.profile.email ?? user?.profile.preferred_username ?? undefined;
+}
 
 /** OAuth error codes that mean "not now, try later", not "no". */
 const TRANSIENT_ERRORS = new Set(['server_error', 'temporarily_unavailable']);
@@ -285,6 +294,7 @@ export class AuthSession {
     const user = await this.manager.signinPopup({
       url_state: POPUP_URL_STATE,
       popupAbortOnClose: true,
+      login_hint: loginHint(this.user),
     });
     if (user.profile.sub !== previous) {
       this.deps.navigate(safeReturnTo(undefined));

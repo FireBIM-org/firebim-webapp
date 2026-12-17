@@ -181,21 +181,22 @@ through `src/utils/api-client.ts`.
 * **Idle tabs:** tokens are renewed in the background only while the user has used the tab within
   the last 15 minutes (pointer, keys, wheel, touch, clicks, form input, a dropped file, paste, the
   window getting focus or the tab becoming visible; not a pointer resting while the page changes
-  under it, scrolling, or events that scripts dispatch). Every renewal
-  keeps the session at the authorization server alive, so without this an open tab would stay
-  signed in until the session's 10-hour maximum. When nobody uses the tab, the renewal and the
-  requests that need a new token wait for the next input; the page shows no error and does not
-  redirect meanwhile. Keycloak then ends the session after its 30-minute idle limit, about 45
-  minutes after the last input; the user's return either renews the token or finds the session
-  ended (see below). A page that updates itself keeps updating for 15 minutes plus the rest of
-  the token's life, and resumes on the next movement of the mouse. An operation the user started and waits for (the IFC upload: parsing in
-  the browser, then the file, then its data) counts as use until it ends, so its last request does
-  not wait for the mouse. In a second tab that the user has not touched, the expired refresh token
+  under it, scrolling, or events that scripts dispatch). Every renewal keeps the session at the
+  authorization server alive, so without this an open tab would keep it alive up to the session's
+  maximum length and keep calling the API. When nobody uses the tab, the renewal and the requests
+  that need a new token wait for the next input; the page shows no error and does not redirect
+  meanwhile. The session then ends only after the realm's idle limit (`ssoSessionIdleTimeout`,
+  counted from the last renewal); the user's return renews the token or, after that limit, finds
+  the session ended (see below). A page that updates itself keeps updating for 15 minutes plus the
+  rest of the token's life, and resumes on the next movement of the mouse. An operation the user
+  started and waits for (the IFC upload: parsing in the browser, then the file, then its data)
+  counts as use until it ends, so its last request does not wait for the mouse. In a second tab that the user has not touched, the expired refresh token
   is replaced through the hidden iframe as long as another tab has kept the session alive.
 * **Session ended:** when the session of a page that was signed in ends (the refresh token and the
   hidden iframe are both refused), the page stays as it is, its API requests wait, and a dialog
   (`src/components/SessionEndedDialog.tsx`) asks the user to sign in again. "Sign in again" opens
-  the sign-in in a popup (`signinPopup`, same redirect URI); the page exchanges the code with its
+  the sign-in in a popup (`signinPopup`, same redirect URI, with the previous user's address as
+  `login_hint`, so Keycloak fills it in); the page exchanges the code with its
   own DPoP key, the popup closes, and the waiting requests go on with the new tokens, so unsaved
   work is kept. If someone else signs in, the app loads afresh on the dashboard for them. If the
   popup is blocked or closed, the dialog says so and offers it again. For a browser that cannot

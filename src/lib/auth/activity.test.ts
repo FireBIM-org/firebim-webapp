@@ -34,7 +34,10 @@ const USER_SCOPE = 'openid profile email';
 const ADMIN = `${USER_SCOPE} ${ADMIN_SCOPE}`;
 
 const MINUTE = 60_000;
-/** The realm's ssoSessionIdleTimeout. */
+/**
+ * The fake Keycloak's idle limit, shorter than the realm's so that the tests reach it; the app
+ * behaves the same for any limit longer than RENEW_WHILE_ACTIVE_MS.
+ */
 const SESSION_IDLE_MS = 30 * MINUTE;
 /** The realm's accessTokenLifespan. */
 const TOKEN_SECONDS = 300;
