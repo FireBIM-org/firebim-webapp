@@ -294,7 +294,38 @@ describe('SessionEndedDialog for an old company sign-in', () => {
     expect(dialog()?.textContent).toContain('You were signed in as anna@acme.test.');
     expect(dialog()?.textContent).not.toContain('Your session has ended');
     expect(signInLink()).not.toBeNull();
-    expect(anotherAccountLink()).not.toBeNull();
+    // The Keycloak session lives on, so another account could not sign in through a link.
+    expect(anotherAccountLink()).toBeNull();
+    expect(button(/^Sign out$/)?.className).toContain('underline');
+    expect(session.prepareSignInAgain).toHaveBeenCalledTimes(1);
+    expect(work()?.textContent).toBe('3');
+  });
+
+  it('signs out only after saying that unsaved changes are lost', async () => {
+    session.reason = { kind: 'company-sign-in', maxAge: 86400 };
+    await act(async () => session.setEnded(true));
+
+    await click(button(/^Sign out$/));
+
+    expect(session.signOut).not.toHaveBeenCalled();
+    const labelledBy = dialog()?.getAttribute('aria-labelledby') ?? '';
+    expect(document.getElementById(labelledBy)?.textContent).toBe('Sign out of FireBIM?');
+    expect(dialog()?.textContent).toContain(
+      'You can then sign in with another account. Unsaved changes on this page will be lost.',
+    );
+    expect(document.activeElement?.textContent).toBe('Go back');
+
+    await act(async () => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    expect(dialog()?.textContent).toContain('Sign in again to continue');
+    expect(document.activeElement).toBe(signInLink());
+
+    await click(button(/^Sign out$/));
+    await click(button(/^Sign out and lose changes$/));
+    expect(session.signOut).toHaveBeenCalledTimes(1);
     expect(work()?.textContent).toBe('3');
   });
 

@@ -397,7 +397,8 @@ export class AuthSession {
       request_type: 'si:r',
       url_state: SIGN_IN_TAB_URL_STATE,
       login_hint: anotherAccount ? undefined : loginHint(this.user),
-      // Also for another account: harmless there (a different user signs in anyway).
+      // The dialog offers no link for another account here: Keycloak's session still lives, and
+      // with max_age it re-authenticates that session's own user.
       max_age: reason?.kind === 'company-sign-in' ? companyMaxAge(reason.maxAge) : undefined,
       dpopJkt,
     });

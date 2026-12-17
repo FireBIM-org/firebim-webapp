@@ -220,7 +220,10 @@ through `src/utils/api-client.ts`.
   full-page sign-in back to the same address; on a page in
   use the request waits and the session-ended dialog offers it in a new tab, titled "Sign in
   again to continue" ("FireBIM asks for a new sign-in through your company every 24 hours"),
-  both links carrying `max_age`. If the API still refuses within a minute of such a sign-in, the
+  its link carrying `max_age`. The Keycloak session still lives (it is only too old for the
+  API), and a sign-in with `max_age` re-authenticates that session's own user, so this dialog
+  has no "Use another account": a quiet "Sign out" link asks first ("Unsaved changes on this page
+  will be lost") and then signs out, after which anyone can sign in. If the API still refuses within a minute of such a sign-in, the
   app is replaced by a page with "Try again" and "Sign out"
   (`src/components/CompanySignInUnconfirmed.tsx`) and sends no further requests. The admin
   step-up never carries `max_age`: an administrator signs in again first, then steps up.
