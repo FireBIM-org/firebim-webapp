@@ -12,11 +12,24 @@ vi.mock('./sign-in-tab', async (original) => ({
   ...(await original<typeof import('./sign-in-tab')>()),
   handOver: (url: string) => handOver(url),
 }));
-vi.mock('.', () => ({ getAuthSession: () => ({ completeSignIn: vi.fn() }) }));
-vi.mock('next/router', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
-vi.mock('../../components/Layout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+vi.mock('.', () => ({
+  getAuthSession: () => ({ completeSignIn: vi.fn(() => new Promise(() => undefined)) }),
 }));
+vi.mock('next/router', () => ({
+  useRouter: () => ({
+    replace: vi.fn(),
+    asPath: `${window.location.pathname}${window.location.search}`,
+  }),
+}));
+vi.mock('../../components/Layout', () => ({
+  default: ({ children, logoOnly }: { children: React.ReactNode; logoOnly?: boolean }) => (
+    <div data-testid="layout" data-logo-only={String(!!logoOnly)}>
+      {children}
+    </div>
+  ),
+}));
+const logoOnly = () =>
+  document.querySelector('[data-testid="layout"]')?.getAttribute('data-logo-only');
 
 let root: Root;
 
@@ -29,6 +42,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   document.body.innerHTML = '';
   vi.restoreAllMocks();
+  handOver.mockClear();
 });
 
 async function render() {
@@ -49,6 +63,26 @@ describe('the callback page in the sign-in tab', () => {
     expect(document.querySelector('[role="status"]')?.textContent).toBe(
       'You are signed inYou can close this tab and go back to FireBIM in your other tab.',
     );
+    // No navigation or sign-in buttons next to "You are signed in": the tab holds no session.
+    expect(logoOnly()).toBe('true');
+  });
+
+  it('shows only the logo in the header while it hands the response over', async () => {
+    handOver.mockReturnValueOnce(new Promise(() => undefined));
+
+    await render();
+
+    expect(document.body.textContent).toContain('Signing in...');
+    expect(logoOnly()).toBe('true');
+  });
+
+  it('keeps the full header for an ordinary sign-in callback', async () => {
+    window.history.replaceState(null, '', '/auth/callback?code=c&state=abc');
+
+    await render();
+
+    expect(handOver).not.toHaveBeenCalled();
+    expect(logoOnly()).toBe('false');
   });
 
   it('becomes the app when the page that asked for the sign-in is gone', async () => {

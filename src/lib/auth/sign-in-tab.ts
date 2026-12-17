@@ -19,9 +19,10 @@ type Message = { type: 'response'; url: string } | { type: 'received' };
 
 const channelName = (stateId: string) => `firebim.sign-in-tab.${stateId}`;
 
+/** `url` may be relative (the router's path on the server). */
 function stateParts(url: string): string[] {
   try {
-    return (new URL(url).searchParams.get('state') ?? '').split(';');
+    return (new URL(url, 'https://app.invalid').searchParams.get('state') ?? '').split(';');
   } catch {
     return [];
   }

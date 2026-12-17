@@ -19,6 +19,8 @@ export default function AuthCallback() {
   const [inIframe, setInIframe] = useState(false);
   const [handedOver, setHandedOver] = useState(false);
   const started = useRef(false);
+  // Known from the URL on the server too, so the header never shows sign-in buttons here.
+  const inSignInTab = isSignInTabResponse(router.asPath);
 
   useEffect(() => {
     const session = getAuthSession();
@@ -56,7 +58,7 @@ export default function AuthCallback() {
   if (inIframe) return null;
 
   return (
-    <Layout title="Signing in | FireBIM">
+    <Layout title="Signing in | FireBIM" logoOnly={inSignInTab}>
       <div className="flex min-h-[calc(100vh-12rem)] flex-col justify-center px-6 py-12 lg:px-8">
         <div className="text-center sm:mx-auto sm:w-full sm:max-w-md">
           {handedOver ? (
