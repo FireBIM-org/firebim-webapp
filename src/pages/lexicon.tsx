@@ -3040,6 +3040,7 @@ export default function LexiconPage() {
       autosaveInFlightRef.current = true;
       const activeDraftProfileId = draftProfileIdRef.current;
       const payload = buildProfileRequestPayload(derivedProfile);
+      // Serialized only to report the payload size in the autosave metrics.
       const requestBody = JSON.stringify(payload);
       const method = 'PUT';
       const endpoint = `/lexicon/profiles/${activeDraftProfileId}`;
@@ -3049,10 +3050,8 @@ export default function LexiconPage() {
       setAutosaveError(null);
 
       try {
-        // The spec declares no request body for this operation (the API parses it itself), so
-        // the body goes in the axios options.
         const data = await failOnStatus(
-          putLexiconProfilesByProfileId(activeDraftProfileId, { data: requestBody }, signal),
+          putLexiconProfilesByProfileId(activeDraftProfileId, payload, undefined, signal),
           (status) =>
             status === 401
               ? // The API client has already tried a token refresh and sent the user to sign in.
@@ -3171,6 +3170,7 @@ export default function LexiconPage() {
 
     try {
       const createPayload = buildProfileCreatePayload();
+      // Serialized only to report the payload size in the autosave metrics.
       const createBody = JSON.stringify(createPayload);
       const createStartedAt = performance.now();
       const recordCreateMetrics = (status: number) =>
@@ -3185,9 +3185,7 @@ export default function LexiconPage() {
 
       let created: LexiconProfileResponse;
       try {
-        // The spec declares no request body for this operation (the API parses it itself), so
-        // the body goes in the axios options.
-        created = await postLexiconProfiles({ data: createBody });
+        created = await postLexiconProfiles(createPayload);
       } catch (error) {
         if (!isAxiosError(error) || !error.response) throw error;
         const { status, data } = error.response;
