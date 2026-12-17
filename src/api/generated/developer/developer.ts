@@ -717,8 +717,10 @@ export function useGetDeveloperAppsByAppId<
 }
 
 /**
- * Change an app. Asking for approval-tier scopes beyond those approved sends an approved app back to review;
- * until then it keeps the scopes it was approved for.
+ * Change an app. A change of where users are sent or what they are shown (name, logo, homepage, privacy policy,
+ * redirect, post-logout or web origin URIs) makes a verified app unverified until it is reviewed again: the warning
+ * and the user cap return and its approval-tier scopes stop. An approval-tier scope beyond those approved takes
+ * effect only after an approval request and a review. Every change of a reviewed field changes review_version.
  * @summary Update App
  */
 export const patchDeveloperAppsByAppId = (
@@ -788,8 +790,10 @@ export type PatchDeveloperAppsByAppIdMutationVariables = {
 };
 
 /**
- * Change an app. Asking for approval-tier scopes beyond those approved sends an approved app back to review;
- * until then it keeps the scopes it was approved for.
+ * Change an app. A change of where users are sent or what they are shown (name, logo, homepage, privacy policy,
+ * redirect, post-logout or web origin URIs) makes a verified app unverified until it is reviewed again: the warning
+ * and the user cap return and its approval-tier scopes stop. An approval-tier scope beyond those approved takes
+ * effect only after an approval request and a review. Every change of a reviewed field changes review_version.
  * @summary Update App
  */
 export const usePatchDeveloperAppsByAppId = <
@@ -988,7 +992,8 @@ export const usePostDeveloperAppsByAppIdSecret = <
   return useMutation(getPostDeveloperAppsByAppIdSecretMutationOptions(options), queryClient);
 };
 /**
- * Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification.
+ * Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification, unless one was
+ * given in an earlier request. An approved app asks again for approval-tier scopes added since.
  * @summary Request Approval
  */
 export const postDeveloperAppsByAppIdApprovalRequest = (
@@ -1059,7 +1064,8 @@ export type PostDeveloperAppsByAppIdApprovalRequestMutationVariables = {
 };
 
 /**
- * Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification.
+ * Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification, unless one was
+ * given in an earlier request. An approved app asks again for approval-tier scopes added since.
  * @summary Request Approval
  */
 export const usePostDeveloperAppsByAppIdApprovalRequest = <

@@ -34,7 +34,10 @@ const USER_SCOPE = 'openid profile email';
 const ADMIN = `${USER_SCOPE} ${ADMIN_SCOPE}`;
 
 const MINUTE = 60_000;
-/** The realm's ssoSessionIdleTimeout. */
+/**
+ * The fake Keycloak's idle limit, shorter than the realm's so that the tests reach it; the app
+ * behaves the same for any limit longer than RENEW_WHILE_ACTIVE_MS.
+ */
 const SESSION_IDLE_MS = 30 * MINUTE;
 /** The realm's accessTokenLifespan. */
 const TOKEN_SECONDS = 300;
@@ -479,7 +482,7 @@ describe('background renewal', () => {
     // The refresh token was refused, then the iframe found no session.
     expect(keycloak.presented.at(-1)).toBe('refresh-4');
     expect(tab.silent).toHaveBeenLastCalledWith({ forceIframeAuth: true });
-    // The page stays signed in as far as it knows and waits for the sign-in in a popup.
+    // The page stays signed in as far as it knows and waits for the sign-in in another tab.
     expect(tab.session.hasEnded()).toBe(true);
     expect(tab.users).not.toContain(null);
     expect(await settled(tab.session.authHeaders('get', API_URL))).toBe(false);

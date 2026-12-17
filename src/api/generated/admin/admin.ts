@@ -338,7 +338,11 @@ export function useGetAdminUsersByUserId<
 }
 
 /**
- * Activate or deactivate a user. A deactivated user gets 400 "Inactive user" on every authenticated route.
+ * Activate or deactivate a user: the one offboarding action. A deactivated user gets 400 "Inactive user" on every
+ * authenticated route, their personal service accounts are refused, and their Keycloak account is disabled, so they
+ * cannot sign in or refresh tokens; re-activation enables it again. Keycloak is changed first, so a failure there
+ * changes nothing. An administrator's Keycloak account is out of the API's reach: 409 ADMIN_ACCOUNT until a realm
+ * administrator has removed them from the admin group in Keycloak.
  * @summary Update User
  */
 export const patchAdminUsersByUserId = (
@@ -408,7 +412,11 @@ export type PatchAdminUsersByUserIdMutationVariables = {
 };
 
 /**
- * Activate or deactivate a user. A deactivated user gets 400 "Inactive user" on every authenticated route.
+ * Activate or deactivate a user: the one offboarding action. A deactivated user gets 400 "Inactive user" on every
+ * authenticated route, their personal service accounts are refused, and their Keycloak account is disabled, so they
+ * cannot sign in or refresh tokens; re-activation enables it again. Keycloak is changed first, so a failure there
+ * changes nothing. An administrator's Keycloak account is out of the API's reach: 409 ADMIN_ACCOUNT until a realm
+ * administrator has removed them from the admin group in Keycloak.
  * @summary Update User
  */
 export const usePatchAdminUsersByUserId = <
@@ -1025,7 +1033,8 @@ export function useGetAdminApps<
 }
 
 /**
- * Approve the app with these approval-tier scopes (each must be one the app asks for).
+ * Approve the app's submitted request with these approval-tier scopes: each must be one the app asks for and
+ * justified in the request, and the request must be complete (terms, homepage, privacy policy, contacts).
  * @summary Approve App
  */
 export const postAdminAppsByAppIdApprove = (
@@ -1096,7 +1105,8 @@ export type PostAdminAppsByAppIdApproveMutationVariables = {
 };
 
 /**
- * Approve the app with these approval-tier scopes (each must be one the app asks for).
+ * Approve the app's submitted request with these approval-tier scopes: each must be one the app asks for and
+ * justified in the request, and the request must be complete (terms, homepage, privacy policy, contacts).
  * @summary Approve App
  */
 export const usePostAdminAppsByAppIdApprove = <

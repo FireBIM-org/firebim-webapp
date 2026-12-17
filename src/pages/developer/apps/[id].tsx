@@ -32,9 +32,18 @@ import {
   appToFormValues,
   approvalScopesOf,
   canRequestApproval,
+  httpCallbacks,
+  materialChanges,
   toAppUpdate,
 } from '../../../features/developer/schemas';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
+
+/** "a", "a and b", "a, b and c". */
+function joinList(items: readonly string[]): string {
+  return items.length <= 1
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
 
 const List: React.FC<{ items: readonly string[] }> = ({ items }) =>
   items.length === 0 ? (
@@ -65,6 +74,11 @@ export default function DeveloperAppPage() {
   const [newSecret, setNewSecret] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** An edit of an approved app that sends it back to review, waiting for the developer's yes. */
+  const [toReview, setToReview] = useState<{
+    update: ReturnType<typeof toAppUpdate>;
+    changes: string[];
+  } | null>(null);
 
   if (!user) return <DeveloperLoading />;
 
@@ -195,7 +209,14 @@ export default function DeveloperAppPage() {
       </Card>
 
       {editing && organizations.data && (
-        <Card title="Edit app">
+        <Card
+          title="Edit app"
+          description={
+            app.status === 'approved'
+              ? 'Changing the name, logo, homepage, privacy policy, redirect URIs, post-logout redirect URIs or web origins sends the app back to review.'
+              : undefined
+          }
+        >
           <AppForm
             mode="edit"
             defaultValues={appToFormValues(app)}
@@ -204,14 +225,20 @@ export default function DeveloperAppPage() {
             isSubmitting={updateApp.isPending}
             onCancel={() => setEditing(false)}
             onSubmit={async (values) => {
-              await updateApp.mutateAsync(toAppUpdate(values));
+              const update = toAppUpdate(values);
+              const changes = app.status === 'approved' ? materialChanges(app, update) : [];
+              if (changes.length > 0) {
+                setToReview({ update, changes });
+                return;
+              }
+              await updateApp.mutateAsync(update);
               setEditing(false);
             }}
           />
         </Card>
       )}
 
-      {app.status === 'pending' && (
+      {app.status === 'pending' && !canRequestApproval(app, scopes.data) && (
         <Card title="Approval">
           <p className="text-sm text-gray-700">
             The approval request is waiting for review by a FireBIM administrator.
@@ -229,8 +256,21 @@ export default function DeveloperAppPage() {
       {canRequestApproval(app, scopes.data) && (
         <Card
           title="Request approval"
-          description="A FireBIM administrator reviews the request by hand. No audit or penetration test is needed."
+          description={
+            app.status === 'approved' || app.status === 'pending'
+              ? 'The app asks for a scope that needs approval. Send a request for it: a FireBIM administrator reviews it by hand before the scope works.'
+              : app.status === 'unapproved' && app.approved_scopes.length > 0
+                ? 'The reviewed details of the app changed, so it needs a new review. A FireBIM administrator reviews the request by hand.'
+                : 'A FireBIM administrator reviews the request by hand. No audit or penetration test is needed.'
+          }
         >
+          {app.client_type === 'confidential' && httpCallbacks(app).length > 0 && (
+            <p role="alert" className="mb-4 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">
+              A confidential app is approved only with HTTPS redirect and post-logout URIs. Replace{' '}
+              <span className="font-mono">{joinList(httpCallbacks(app))}</span> with HTTPS addresses
+              before you send the request.
+            </p>
+          )}
           <ApprovalRequestForm
             app={app}
             approvalScopes={approvalScopes}
@@ -255,6 +295,29 @@ export default function DeveloperAppPage() {
             },
           })
         }
+      />
+
+      <ConfirmDialog
+        isOpen={toReview !== null}
+        onClose={() => setToReview(null)}
+        title={`Send ${app.name} back to review?`}
+        description={`You changed ${joinList(toReview?.changes ?? [])}. The app then needs a new approval request and a FireBIM administrator's approval: until then it is unverified, users see a warning, the user cap applies and the scopes that need approval stop working.${
+          toReview && app.client_type === 'confidential' && httpCallbacks(toReview.update).length
+            ? ` A confidential app is approved only with HTTPS redirect and post-logout URIs, so it cannot be approved again with ${joinList(httpCallbacks(toReview.update))}.`
+            : ''
+        }`}
+        confirmLabel="Save and send to review"
+        cancelLabel="Keep editing"
+        isLoading={updateApp.isPending}
+        onConfirm={() => {
+          if (!toReview) return;
+          updateApp.mutate(toReview.update, {
+            onSuccess: () => {
+              setToReview(null);
+              setEditing(false);
+            },
+          });
+        }}
       />
 
       <ConfirmDialog
