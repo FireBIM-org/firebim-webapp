@@ -1,0 +1,5 @@
+{
+  "repository": "FireBIM-org/firebim-api-server",
+  "ref": "feature/auth-keycloak",
+  "commit": "0db1b84a0dc4d5410a40131b2a02bcc88dc528e9"
+}

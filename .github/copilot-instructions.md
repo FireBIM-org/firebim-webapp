@@ -33,7 +33,7 @@ The backend API is in a separate repo (firebim-api-server).
 - Environment variables for all configuration — never hardcode secrets or URLs
 
 ## API Client Generation
-After updating `openapi.json`, regenerate the client (this also writes `openapi.json` in its canonical form):
+Pick up API changes with `make sync-api REF=<firebim-api-server branch, tag or commit>`: it copies the spec, records its source in `openapi-source.json` and regenerates the client. Never edit `openapi.json` by hand; CI checks it against that commit. To regenerate from the current `openapi.json`:
 ```bash
 make generate-api
 # or

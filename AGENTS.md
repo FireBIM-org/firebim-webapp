@@ -57,15 +57,17 @@ not yet moved to the client. Never edit `openapi.json` or the generated files by
 - Feature code that turns API data into UI or domain types stays in the feature. Don't write request or response
   types for API calls by hand; fix the spec in `firebim-api-server` instead.
 
-To pick up API changes, with both repos cloned side by side:
+To pick up API changes:
 
-1. In `firebim-api-server`, check out the version the webapp will run against (normally `main`) and run `make openapi`.
-2. Copy the spec: `cp ../firebim-api-server/openapi.json openapi.json`
-3. Run `make generate-api`. It writes `openapi.json` in its canonical form and regenerates the client.
-4. Commit `openapi.json` and the generated files together, then fix any type errors (`pnpm tsc`).
+1. Run `make sync-api REF=main`, with the `firebim-api-server` branch, tag or commit the webapp will run against. It
+   copies that commit's `openapi.json` in canonical form, records the commit in `openapi-source.json` and
+   regenerates the client. `LOCAL=../firebim-api-server` reads a local clone instead of GitHub, for a commit that
+   is not pushed yet.
+2. Commit `openapi.json`, `openapi-source.json` and the generated files together, then fix any type errors
+   (`pnpm tsc`).
 
-CI fails if `openapi.json` is not in canonical form (`make format-openapi` fixes it) or if the generated files
-don't match it.
+CI fails if `openapi.json` is not in canonical form, if it differs from the spec of the commit in
+`openapi-source.json` (that commit must be pushed to GitHub), or if the generated files don't match it.
 
 ## Branches and pull requests
 
@@ -83,7 +85,7 @@ don't match it.
 ## Operations-owned files
 
 These files are listed in [.github/CODEOWNERS](.github/CODEOWNERS) and need review from their owner:
-`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`, `src/lib/auth/`, `src/lib/csp.ts`, `src/proxy.ts`, `src/config/env.ts`, `Makefile`, `docker-compose.yml`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `orval.config.ts`, `src/api/http.ts`, `scripts/format_openapi.py`.
+`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`, `src/lib/auth/`, `src/lib/csp.ts`, `src/proxy.ts`, `src/config/env.ts`, `Makefile`, `docker-compose.yml`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `orval.config.ts`, `src/api/http.ts`, `scripts/format_openapi.py`, `scripts/sync_openapi.py`.
 
 - Change them only when the task requires it, and say so in the PR description.
 - `next.config.ts` must keep `output: 'standalone'`; the image depends on it.
