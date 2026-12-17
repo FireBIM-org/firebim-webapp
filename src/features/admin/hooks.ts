@@ -15,6 +15,7 @@ import {
 import { queriesUnder } from '@/api/query';
 
 import { shouldRetryQuery } from '../../utils/api-errors';
+import { userActivationProblem } from './user-errors';
 
 // Admin numbers change slowly and every call costs the API a few aggregate queries.
 const STALE_TIME = 30 * 1000;
@@ -82,6 +83,8 @@ export function useSetUserActive() {
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
       patchAdminUsersByUserId(id, { is_active: isActive }),
     onSuccess: () => queryClient.invalidateQueries(ADMIN_QUERIES),
+    // The user's page says these in its own words.
+    meta: { suppressErrorToast: (error: unknown) => !!userActivationProblem(error, '') },
   });
 }
 

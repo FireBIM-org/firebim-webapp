@@ -34,8 +34,10 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
   stays off), because two refreshes with one rotating refresh token make Keycloak revoke the session.
 - Auth state comes from `src/contexts/AuthContext.tsx` (`useAuth`). When the session of a signed-in page ends,
   `AuthProvider` shows `SessionEndedDialog` over the page, which stays mounted, and the user signs in again in a
-  popup while the API requests wait. Pages must not redirect to `/login` on a failed request themselves, and the app
-  must not send `Cross-Origin-Opener-Policy: same-origin` (it would cut the popup off from the page).
+  new tab (a plain link to a request the page prepared; `src/lib/auth/sign-in-tab.ts`) while the API requests wait.
+  Pages must not redirect to `/login` on a failed request themselves.
+  A 409 `ACCOUNT_NOT_LINKED` is handled once in `src/utils/api-client.ts`: `AuthProvider` replaces the app with
+  `AccountNotLinked` and no further API request is sent; don't handle that code on a page.
 - The Content Security Policy is built per request in `src/lib/csp.ts` and set by `src/proxy.ts`, with a nonce
   for Next's scripts. A new external origin (script, API, frame) must be added there.
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.
@@ -69,7 +71,9 @@ To pick up API changes:
    (`pnpm tsc`).
 
 CI fails if `openapi.json` is not in canonical form, if it differs from the spec of the commit in
-`openapi-source.json` (that commit must be pushed to GitHub), or if the generated files don't match it.
+`openapi-source.json` (that commit must be pushed to GitHub), or if the generated files don't match it. It also
+fails when `openapi-source.json` itself is wrong: the commit must be a full SHA on the recorded ref. A recorded
+branch that was deleted after its pull request merged fails too: sync again from the branch it merged into.
 
 ## Branches and pull requests
 
