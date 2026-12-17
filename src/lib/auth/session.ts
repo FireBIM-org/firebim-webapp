@@ -148,7 +148,8 @@ export class AuthSession {
       this.setUser(null);
     });
     manager.events.addAccessTokenExpiring(() => {
-      void this.refresh();
+      // A sign-in the API does not accept is not kept alive: its page sends no requests.
+      if (!this.notLinked) void this.refresh();
     });
   }
 
