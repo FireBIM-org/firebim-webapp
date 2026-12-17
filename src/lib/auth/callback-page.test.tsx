@@ -3,11 +3,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { HandOverOutcome } from './sign-in-tab';
+
 import AuthCallback from '../../pages/auth/callback';
 
 /** The callback page in the tab opened by "Sign in again" (src/pages/auth/callback.tsx). */
 
-const handOver = vi.fn(async (_url: string) => true);
+const handOver = vi.fn(async (_url: string): Promise<HandOverOutcome> => ({ kind: 'signed-in' }));
 vi.mock('./sign-in-tab', async (original) => ({
   ...(await original<typeof import('./sign-in-tab')>()),
   handOver: (url: string) => handOver(url),
@@ -85,8 +87,37 @@ describe('the callback page in the sign-in tab', () => {
     expect(logoOnly()).toBe('false');
   });
 
+  it('says the sign-in did not complete when the other page reports a failure', async () => {
+    const close = vi.spyOn(window, 'close').mockImplementation(() => undefined);
+    handOver.mockResolvedValueOnce({
+      kind: 'failed',
+      error: Object.assign(new Error('access_denied'), { error: 'access_denied' }),
+    });
+
+    await render();
+
+    expect(close).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="status"]')).toBeNull();
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(
+      'The sign-in did not complete.The sign-in was cancelled or refused.Close this tab, go back to FireBIM in your other tab and choose “Sign in again” there.',
+    );
+  });
+
+  it('stays neutral when the other page took the response but reported nothing', async () => {
+    const close = vi.spyOn(window, 'close').mockImplementation(() => undefined);
+    handOver.mockResolvedValueOnce({ kind: 'no-result' });
+
+    await render();
+
+    expect(close).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe(
+      'Go back to FireBIM in your other tab; you can close this one.',
+    );
+    expect(document.body.textContent).not.toContain('You are signed in');
+  });
+
   it('becomes the app when the page that asked for the sign-in is gone', async () => {
-    handOver.mockResolvedValueOnce(false);
+    handOver.mockResolvedValueOnce({ kind: 'gone' });
     const replace = vi.spyOn(window.location, 'replace').mockImplementation(() => undefined);
 
     await render();

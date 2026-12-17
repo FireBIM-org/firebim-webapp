@@ -205,8 +205,11 @@ through `src/utils/api-client.ts`.
   `BroadcastChannel` named after the request (`src/lib/auth/sign-in-tab.ts`). The original page
   completes the sign-in with oidc-client-ts's `signinRedirectCallback` (its own state, PKCE
   verifier and DPoP key), the dialog closes and the waiting requests go on, so unsaved work is
-  kept. The tab closes itself, or says that it can be closed; if the original page is gone, the
-  tab loads the app at `/dashboard`. If someone else signs in, the app loads afresh on the
+  kept. The original page acknowledges the response at once and then reports how the sign-in
+  ended: on success the tab closes itself, or says that it can be closed; on a failure it says
+  so and sends the user back to the other tab; without a report within 30 seconds it only says
+  to go back to the other tab. If nobody acknowledges within 2 seconds (the original page is
+  gone), the tab loads the app at `/dashboard`. If someone else signs in, the app loads afresh on the
   dashboard for them. A fresh visit without a session, an explicit sign-out and the admin step-up
   still use a full-page redirect. After signing in again an administrator has ordinary tokens and
   steps up with a redirect at the next admin request.

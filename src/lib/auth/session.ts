@@ -12,7 +12,7 @@ import {
   type SigninKind,
   type SigninState,
 } from './requests';
-import { listenForSignIn, SIGN_IN_TAB_URL_STATE } from './sign-in-tab';
+import { listenForSignIn, SIGN_IN_TAB_URL_STATE, type SignInResult } from './sign-in-tab';
 
 /** The parts of oidc-client-ts's UserManager that the session uses (a seam for tests). */
 export type UserManagerLike = Pick<
@@ -321,7 +321,7 @@ export class AuthSession {
     const id = request.state.id;
     this.prepared.push({
       id,
-      stop: listenForSignIn(id, (url) => void this.completeSignInAgain(url)),
+      stop: listenForSignIn(id, (url, reply) => void this.completeSignInAgain(url, reply)),
     });
     const dropped = this.prepared.splice(
       0,
@@ -351,11 +351,19 @@ export class AuthSession {
 
   /**
    * The response from the sign-in tab. The same user: the waiting requests go on with the new
-   * tokens. Another user: the app loads afresh for them, without this page's state.
+   * tokens. Another user: the app loads afresh for them, without this page's state. Either way,
+   * and on a failure, the tab hears the result (`reply`) before its channel closes.
    */
-  private async completeSignInAgain(url: string): Promise<void> {
+  private async completeSignInAgain(
+    url: string,
+    reply: (result: SignInResult) => void,
+  ): Promise<void> {
     const ended = this.ended;
-    if (!ended) return;
+    if (!ended) {
+      // Already signed in again through another link.
+      reply({ ok: true });
+      return;
+    }
     const previous = this.user?.profile.sub;
     let user: User;
     try {
@@ -363,9 +371,16 @@ export class AuthSession {
       // exchanges the code with a DPoP proof and stores the tokens in memory.
       user = await this.manager.signinRedirectCallback(url);
     } catch (error) {
+      const code = (error as { error?: unknown } | null)?.error;
+      reply({
+        ok: false,
+        error: typeof code === 'string' ? code : undefined,
+        message: error instanceof Error ? error.message : '',
+      });
       for (const listener of this.signInAgainFailedListeners) listener(error);
       return;
     }
+    reply({ ok: true });
     for (const prepared of this.prepared.splice(0)) this.forgetPrepared(prepared);
     if (user.profile.sub !== previous) {
       this.deps.navigate(safeReturnTo(undefined));
