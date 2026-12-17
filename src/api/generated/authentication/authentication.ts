@@ -22,7 +22,18 @@ import type {
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType } from '../../http';
-import type { AuthorizedApp, HTTPValidationError, User } from '../model';
+import type {
+  AuthorizedApp,
+  BadGatewayResponse,
+  ConflictResponse,
+  ForbiddenResponse,
+  NotFoundResponse,
+  RateLimitedResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
+  User,
+  ValidationOrApiErrorResponse,
+} from '../model';
 
 import { apiRequest } from '../../http';
 
@@ -55,13 +66,25 @@ export const getGetUsersMeQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getUsersMe>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetUsersMeQueryOptions = <
   TData = Awaited<ReturnType<typeof getUsersMe>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersMe>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -81,12 +104,24 @@ export const getGetUsersMeQueryOptions = <
 };
 
 export type GetUsersMeQueryResult = NonNullable<Awaited<ReturnType<typeof getUsersMe>>>;
-export type GetUsersMeQueryError = ErrorType<unknown>;
+export type GetUsersMeQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Read Users Me */
 export function useGetUsersMe<
   TData = Awaited<ReturnType<typeof getUsersMe>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersMe>>, TError, TData>> &
@@ -107,7 +142,13 @@ export function useGetUsersMe<
 /** @summary Read Users Me */
 export function useGetUsersMe<
   TData = Awaited<ReturnType<typeof getUsersMe>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersMe>>, TError, TData>> &
@@ -128,7 +169,13 @@ export function useGetUsersMe<
 /** @summary Read Users Me */
 export function useGetUsersMe<
   TData = Awaited<ReturnType<typeof getUsersMe>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersMe>>, TError, TData>>;
@@ -141,7 +188,13 @@ export function useGetUsersMe<
 /** @summary Read Users Me */
 export function useGetUsersMe<
   TData = Awaited<ReturnType<typeof getUsersMe>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersMe>>, TError, TData>>;
@@ -179,13 +232,29 @@ export const getGetUsersMeAuthorizedAppsQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getUsersMeAuthorizedApps>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | NotFoundResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | BadGatewayResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetUsersMeAuthorizedAppsQueryOptions = <
   TData = Awaited<ReturnType<typeof getUsersMeAuthorizedApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<
     UseQueryOptions<Awaited<ReturnType<typeof getUsersMeAuthorizedApps>>, TError, TData>
@@ -210,7 +279,15 @@ export const getGetUsersMeAuthorizedAppsQueryOptions = <
 export type GetUsersMeAuthorizedAppsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getUsersMeAuthorizedApps>>
 >;
-export type GetUsersMeAuthorizedAppsQueryError = ErrorType<unknown>;
+export type GetUsersMeAuthorizedAppsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Apps the user has approved, newest first.
@@ -218,7 +295,15 @@ export type GetUsersMeAuthorizedAppsQueryError = ErrorType<unknown>;
  */
 export function useGetUsersMeAuthorizedApps<
   TData = Awaited<ReturnType<typeof getUsersMeAuthorizedApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<
@@ -244,7 +329,15 @@ export function useGetUsersMeAuthorizedApps<
  */
 export function useGetUsersMeAuthorizedApps<
   TData = Awaited<ReturnType<typeof getUsersMeAuthorizedApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -270,7 +363,15 @@ export function useGetUsersMeAuthorizedApps<
  */
 export function useGetUsersMeAuthorizedApps<
   TData = Awaited<ReturnType<typeof getUsersMeAuthorizedApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -288,7 +389,15 @@ export function useGetUsersMeAuthorizedApps<
  */
 export function useGetUsersMeAuthorizedApps<
   TData = Awaited<ReturnType<typeof getUsersMeAuthorizedApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -333,7 +442,16 @@ export const getDeleteUsersMeAuthorizedAppsByClientIdMutationKey = () =>
   ['deleteUsersMeAuthorizedAppsByClientId'] as const;
 
 export const getDeleteUsersMeAuthorizedAppsByClientIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -372,7 +490,16 @@ export type DeleteUsersMeAuthorizedAppsByClientIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteUsersMeAuthorizedAppsByClientId>>
 >;
 
-export type DeleteUsersMeAuthorizedAppsByClientIdMutationError = ErrorType<HTTPValidationError>;
+export type DeleteUsersMeAuthorizedAppsByClientIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteUsersMeAuthorizedAppsByClientIdMutationVariables = { clientId: string };
 
 /**
@@ -381,7 +508,16 @@ export type DeleteUsersMeAuthorizedAppsByClientIdMutationVariables = { clientId:
  * @summary Withdraw Authorization
  */
 export const useDeleteUsersMeAuthorizedAppsByClientId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {

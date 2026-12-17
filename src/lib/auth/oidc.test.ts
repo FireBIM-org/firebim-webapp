@@ -138,6 +138,8 @@ describe('sign-in request', () => {
     expect(params.get('dpop_jkt')).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(params.get('prompt')).toBeNull();
     expect(params.get('acr_values')).toBeNull();
+    // Only the sign-in after a session ended names who signed in before.
+    expect(params.get('login_hint')).toBeNull();
 
     // The PKCE verifier waits in the state store (sessionStorage in the browser), keyed by state;
     // the token store (memory) is still empty.
