@@ -395,7 +395,12 @@ export default function RuleBookLibraryPanel({
         await loadAvailableRules();
 
         const label = result.label || result.rule_id || file.name;
-        setRuleUploadMessage(`Uploaded rule: ${label}`);
+        const warnings = result.warnings ?? [];
+        setRuleUploadMessage(
+          warnings.length > 0
+            ? `Uploaded rule: ${label} · Warnings: ${warnings.join('; ')}`
+            : `Uploaded rule: ${label}`,
+        );
       } catch (error) {
         setRuleUploadMessage(null);
         setRulesError(

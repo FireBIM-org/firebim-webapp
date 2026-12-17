@@ -1,5 +1,5 @@
 {
   "repository": "FireBIM-org/firebim-api-server",
-  "ref": "feature/file-sizes",
-  "commit": "64572b5eaf0ea570cae8cca4d047c8205ba0a001"
+  "ref": "feature/publish-warnings",
+  "commit": "9d7147c8c6db107db3812eddc9e91946c67ac50c"
 }

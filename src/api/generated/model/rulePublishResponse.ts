@@ -12,6 +12,7 @@ export interface RulePublishResponse {
   entry?: string | null;
   element_count?: number;
   label?: string | null;
+  warnings?: string[];
   success?: boolean;
   error?: string | null;
   message?: string | null;
