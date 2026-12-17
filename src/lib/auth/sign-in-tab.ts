@@ -14,8 +14,16 @@ export const SIGN_IN_TAB_URL_STATE = 'tab';
 
 /** How long the callback page waits for the page that prepared the request to answer. */
 export const HAND_OVER_TIMEOUT_MS = 2000;
+/** How long it then waits for the sign-in's result (the code exchange) before a neutral text. */
+export const SIGN_IN_RESULT_TIMEOUT_MS = 30_000;
 
-type Message = { type: 'response'; url: string } | { type: 'received' };
+/** How a sign-in through the tab ended, as the page that prepared it reports it. */
+export type SignInResult = { ok: true } | { ok: false; error?: string; message: string };
+
+type Message =
+  | { type: 'response'; url: string }
+  | { type: 'received' }
+  | ({ type: 'result' } & SignInResult);
 
 const channelName = (stateId: string) => `firebim.sign-in-tab.${stateId}`;
 
@@ -34,39 +42,72 @@ export function isSignInTabResponse(url: string): boolean {
 }
 
 /**
- * The prepared page's side: answers a response for the request `stateId` (and no other) and
- * passes its URL on. Returns the function that stops listening.
+ * The prepared page's side: answers a response for the request `stateId` (and no other) at once,
+ * passes its URL on, and reports how the sign-in ended when `onResponse` calls `reply`. Returns
+ * the function that stops listening.
  */
-export function listenForSignIn(stateId: string, onResponse: (url: string) => void): () => void {
+export function listenForSignIn(
+  stateId: string,
+  onResponse: (url: string, reply: (result: SignInResult) => void) => void,
+): () => void {
   const channel = new BroadcastChannel(channelName(stateId));
   channel.onmessage = (event: MessageEvent<Partial<Message>>) => {
     const message = event.data;
     if (message?.type !== 'response' || typeof message.url !== 'string') return;
     if (stateParts(message.url)[0] !== stateId) return;
     channel.postMessage({ type: 'received' } satisfies Message);
-    onResponse(message.url);
+    onResponse(message.url, (result) =>
+      channel.postMessage({ type: 'result', ...result } satisfies Message),
+    );
   };
   return () => channel.close();
 }
 
 /**
- * The callback page's side, in the new tab: offers the response to the page that prepared the
- * request. Resolves to whether that page took it; false when it is gone (closed, or reloaded so
- * that its request is lost) or the request is unknown.
+ * What the callback page in the new tab learns:
+ * - `gone`: nobody took the response within HAND_OVER_TIMEOUT_MS (the page that prepared the
+ *   request was closed, or reloaded so that its request is lost, or the request is unknown);
+ * - `signed-in` or `failed`: that page's report on the sign-in (an error from the authorization
+ *   server, or a failed code exchange, with `error` its OAuth code if any);
+ * - `no-result`: the page took the response but reported nothing within the result timeout.
  */
-export function handOver(url: string, timeoutMs = HAND_OVER_TIMEOUT_MS): Promise<boolean> {
+export type HandOverOutcome =
+  | { kind: 'gone' }
+  | { kind: 'signed-in' }
+  | { kind: 'failed'; error: Error & { error?: string } }
+  | { kind: 'no-result' };
+
+/** The callback page's side, in the new tab: offers the response to the page that prepared it. */
+export function handOver(
+  url: string,
+  { ackTimeoutMs = HAND_OVER_TIMEOUT_MS, resultTimeoutMs = SIGN_IN_RESULT_TIMEOUT_MS } = {},
+): Promise<HandOverOutcome> {
   const [stateId] = stateParts(url);
-  if (!stateId) return Promise.resolve(false);
+  if (!stateId) return Promise.resolve({ kind: 'gone' });
   return new Promise((resolve) => {
     const channel = new BroadcastChannel(channelName(stateId));
-    const finish = (received: boolean) => {
+    const finish = (outcome: HandOverOutcome) => {
       clearTimeout(timer);
       channel.close();
-      resolve(received);
+      resolve(outcome);
     };
-    const timer = setTimeout(() => finish(false), timeoutMs);
+    let timer = setTimeout(() => finish({ kind: 'gone' }), ackTimeoutMs);
     channel.onmessage = (event: MessageEvent<Partial<Message>>) => {
-      if (event.data?.type === 'received') finish(true);
+      const message = event.data;
+      if (message?.type === 'received') {
+        clearTimeout(timer);
+        timer = setTimeout(() => finish({ kind: 'no-result' }), resultTimeoutMs);
+      } else if (message?.type === 'result') {
+        if (message.ok) {
+          finish({ kind: 'signed-in' });
+        } else {
+          const failure = message as { error?: unknown; message?: unknown };
+          const error = Object.assign(new Error(String(failure.message ?? '')), {
+            error: typeof failure.error === 'string' ? failure.error : undefined,
+          });
+          finish({ kind: 'failed', error });
+        }
+      }
     };
     channel.postMessage({ type: 'response', url } satisfies Message);
   });

@@ -59,6 +59,8 @@ let navigations: string[];
 /** The token requests: grant type and the DPoP proof's key. */
 let tokenRequests: Array<{ grant: string | null; jwk: Record<string, string> }>;
 let signedInSubject: string;
+let failExchange = false;
+let exchangeHangs = false;
 
 beforeEach(() => {
   navigations = [];
@@ -87,6 +89,12 @@ beforeEach(() => {
       tokenRequests.push({ grant: body.get('grant_type'), jwk: decode(proof).jwk });
       // The session at Keycloak has ended: the refresh token is refused.
       if (body.get('grant_type') === 'refresh_token') return json(400, { error: 'invalid_grant' });
+      if (body.get('grant_type') === 'authorization_code' && exchangeHangs) {
+        return new Promise<Response>(() => undefined);
+      }
+      if (body.get('grant_type') === 'authorization_code' && failExchange) {
+        return json(400, { error: 'invalid_grant', error_description: 'Code not valid' });
+      }
       return json(200, {
         access_token: 'access-new',
         token_type: 'DPoP',
@@ -230,7 +238,7 @@ describe('a signed-in page whose session ends', () => {
     const jkt = new URL(link).searchParams.get('dpop_jkt');
 
     // The new tab's callback page.
-    expect(await handOver(callbackFor(link))).toBe(true);
+    expect(await handOver(callbackFor(link))).toEqual({ kind: 'signed-in' });
 
     // This page exchanged the code, with its own key.
     const headers = await request;
@@ -271,10 +279,10 @@ describe('a signed-in page whose session ends', () => {
 
     // The last three rounds are kept; the first round's state is gone and nobody answers for it.
     expect(stateStorage.length).toBe(6);
-    expect(await handOver(callbackFor(links[0]), 50)).toBe(false);
-    expect(await handOver(callbackFor(links[1]), 50)).toBe(false);
+    expect(await handOver(callbackFor(links[0]), { ackTimeoutMs: 50 })).toEqual({ kind: 'gone' });
+    expect(await handOver(callbackFor(links[1]), { ackTimeoutMs: 50 })).toEqual({ kind: 'gone' });
     // A tab opened from a link of an earlier round that is still kept completes the sign-in.
-    expect(await handOver(callbackFor(links[2]))).toBe(true);
+    expect(await handOver(callbackFor(links[2]))).toEqual({ kind: 'signed-in' });
     expect((await request).Authorization).toBe('DPoP access-new');
     expect(stateStorage.length).toBe(0);
   });
@@ -290,7 +298,7 @@ describe('a signed-in page whose session ends', () => {
 
     // Someone else signs in through it: the app loads afresh for them.
     signedInSubject = 'u2';
-    expect(await handOver(callbackFor(link.href))).toBe(true);
+    expect(await handOver(callbackFor(link.href))).toEqual({ kind: 'signed-in' });
     await vi.waitFor(() => expect(navigations).toEqual(['/dashboard']));
     expect(await pending(request)).toBe(true);
   });
@@ -299,7 +307,9 @@ describe('a signed-in page whose session ends', () => {
     const { session, users, request } = await endedPage();
     signedInSubject = 'u2';
 
-    expect(await handOver(callbackFor(await session.prepareSignInAgain()))).toBe(true);
+    expect(await handOver(callbackFor(await session.prepareSignInAgain()))).toEqual({
+      kind: 'signed-in',
+    });
 
     await vi.waitFor(() => expect(navigations).toEqual(['/dashboard']));
     // The previous user's page never gets the new user's token.
@@ -312,13 +322,46 @@ describe('a signed-in page whose session ends', () => {
     const { session, failures, request } = await endedPage();
     const link = await session.prepareSignInAgain();
 
-    expect(await handOver(callbackFor(link, { error: 'access_denied' }))).toBe(true);
+    // The tab hears the failure itself, so it does not say "You are signed in".
+    const outcome = await handOver(callbackFor(link, { error: 'access_denied' }));
+    expect(outcome.kind).toBe('failed');
+    expect(outcome.kind === 'failed' && outcome.error.error).toBe('access_denied');
 
-    await vi.waitFor(() => expect(failures).toHaveLength(1));
+    expect(failures).toHaveLength(1);
     expect((failures[0] as ErrorResponse).error).toBe('access_denied');
     expect(session.hasEnded()).toBe(true);
-    expect(await handOver(callbackFor(await session.prepareSignInAgain()))).toBe(true);
+    expect(await handOver(callbackFor(await session.prepareSignInAgain()))).toEqual({
+      kind: 'signed-in',
+    });
     expect((await request).Authorization).toBe('DPoP access-new');
+  });
+
+  it('tells the tab when the code exchange fails, and stays ready for a new link', async () => {
+    const { session, failures, request } = await endedPage();
+    failExchange = true;
+
+    const outcome = await handOver(callbackFor(await session.prepareSignInAgain()));
+
+    expect(outcome.kind).toBe('failed');
+    expect(outcome.kind === 'failed' && outcome.error.error).toBe('invalid_grant');
+    expect(failures).toHaveLength(1);
+    expect(session.hasEnded()).toBe(true);
+    failExchange = false;
+    expect(await handOver(callbackFor(await session.prepareSignInAgain()))).toEqual({
+      kind: 'signed-in',
+    });
+    expect((await request).Authorization).toBe('DPoP access-new');
+  });
+
+  it('gives the tab a neutral outcome when the page takes the response but reports nothing', async () => {
+    const { session } = await endedPage();
+    const link = await session.prepareSignInAgain();
+    exchangeHangs = true;
+
+    expect(await handOver(callbackFor(link), { resultTimeoutMs: 100 })).toEqual({
+      kind: 'no-result',
+    });
+    exchangeHangs = false;
   });
 
   it('ignores a response whose request it did not prepare', async () => {
@@ -326,7 +369,7 @@ describe('a signed-in page whose session ends', () => {
     const link = await session.prepareSignInAgain();
     const forged = callbackFor(link).replace(/state=[^;&]+/, 'state=someone-else');
 
-    expect(await handOver(forged, 50)).toBe(false);
+    expect(await handOver(forged, { ackTimeoutMs: 50 })).toEqual({ kind: 'gone' });
     expect(await pending(request)).toBe(true);
     expect(tokenRequests.filter((r) => r.grant === 'authorization_code')).toHaveLength(0);
   });
@@ -475,7 +518,7 @@ describe('a company sign-in older than the API accepts (401 REAUTH_REQUIRED)', (
 describe('the callback page in the sign-in tab', () => {
   it('learns that the page that prepared the request is gone', async () => {
     const url = `${APP}/auth/callback?code=c&state=nobody%3B${SIGN_IN_TAB_URL_STATE}`;
-    expect(await handOver(url, 50)).toBe(false);
+    expect(await handOver(url, { ackTimeoutMs: 50 })).toEqual({ kind: 'gone' });
   });
 
   it('tells a tab response from a redirect or iframe response', () => {

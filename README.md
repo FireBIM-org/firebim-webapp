@@ -205,8 +205,11 @@ through `src/utils/api-client.ts`.
   `BroadcastChannel` named after the request (`src/lib/auth/sign-in-tab.ts`). The original page
   completes the sign-in with oidc-client-ts's `signinRedirectCallback` (its own state, PKCE
   verifier and DPoP key), the dialog closes and the waiting requests go on, so unsaved work is
-  kept. The tab closes itself, or says that it can be closed; if the original page is gone, the
-  tab loads the app at `/dashboard`. If someone else signs in, the app loads afresh on the
+  kept. The original page acknowledges the response at once and then reports how the sign-in
+  ended: on success the tab closes itself, or says that it can be closed; on a failure it says
+  so and sends the user back to the other tab; without a report within 30 seconds it only says
+  to go back to the other tab. If nobody acknowledges within 2 seconds (the original page is
+  gone), the tab loads the app at `/dashboard`. If someone else signs in, the app loads afresh on the
   dashboard for them. A fresh visit without a session, an explicit sign-out and the admin step-up
   still use a full-page redirect. After signing in again an administrator has ordinary tokens and
   steps up with a redirect at the next admin request.
@@ -276,7 +279,10 @@ Both features use the same sign-in and the shared API client as the rest of the 
 `/admin` (overview), `/admin/users`, `/admin/users/[id]`, `/admin/storage`, `/admin/system` and
 `/admin/approvals` call the API's `/admin/*` routes. `/admin/approvals` is the approval queue for
 third-party apps: by status (pending first), the app's details and approval request, approve with a choice
-of approval-required scopes, reject with a note, suspend and unsuspend apps, and suspend or unsuspend a
+of approval-required scopes (the choice and Approve appear once the scope list has loaded; Suspend never
+waits for it) or reject with a note, both only for a pending request and sent with the request's
+`review_version` (a request that changed meanwhile is refused and shown again, with a message; the
+API's other refusals are explained in place), suspend and unsuspend apps, and suspend or unsuspend a
 service account by its ID. Whether the signed-in user is an admin comes from `GET /users/me` (`is_admin`),
 fetched after sign-in under the React Query key `['me']`; the "Admin" nav item and the pages are hidden
 from everyone else. A failed lookup (a 401 included) just means "not an admin": it shows no error toast and
@@ -294,7 +300,12 @@ marked "organization admins only", with a hint that a FireBIM administrator can 
 admin). A confidential app's client secret is shown once.
 `/developer/apps/[id]` shows the status, user count and cap, edits or deletes the app and sends the approval
 request (a justification per approval-required scope, homepage, privacy policy, support and security
-contacts, the API terms). `/developer/service-accounts` creates client-credentials clients with a secret
+contacts, the API terms) whenever one is needed, also when an approved app adds such a scope (it stays
+approved with what was approved until the new request is reviewed). Before saving a change to an approved
+app's name, logo, homepage, privacy policy, redirect URIs, post-logout redirect URIs or web origins, it
+asks for confirmation: the change makes the app unapproved and unverified until a new request is
+approved. A confidential app is approved only with HTTPS redirect and post-logout URIs; the page warns
+before the save and above the request when it has an http:// one. `/developer/service-accounts` creates client-credentials clients with a secret
 (shown once, rotatable) or a public key (JWK/JWKS; keys with private parts are refused) and shows how to call
 the API with them. The developer page starts with the registration steps in plain words and the issuer and API addresses of
 the environment, for developers sent there by the examples. The code lives in `src/features/developer/`;
