@@ -45,6 +45,7 @@ function app(overrides: Partial<App> = {}): App {
     approved_scopes: [],
     status: 'unapproved',
     verified: false,
+    review_version: 1,
     user_count: 3,
     user_cap: 25,
     owner_type: 'user',

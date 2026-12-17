@@ -13,6 +13,7 @@ export type AppUpdate = Schemas['AppUpdate'];
 export type AppCreated = Schemas['AppCreated'];
 export type ApprovalRequest = Schemas['ApprovalRequest'];
 export type ApproveRequest = Schemas['AppApproval'];
+export type RejectRequest = Schemas['AppRejection'];
 
 /** Includes the latest approval request's security contact and scope justifications. */
 export type App = Schemas['App'];

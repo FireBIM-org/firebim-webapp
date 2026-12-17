@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,13 +10,14 @@ import type { App, Scope } from '../../developer/types';
 import AppReviewPanel from './AppReview';
 
 const approve = vi.fn(async (_appId: string, _body: unknown) => ({}) as App);
+const reject = vi.fn(async (_appId: string, _body: unknown) => ({}) as App);
 const suspend = vi.fn(async (_appId: string, _note?: string) => ({}) as App);
 const unsuspend = vi.fn(async (_appId: string) => ({}) as App);
 vi.mock('../../developer/api', async (original) => ({
   ...(await original<typeof import('../../developer/api')>()),
   appReviewApi: {
     approve: (appId: string, body: unknown) => approve(appId, body),
-    reject: vi.fn(),
+    reject: (appId: string, body: unknown) => reject(appId, body),
     suspend: (appId: string, note?: string) => suspend(appId, note),
     unsuspend: (appId: string) => unsuspend(appId),
   },
@@ -26,7 +28,8 @@ const catalog: Scope[] = [
   { name: 'demo:approved', description: 'Demo', tier: 'approval' },
 ];
 
-const approvedApp = {
+/** Approved before, now with a request waiting (pending). */
+const pendingApp = {
   id: 'a1',
   client_id: 'c1',
   name: 'Approved app',
@@ -38,8 +41,9 @@ const approvedApp = {
   device_flow: false,
   scopes: ['rules:read', 'demo:approved'],
   approved_scopes: ['demo:approved'],
-  status: 'approved',
+  status: 'pending',
   verified: true,
+  review_version: 4,
   user_count: 3,
   user_cap: null,
   owner_type: 'user',
@@ -61,7 +65,7 @@ let root: Root;
 let container: HTMLElement;
 const client = new QueryClient();
 
-async function render(scopes: Catalog, app = approvedApp) {
+async function render(scopes: Catalog, app = pendingApp) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -79,7 +83,10 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  approve.mockClear();
+  approve.mockReset();
+  reject.mockReset();
+  suspend.mockClear();
+  unsuspend.mockClear();
 });
 
 afterEach(async () => {
@@ -87,23 +94,33 @@ afterEach(async () => {
   document.body.innerHTML = '';
 });
 
+const refused = (status: number, code: string) =>
+  new AxiosError('refused', String(status), undefined, null, {
+    status,
+    statusText: String(status),
+    data: { code, detail: code },
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  });
+const loaded = () => ({ data: catalog, isError: false, refetch: vi.fn() }) as unknown as Catalog;
+const textarea = () => container.querySelector('textarea');
+
 describe('AppReviewPanel', () => {
-  it('waits for the scope catalog, then keeps an approved app’s grants', async () => {
+  it('waits for the scope catalog, then approves the request with the version shown', async () => {
     const refetch = vi.fn();
     await render({ data: undefined, isError: false, refetch } as unknown as Catalog);
 
-    // No editor (and no approval) before the catalog is there.
+    // No editor (and no approval) before the catalog is there; the urgent action is.
     expect(container.textContent).toContain('Loading the list of scopes...');
     expect(checkbox()).toBeNull();
-    expect(button('Update approval')).toBeUndefined();
-    // The urgent action does not wait for the catalog.
+    expect(button('Approve')).toBeUndefined();
     expect(button('Suspend')).toBeDefined();
 
     await render({ data: catalog, isError: false, refetch } as unknown as Catalog);
 
     expect(checkbox()?.checked).toBe(true);
-    await act(async () => button('Update approval')?.click());
-    expect(approve).toHaveBeenCalledWith('a1', { scopes: ['demo:approved'] });
+    await act(async () => button('Approve')?.click());
+    expect(approve).toHaveBeenCalledWith('a1', { scopes: ['demo:approved'], review_version: 4 });
   });
 
   it('offers a retry and no approval when the catalog cannot be loaded', async () => {
@@ -113,7 +130,6 @@ describe('AppReviewPanel', () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       'The list of scopes could not be loaded, so the app cannot be approved yet.',
     );
-    expect(button('Update approval')).toBeUndefined();
     expect(button('Approve')).toBeUndefined();
     expect(container.textContent).not.toContain('open scopes only');
     expect(container.textContent).toContain('https://app.example/cb');
@@ -137,7 +153,7 @@ describe('AppReviewPanel', () => {
     await render(
       { data: undefined, isError: true, refetch: vi.fn() } as unknown as Catalog,
       {
-        ...approvedApp,
+        ...pendingApp,
         status: 'suspended',
       } as App,
     );
@@ -152,11 +168,42 @@ describe('AppReviewPanel', () => {
     ['unapproved', false],
     ['approved', false],
     ['rejected', false],
-  ])('offers Reject for a %s app: %s', async (status, offered) => {
-    await render(
-      { data: catalog, isError: false, refetch: vi.fn() } as unknown as Catalog,
-      { ...approvedApp, status } as App,
-    );
+  ])('offers Approve and Reject for a %s app: %s', async (status, offered) => {
+    await render(loaded(), { ...pendingApp, status } as App);
+
+    expect(button('Approve') !== undefined).toBe(offered);
     expect(button('Reject') !== undefined).toBe(offered);
+    expect(button('Update approval')).toBeUndefined();
+    expect(container.textContent.includes('No approval request is waiting.')).toBe(!offered);
+  });
+
+  it('rejects with the note and the version shown', async () => {
+    await render(loaded());
+    await act(async () => {
+      const area = textarea();
+      if (!area) return;
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      setter?.call(area, 'No privacy policy');
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    await act(async () => button('Reject')?.click());
+
+    expect(reject).toHaveBeenCalledWith('a1', { note: 'No privacy policy', review_version: 4 });
+  });
+
+  it.each([
+    [409, 'STALE_REVIEW', 'This app changed since you opened it.'],
+    [409, 'NOT_PENDING', 'No approval request is waiting for this app any more.'],
+    [409, 'INCOMPLETE_REQUEST', 'The approval request is incomplete'],
+    [409, 'LOOPBACK_REDIRECT', 'only with HTTPS redirect and post-logout URIs'],
+    [422, 'JUSTIFICATION_MISSING', 'Every scope you grant needs a justification'],
+  ])('explains a %i %s refusal in place', async (status, code, text) => {
+    approve.mockRejectedValueOnce(refused(status, code));
+    await render(loaded());
+
+    await act(async () => button('Approve')?.click());
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(text);
   });
 });

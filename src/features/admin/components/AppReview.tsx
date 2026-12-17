@@ -14,14 +14,16 @@ import {
 import { useApproveApp, useRejectApp, useSuspendApp, useUnsuspendApp } from '../../developer/hooks';
 import { approvalScopesOf } from '../../developer/schemas';
 import { formatDateTime } from '../format';
+import { reviewIsOutdated, reviewRefusalMessage } from '../review-refusals';
 import { AdminError } from './AdminLayout';
 
 /**
  * One app's review on the approvals page. The app's details and Suspend (or Unsuspend), the
- * urgent action, never wait for the scope catalog. The editor of the granted scopes and Approve
- * do: approving sends the whole list, which replaces the app's grants, so the editor starts from
- * the app's grants only once the catalog has loaded. While it loads it says so; on a failure it
- * offers to try again.
+ * urgent action, never wait for the scope catalog. Approving and rejecting are decisions on a
+ * pending request, sent with the `review_version` shown, so a request that changed meanwhile is
+ * refused (STALE_REVIEW) and shown again. The editor of the granted scopes and Approve wait for
+ * the catalog: approving sends the whole list, which replaces the app's grants. While it loads it
+ * says so; on a failure it offers to try again. The API's refusals are explained in place.
  */
 export default function AppReviewPanel({
   app,
@@ -59,13 +61,13 @@ function AppReview({
   // Null until the administrator changes the choice: until then it follows the app's grants, from
   // the catalog once that has loaded.
   const [chosen, setChosen] = useState<string[] | null>(null);
-  const granted =
-    chosen ??
-    (app.status === 'approved'
-      ? app.approved_scopes.filter((s) => requested.includes(s))
-      : requested);
+  const granted = chosen ?? requested;
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
+  /** Why the API refused the last approval or rejection, in words. */
+  const [refusal, setRefusal] = useState<string | null>(null);
+  // Approving and rejecting are decisions on a submitted request, of the version shown here.
+  const decidable = app.status === 'pending';
   const approve = useApproveApp();
   const reject = useRejectApp();
   const suspend = useSuspendApp();
@@ -74,6 +76,12 @@ function AppReview({
 
   const toggle = (scope: string) =>
     setChosen(granted.includes(scope) ? granted.filter((s) => s !== scope) : [...granted, scope]);
+
+  const onRefused = (error: unknown) => {
+    setRefusal(reviewRefusalMessage(error));
+    // The queue is read again (useReviewMutation); the choice then follows the current request.
+    if (reviewIsOutdated(error)) setChosen(null);
+  };
 
   return (
     <div className="space-y-6 text-sm">
@@ -121,7 +129,14 @@ function AppReview({
         </div>
       )}
 
-      {app.status !== 'suspended' && (
+      {app.status !== 'suspended' && !decidable && (
+        <p className="text-gray-500">
+          No approval request is waiting. Approving and rejecting are possible once the developer
+          sends one.
+        </p>
+      )}
+
+      {decidable && (
         <fieldset>
           <legend className="font-medium text-gray-900">Grant approval-required scopes</legend>
           {scopes.isError ? (
@@ -170,6 +185,12 @@ function AppReview({
         />
       </Field>
 
+      {refusal && (
+        <p role="alert" className="rounded-md bg-yellow-50 p-3 text-yellow-800">
+          {refusal}
+        </p>
+      )}
+
       <div className="flex flex-wrap justify-end gap-3">
         {app.status === 'suspended' ? (
           <button
@@ -190,8 +211,8 @@ function AppReview({
             >
               Suspend
             </button>
-            {/* Only a submitted request can be rejected (the API refuses the rest). */}
-            {app.status === 'pending' && (
+            {/* Only a submitted request can be decided on (the API refuses the rest). */}
+            {decidable && (
               <button
                 type="button"
                 className={secondaryButtonClass}
@@ -201,25 +222,40 @@ function AppReview({
                     setNoteError('Say why the app is rejected.');
                     return;
                   }
-                  reject.mutate({ appId: app.id, note: note.trim() });
+                  setRefusal(null);
+                  reject.mutate(
+                    {
+                      appId: app.id,
+                      body: { note: note.trim(), review_version: app.review_version },
+                    },
+                    { onError: onRefused },
+                  );
                 }}
               >
                 Reject
               </button>
             )}
-            {catalog && (
+            {decidable && catalog && (
               <button
                 type="button"
                 className={primaryButtonClass}
                 disabled={busy}
-                onClick={() =>
-                  approve.mutate({
-                    appId: app.id,
-                    body: { scopes: granted, ...(note.trim() ? { note: note.trim() } : {}) },
-                  })
-                }
+                onClick={() => {
+                  setRefusal(null);
+                  approve.mutate(
+                    {
+                      appId: app.id,
+                      body: {
+                        scopes: granted,
+                        review_version: app.review_version,
+                        ...(note.trim() ? { note: note.trim() } : {}),
+                      },
+                    },
+                    { onError: onRefused },
+                  );
+                }}
               >
-                {app.status === 'approved' ? 'Update approval' : 'Approve'}
+                Approve
               </button>
             )}
           </>
