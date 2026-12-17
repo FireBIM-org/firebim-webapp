@@ -6,6 +6,7 @@ import {
 } from 'oidc-client-ts';
 
 import { env } from '../../config/env';
+import { UserActivity } from './activity';
 import { resolveAuthConfig, userManagerSettings } from './config';
 import { AuthSession } from './session';
 
@@ -46,6 +47,7 @@ export function getAuthSession(): AuthSession | null {
       now: () => Date.now(),
       location: () => window.location.href,
       navigate: (url) => window.location.assign(url),
+      activity: new UserActivity(window, document, () => Date.now()),
     });
   }
   return session;

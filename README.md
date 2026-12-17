@@ -178,6 +178,17 @@ through `src/utils/api-client.ts`.
   stays as it is; the next request or renewal tries again. A second automatic sign-in
   within a minute is not started, so a token the API keeps refusing shows an error instead of a
   redirect loop. Each tab has its own tokens.
+* **Idle tabs:** tokens are renewed in the background only while the user has used the tab within
+  the last 15 minutes (pointer, keys, wheel, touch, or the tab becoming visible). Every renewal
+  keeps the session at the authorization server alive, so without this an open tab would stay
+  signed in until the session's 10-hour maximum. When nobody uses the tab, the renewal and the
+  requests that need a new token wait for the next input; the page shows no error and does not
+  redirect meanwhile. Keycloak then ends the session after its 30-minute idle limit, about 45
+  minutes after the last input; the user's return either renews the token or finds the session
+  ended and goes to sign in (unsaved changes on the page are lost then). A page that updates
+  itself keeps updating for 15 minutes plus the rest of the token's life, and resumes on the next
+  movement of the mouse. In a second tab that the user has not touched, the expired refresh token
+  is replaced through the hidden iframe as long as another tab has kept the session alive.
 * **DPoP:** tokens are bound to a WebCrypto key pair whose private key is non-extractable (kept in
   IndexedDB). Every API request carries `Authorization: DPoP <token>` and a fresh `DPoP` proof.
 * **Admin step-up:** an admin page whose `GET /users/me` says `admin_session: false`, or an admin

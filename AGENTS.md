@@ -25,6 +25,11 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
   to read (such as `Retry-After`) must be exposed there.
 - All token handling is in `src/lib/auth/` (oidc-client-ts). Tokens stay in memory; never put them in
   `localStorage`, `sessionStorage`, cookies or server code. Nothing server-side holds tokens.
+- Tokens are renewed only while the user uses the tab (input or the tab becoming visible within the last 15
+  minutes, `RENEW_WHILE_ACTIVE_MS` in `src/lib/auth/session.ts`). On a tab nobody uses, a request that needs a new
+  token waits until the user's next input, so polling does not keep the session alive. Every refresh goes through
+  `AuthSession.refresh()`, one at a time; don't add another renewal timer (the library's `automaticSilentRenew`
+  stays off), because two refreshes with one rotating refresh token make Keycloak revoke the session.
 - Auth state comes from `src/contexts/AuthContext.tsx` (`useAuth`).
 - The Content Security Policy is built per request in `src/lib/csp.ts` and set by `src/proxy.ts`, with a nonce
   for Next's scripts. A new external origin (script, API, frame) must be added there.

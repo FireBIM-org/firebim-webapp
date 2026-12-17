@@ -75,6 +75,7 @@ function setup() {
     now: () => Date.now(),
     location: () => 'https://app.example/dashboard',
     navigate: (url) => navigations.push(url),
+    activity: { activeWithin: () => true, nextInput: async () => undefined },
   });
   return { manager, session, userStorage, stateStorage, hints, dpopStore, fetchMock };
 }

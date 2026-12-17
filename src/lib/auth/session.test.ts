@@ -32,6 +32,9 @@ const refused = (error: string) => new ErrorResponse({ error });
 const offline = () => new TypeError('Failed to fetch');
 const iframeTimeout = () => new ErrorTimeout('IFrame timed out without a response');
 
+/** A tab in use. Idle tabs are tested in activity.test.ts. */
+const inUse = { activeWithin: () => true, nextInput: () => new Promise<void>(() => undefined) };
+
 function fakeManager(overrides: Partial<Record<keyof UserManagerLike, unknown>> = {}) {
   const expiring: Array<() => void> = [];
   const manager = {
@@ -64,6 +67,7 @@ function session(manager: ReturnType<typeof fakeManager>, now = () => 1_000_000)
     now,
     location: () => 'https://app.example/dashboard',
     navigate: vi.fn(),
+    activity: inUse,
   });
   return { auth, hints };
 }
@@ -392,6 +396,7 @@ describe('AuthSession.signInAgain', () => {
       now: () => now,
       location: () => 'https://app.example/ifc-models',
       navigate: vi.fn(),
+      activity: inUse,
     });
     again.signInAgain('/ifc-models');
     now += REDIRECT_COOLDOWN_MS + 1;
@@ -411,6 +416,7 @@ describe('AuthSession.signOut', () => {
       now: () => 0,
       location: () => 'https://app.example/',
       navigate,
+      activity: inUse,
     });
     hints.setItem(STEP_UP_STARTED_HINT, '1');
 

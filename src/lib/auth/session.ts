@@ -1,5 +1,6 @@
 import { ErrorResponse, User, type UserManager } from 'oidc-client-ts';
 
+import type { UserActivity } from './activity';
 import type { AuthConfig } from './config';
 
 import {
@@ -37,6 +38,8 @@ export interface AuthSessionDeps {
   /** The current page URL, the base for relative request URLs. */
   location: () => string;
   navigate: (url: string) => void;
+  /** When the user last used this tab. */
+  activity: Pick<UserActivity, 'activeWithin' | 'nextInput'>;
 }
 
 /**
@@ -47,6 +50,16 @@ export interface AuthSessionDeps {
 export const STEP_UP_STARTED_HINT = 'firebim.auth.step-up-started';
 export const SIGN_IN_AGAIN_STARTED_HINT = 'firebim.auth.sign-in-again-started';
 export const REDIRECT_COOLDOWN_MS = 60_000;
+
+/**
+ * Tokens are renewed only while the user has used the tab within this time. Every renewal also
+ * keeps the Keycloak session alive, which otherwise ends 30 minutes after its last use (the
+ * realm's `ssoSessionIdleTimeout`). So the session of a tab nobody uses ends about 41 to 45
+ * minutes after the last input (5-minute tokens, renewed a minute before expiry), not at the
+ * 10-hour maximum, while someone watching a page that updates itself keeps getting updates for
+ * this time plus the rest of the token's life.
+ */
+export const RENEW_WHILE_ACTIVE_MS = 15 * 60_000;
 
 export type AuthListener = (user: User | null) => void;
 
@@ -74,7 +87,8 @@ export function isRefusal(error: unknown): boolean {
  *   if the user still has a session at the authorization server.
  * - authHeaders(): `Authorization: DPoP <token>` and a fresh DPoP proof for one API request.
  * - refresh(): a new access token with the (rotating) refresh token, one at a time; also runs
- *   shortly before the access token expires.
+ *   shortly before the access token expires. Waits for the user's next input when nobody has
+ *   used the tab for RENEW_WHILE_ACTIVE_MS.
  * - signIn()/completeSignIn(): Authorization Code with PKCE through a full-page redirect.
  * - signOut(): revokes the refresh token and ends the session at the authorization server.
  */
@@ -153,10 +167,18 @@ export class AuthSession {
    * A new access token: with the refresh token when there is one, else through the iframe.
    * Resolves to null when there is none; the user stays signed in with the current tokens if the
    * authorization server could not be reached, so the next request or expiry tries again.
+   *
+   * When nobody has used the tab for RENEW_WHILE_ACTIVE_MS, it first waits for the user's next
+   * input, and so do the requests that need the new token: a page that polls on its own does not
+   * keep the session alive, and the user's return renews the token or finds the session ended.
    */
   refresh(): Promise<User | null> {
     if (!this.refreshing) {
-      this.refreshing = this.silentSignin().finally(() => {
+      const { activity } = this.deps;
+      const renewal = activity.activeWithin(RENEW_WHILE_ACTIVE_MS)
+        ? this.silentSignin()
+        : activity.nextInput().then(() => this.silentSignin());
+      this.refreshing = renewal.finally(() => {
         this.refreshing = null;
       });
     }
