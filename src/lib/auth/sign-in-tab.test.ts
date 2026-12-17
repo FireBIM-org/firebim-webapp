@@ -440,7 +440,7 @@ describe('a company sign-in older than the API accepts (401 REAUTH_REQUIRED)', (
     expect(another.searchParams.get('max_age')).toBe('86400');
     expect(another.searchParams.get('login_hint')).toBeNull();
 
-    expect(await handOver(callbackFor(link.href))).toBe(true);
+    expect(await handOver(callbackFor(link.href))).toEqual({ kind: 'signed-in' });
     expect((await waiting).access_token).toBe('access-new');
     expect(session.hasEnded()).toBe(false);
 
@@ -510,7 +510,9 @@ describe('a company sign-in older than the API accepts (401 REAUTH_REQUIRED)', (
     void session.companySignInRequired(60, '/rulebuilder');
     // The page already waits for a sign-in, which re-authenticates in any case.
     expect(session.signInAgainReason()).toEqual({ kind: 'session-ended' });
-    expect(await handOver(callbackFor(await session.prepareSignInAgain()))).toBe(true);
+    expect(await handOver(callbackFor(await session.prepareSignInAgain()))).toEqual({
+      kind: 'signed-in',
+    });
     expect((await request).Authorization).toBe('DPoP access-new');
   });
 });
