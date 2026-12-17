@@ -1,49 +1,94 @@
 import { Description, Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { LockClosedIcon } from '@heroicons/react/24/outline';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { currentPath, type AuthSession } from '../lib/auth';
-import { popupErrorMessage } from '../lib/auth/requests';
+import type { AuthSession } from '../lib/auth';
 
-type Step = 'ready' | 'signing-in' | 'other-user';
+import { signinErrorMessage } from '../lib/auth/requests';
+
+/**
+ * A link older than this is prepared again when the tab comes back into view or the time is up,
+ * before the library would count its stored request as stale (staleStateAgeInSeconds).
+ */
+export const LINK_MAX_AGE_MS = 10 * 60_000;
+
+const linkClass =
+  'inline-flex w-full justify-center rounded-md bg-orange-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-500 sm:w-auto';
 
 /**
  * Shown over a signed-in page whose session has ended. The page stays as it was underneath, and
- * its requests wait, until the user has signed in again in a popup. It cannot be dismissed: the
- * page would not work without a session.
+ * its requests wait, until the user has signed in again. "Sign in again" is a plain link that
+ * opens Keycloak in a new tab (a link the user clicks is never blocked); its address is an
+ * authorization request this page prepared and completes itself when the tab hands back the
+ * response. "Use another account" is the same without naming the previous user to Keycloak, whose
+ * sign-in page cannot switch accounts once named. The dialog cannot be dismissed: the page would
+ * not work without a session.
  */
 export default function SessionEndedDialog({ session }: { session: AuthSession }) {
-  const [step, setStep] = useState<Step>('ready');
+  const [link, setLink] = useState<{
+    url: string;
+    anotherAccountUrl: string;
+    preparedAt: number;
+  } | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const linkRef = useRef<HTMLAnchorElement>(null);
 
-  const signInAgain = () => {
-    setStep('signing-in');
-    setProblem(null);
-    // Straight from the click: browsers allow a popup only then.
-    session.signInInPopup().then(
-      () => {
-        // Still ended: somebody else signed in, and the app is loading afresh for them.
-        if (session.hasEnded()) setStep('other-user');
+  const previousAccount = session.previousAccount();
+
+  // Both links: the previous user (named to Keycloak), and anyone (named to nobody).
+  const prepare = useCallback(() => {
+    Promise.all([
+      session.prepareSignInAgain(),
+      session.prepareSignInAgain({ anotherAccount: true }),
+    ]).then(
+      ([url, anotherAccountUrl]) => {
+        setUnreachable(false);
+        setLink({ url, anotherAccountUrl, preparedAt: Date.now() });
       },
-      (error: unknown) => {
-        setProblem(popupErrorMessage(error));
-        setStep('ready');
-      },
+      () => setUnreachable(true),
     );
-  };
+  }, [session]);
 
-  const signInHere = () => {
-    void session.signIn('login', currentPath()).catch((error: unknown) => {
-      setProblem(popupErrorMessage(error));
+  useEffect(() => {
+    prepare();
+    return session.onSignInAgainFailed((error) => {
+      setProblem(signinErrorMessage(error));
+      prepare();
     });
-  };
+  }, [session, prepare]);
+
+  // Prepared again when old: after the time is up, or when the tab comes back into view.
+  useEffect(() => {
+    if (!link) return;
+    const renewIfOld = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        Date.now() - link.preparedAt >= LINK_MAX_AGE_MS
+      ) {
+        prepare();
+      }
+    };
+    const timer = window.setTimeout(renewIfOld, LINK_MAX_AGE_MS);
+    document.addEventListener('visibilitychange', renewIfOld);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', renewIfOld);
+    };
+  }, [link, prepare]);
+
+  // The link replaces the placeholder once it is ready: give it the focus.
+  const ready = link !== null;
+  useEffect(() => {
+    if (ready) linkRef.current?.focus();
+  }, [ready]);
 
   return (
     <Dialog open onClose={() => undefined} className="relative z-50">
       <DialogBackdrop className="fixed inset-0 bg-gray-500/75" />
       <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
         <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
-          <DialogPanel className="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl sm:my-8 sm:w-full sm:max-w-lg sm:p-6">
+          <DialogPanel className="relative w-full transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl sm:my-8 sm:max-w-lg sm:p-6">
             <div className="sm:flex sm:items-start">
               <div className="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-orange-100 sm:mx-0 sm:h-10 sm:w-10">
                 <LockClosedIcon className="h-6 w-6 text-orange-600" aria-hidden="true" />
@@ -53,47 +98,61 @@ export default function SessionEndedDialog({ session }: { session: AuthSession }
                   Your session has ended
                 </DialogTitle>
                 <Description className="mt-2 text-sm text-gray-500">
-                  {step === 'other-user'
-                    ? 'You signed in as a different user. FireBIM is opening for that account.'
-                    : 'Sign in again to continue. Your work on this page is kept.'}
+                  Sign in again in a new tab. Your work on this page is kept.
                 </Description>
-                {step === 'signing-in' && (
-                  <p className="mt-2 text-sm text-gray-500">
-                    Finish signing in in the window that opened.
+                {previousAccount && (
+                  <p className="mt-1 text-sm text-gray-500">
+                    You were signed in as{' '}
+                    <span className="font-medium text-gray-700">{previousAccount}</span>.
                   </p>
                 )}
-                {problem && (
+                {unreachable && (
+                  <p role="alert" className="mt-2 text-sm text-red-700">
+                    FireBIM cannot reach the sign-in service right now.
+                  </p>
+                )}
+                {problem && !unreachable && (
                   <p role="alert" className="mt-2 text-sm text-red-700">
                     {problem}
                   </p>
                 )}
               </div>
             </div>
-            {step !== 'other-user' && (
-              <div className="mt-5 sm:mt-4">
-                <div className="sm:flex sm:flex-row-reverse">
-                  <button
-                    type="button"
+            <div className="mt-5 flex flex-col items-center gap-3 sm:mt-4 sm:items-end">
+              {link ? (
+                <>
+                  {/* rel="opener" only lets the new tab close itself afterwards; the response
+                      comes back over a BroadcastChannel, also from a tab opened with a middle
+                      click. */}
+                  <a
+                    ref={linkRef}
+                    href={link.url}
+                    target="_blank"
+                    rel="opener"
                     data-autofocus
-                    onClick={signInAgain}
-                    disabled={step === 'signing-in'}
-                    className="inline-flex w-full justify-center rounded-md bg-orange-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-500 disabled:opacity-50 sm:ml-3 sm:w-auto"
+                    className={linkClass}
                   >
-                    {step === 'signing-in' ? 'Signing in...' : 'Sign in again'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={signInHere}
-                    className="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-gray-300 ring-inset hover:bg-gray-50 sm:mt-0 sm:w-auto"
+                    Sign in again
+                  </a>
+                  <a
+                    href={link.anotherAccountUrl}
+                    target="_blank"
+                    rel="opener"
+                    className="text-xs text-gray-500 underline hover:text-gray-700"
                   >
-                    Sign in in this tab
-                  </button>
-                </div>
-                <p className="mt-3 text-xs text-gray-500 sm:text-right">
-                  Signing in in this tab reloads the page: unsaved changes on it are lost.
-                </p>
-              </div>
-            )}
+                    Use another account
+                  </a>
+                </>
+              ) : unreachable ? (
+                <button type="button" data-autofocus onClick={prepare} className={linkClass}>
+                  Try again
+                </button>
+              ) : (
+                <button type="button" disabled className={`${linkClass} opacity-50`}>
+                  Preparing sign-in...
+                </button>
+              )}
+            </div>
           </DialogPanel>
         </div>
       </div>

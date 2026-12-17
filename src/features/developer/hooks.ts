@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
   AppApproval,
   AppCreate,
+  AppRejection,
   AppStatus,
   AppUpdate,
   ApprovalRequest,
@@ -38,6 +39,8 @@ import {
   useGetDeveloperServiceAccounts,
 } from '@/api/generated/developer/developer';
 import { queriesUnder } from '@/api/query';
+
+import { reviewRefusalMessage } from '../admin/review-refusals';
 
 // Scopes and organizations change rarely.
 const STATIC_STALE = 5 * 60 * 1000;
@@ -143,21 +146,33 @@ export function useReviewApps(status: AppStatus | 'all', enabled: boolean) {
   return useGetAdminApps(reviewAppsParams(status), { query: { enabled } });
 }
 
-function useReviewMutation<TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>) {
+/** The queue is read again after every decision, also a refused one (it may be out of date). */
+function useReviewMutation<TArgs, TResult>(
+  fn: (args: TArgs) => Promise<TResult>,
+  meta?: { suppressErrorToast: (error: unknown) => boolean },
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => queryClient.invalidateQueries(REVIEW_QUERIES),
+    onSettled: () => queryClient.invalidateQueries(REVIEW_QUERIES),
+    meta,
   });
 }
 
+/** The review explains these refusals in place, so they get no toast. */
+const explainedInPlace = { suppressErrorToast: (error: unknown) => !!reviewRefusalMessage(error) };
+
 export const useApproveApp = () =>
-  useReviewMutation(({ appId, body }: { appId: string; body: AppApproval }) =>
-    postAdminAppsByAppIdApprove(appId, body),
+  useReviewMutation(
+    ({ appId, body }: { appId: string; body: AppApproval }) =>
+      postAdminAppsByAppIdApprove(appId, body),
+    explainedInPlace,
   );
 export const useRejectApp = () =>
-  useReviewMutation(({ appId, note }: { appId: string; note: string }) =>
-    postAdminAppsByAppIdReject(appId, { note }),
+  useReviewMutation(
+    ({ appId, body }: { appId: string; body: AppRejection }) =>
+      postAdminAppsByAppIdReject(appId, body),
+    explainedInPlace,
   );
 export const useSuspendApp = () =>
   useReviewMutation(({ appId, note }: { appId: string; note?: string }) =>
