@@ -2,7 +2,6 @@ import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
-import { toast } from 'react-toastify';
 
 import {
   getIfcModelsByIdDownload,
@@ -16,6 +15,7 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import ModelAnalysisTable from '../../components/ModelAnalysisTable';
 import PrimaryButton from '../../components/PrimaryButton';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
+import { downloadFile } from '../../utils/download';
 
 export default function ModelDetail() {
   const router = useRouter();
@@ -33,41 +33,15 @@ export default function ModelDetail() {
   });
 
   const handleDownload = async () => {
-    try {
-      setIsDownloading(true);
-      console.log(`Initiating download for model: ${id}`);
-      const blob = await getIfcModelsByIdDownload(id as string);
-
-      // Determine the correct MIME type for IFC files
-      const mimeType = 'application/ifc';
-
-      // Create a URL for the blob
-      const url = window.URL.createObjectURL(new Blob([blob], { type: mimeType }));
-
-      // Create a temporary anchor element and trigger the download
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = url;
-      // Add null check to prevent TypeScript error
-      a.download = model?.filename || `model-${id}.ifc`;
-
-      // Need to append to the document
-      document.body.appendChild(a);
-
-      // Trigger the download
-      a.click();
-
-      // Clean up
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-
-      toast.success('Download started');
-    } catch (error) {
-      console.error('Download error:', error);
-      toast.error('Failed to download model. Please try again.');
-    } finally {
-      setIsDownloading(false);
-    }
+    setIsDownloading(true);
+    console.log(`Initiating download for model: ${id}`);
+    await downloadFile(
+      () => getIfcModelsByIdDownload(id as string),
+      model?.filename || `model-${id}.ifc`,
+      'application/ifc',
+      'Failed to download model. Please try again.',
+    );
+    setIsDownloading(false);
   };
 
   if (authLoading || !user) {
