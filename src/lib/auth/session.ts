@@ -108,6 +108,9 @@ export class AuthSession {
   /** Set while a page that was signed in waits for the user to sign in again (signInInPopup). */
   private ended: { promise: Promise<User>; resume: (user: User) => void } | null = null;
   private endedListeners = new Set<SessionEndedListener>();
+  /** Set once the API said this sign-in is not linked to the FireBIM account (accountNotLinked). */
+  private notLinked = false;
+  private notLinkedListeners = new Set<() => void>();
 
   constructor(
     private readonly manager: UserManagerLike,
@@ -137,6 +140,29 @@ export class AuthSession {
   /** Whether the session of this signed-in page has ended and the user has to sign in again. */
   hasEnded(): boolean {
     return this.ended !== null;
+  }
+
+  /** Whether the API refused this sign-in as not linked to the FireBIM account with its username. */
+  isAccountNotLinked(): boolean {
+    return this.notLinked;
+  }
+
+  onAccountNotLinked(listener: () => void): () => void {
+    this.notLinkedListeners.add(listener);
+    return () => {
+      this.notLinkedListeners.delete(listener);
+    };
+  }
+
+  /**
+   * The API answered 409 ACCOUNT_NOT_LINKED: every request with this sign-in would get the same
+   * answer, so none is sent any more (authHeaders never resolves) until the page is loaded again,
+   * by which time an administrator may have linked the account.
+   */
+  accountNotLinked(): void {
+    if (this.notLinked) return;
+    this.notLinked = true;
+    for (const listener of this.notLinkedListeners) listener();
   }
 
   onSessionEnded(listener: SessionEndedListener): () => void {
@@ -279,6 +305,7 @@ export class AuthSession {
   async authHeaders(method: string, url: string, nonce?: string): Promise<Record<string, string>> {
     if (this.restoring) await this.restoring;
     if (this.ended) await this.ended.promise;
+    if (this.notLinked) await new Promise<never>(() => undefined);
     const user = this.user?.expired ? await this.refresh() : this.user;
     if (!user?.access_token) return {};
     const htu = dpopTargetUri(url, this.deps.location());

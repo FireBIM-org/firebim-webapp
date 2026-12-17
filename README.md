@@ -206,6 +206,14 @@ through `src/utils/api-client.ts`.
   full-page redirect. After a popup sign-in an administrator has ordinary tokens again and steps
   up with a redirect at the next admin request. The app must not send a
   `Cross-Origin-Opener-Policy` that cuts the popup off from the page (`same-origin`).
+* **Account not linked:** when the API answers 409 `ACCOUNT_NOT_LINKED` (the sign-in worked, but
+  the FireBIM account with this username belongs to another sign-in, for example after the
+  account at the authorization server was deleted and made again), the API client tells the auth
+  module once, and the app is replaced by one page (`src/components/AccountNotLinked.tsx`) that
+  says so, shows the address the user signed in with, asks them to contact their FireBIM
+  administrator and offers "Sign out". No further API request is sent, and the refused ones never
+  settle, so nothing shows an error or retries; a reload asks the API once more. Any other 409
+  reaches the page as before.
 * **DPoP:** tokens are bound to a WebCrypto key pair whose private key is non-extractable (kept in
   IndexedDB). Every API request carries `Authorization: DPoP <token>` and a fresh `DPoP` proof.
 * **Admin step-up:** an admin page whose `GET /users/me` says `admin_session: false`, or an admin

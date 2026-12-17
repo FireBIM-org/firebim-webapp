@@ -36,6 +36,8 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
   `AuthProvider` shows `SessionEndedDialog` over the page, which stays mounted, and the user signs in again in a
   popup while the API requests wait. Pages must not redirect to `/login` on a failed request themselves, and the app
   must not send `Cross-Origin-Opener-Policy: same-origin` (it would cut the popup off from the page).
+  A 409 `ACCOUNT_NOT_LINKED` is handled once in `src/utils/api-client.ts`: `AuthProvider` replaces the app with
+  `AccountNotLinked` and no further API request is sent; don't handle that code on a page.
 - The Content Security Policy is built per request in `src/lib/csp.ts` and set by `src/proxy.ts`, with a nonce
   for Next's scripts. A new external origin (script, API, frame) must be added there.
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.

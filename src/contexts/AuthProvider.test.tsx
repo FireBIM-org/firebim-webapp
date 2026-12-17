@@ -5,20 +5,36 @@ import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AuthProvider } from '../contexts/AuthContext';
 import { useRequireAuth } from '../hooks/useRequireAuth';
+import { AuthProvider } from './AuthContext';
 
-/** The parts of AuthSession the provider and the dialog use, driven by the test. */
+/**
+ * What AuthProvider shows over or in place of the app: the session-ended dialog and the
+ * account-not-linked page, in a DOM (happy-dom) with a fake session.
+ */
+
+/** The parts of AuthSession the provider, the dialog and the page use, driven by the test. */
 class FakeSession {
   user = new User({
     access_token: 'a',
     token_type: 'DPoP',
-    profile: { sub: 'u1', iss: 'i', aud: 'a', exp: 0, iat: 0, preferred_username: 'anna' },
+    profile: {
+      sub: 'u1',
+      iss: 'i',
+      aud: 'a',
+      exp: 0,
+      iat: 0,
+      preferred_username: 'anna',
+      email: 'anna@acme.test',
+    },
   });
   ended = false;
+  notLinked = false;
   private endedListeners = new Set<(ended: boolean) => void>();
+  private notLinkedListeners = new Set<() => void>();
   signInInPopup = vi.fn(async (): Promise<void> => undefined);
   signIn = vi.fn(async () => undefined);
+  signOut = vi.fn(async () => undefined);
 
   subscribe = () => () => undefined;
   restore = async () => this.user;
@@ -33,6 +49,15 @@ class FakeSession {
   setEnded(ended: boolean) {
     this.ended = ended;
     for (const listener of this.endedListeners) listener(ended);
+  }
+  isAccountNotLinked = () => this.notLinked;
+  onAccountNotLinked(listener: () => void) {
+    this.notLinkedListeners.add(listener);
+    return () => void this.notLinkedListeners.delete(listener);
+  }
+  setNotLinked() {
+    this.notLinked = true;
+    for (const listener of this.notLinkedListeners) listener();
   }
 }
 
@@ -178,5 +203,26 @@ describe('SessionEndedDialog', () => {
 
     expect(dialog()?.textContent).toContain('You signed in as a different user.');
     expect(button(/^Sign in again$/)).toBeUndefined();
+  });
+});
+
+describe('AccountNotLinked', () => {
+  it('replaces the app with one page that names the address and offers to sign out', async () => {
+    await act(async () => session.setNotLinked());
+
+    expect(work()).toBeNull();
+    const main = document.querySelector('main');
+    expect(main?.querySelector('h1')?.textContent).toBe(
+      'This sign-in is not connected to your FireBIM account',
+    );
+    expect(main?.textContent).toContain('Signed in as anna@acme.test');
+    expect(main?.textContent).toContain('Contact your FireBIM administrator');
+    expect(push).not.toHaveBeenCalled();
+
+    const signOut = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Sign out',
+    );
+    await click(signOut);
+    expect(session.signOut).toHaveBeenCalledTimes(1);
   });
 });
