@@ -2,7 +2,7 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/re
 import { useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
 
-import type { ServiceAccount } from '../../features/developer/types';
+import type { ServiceAccount } from '@/api/generated/model';
 
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { env } from '../../config/env';

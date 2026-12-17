@@ -6,10 +6,11 @@ import type {
   AppUpdate,
   ApprovalRequest,
   Jwks,
-  Owner,
+  OrganizationOwner,
   Scope,
   ServiceAccountCreate,
-} from './types';
+  UserOwner,
+} from '@/api/generated/model';
 
 // Zod would otherwise probe for eval (`new Function`) to compile faster parsers, which the
 // Content Security Policy blocks and reports. The interpreted parsers are fast enough here.
@@ -125,7 +126,7 @@ function listChecker(problem: (value: string) => string | null) {
 }
 
 /** The owner select's value, `user` or `org:<organization id>`, as the API's owner. */
-export function parseOwner(value: string): Owner {
+export function parseOwner(value: string): UserOwner | OrganizationOwner {
   return value.startsWith('org:')
     ? { type: 'organization', organization_id: value.slice(4) }
     : { type: 'user' };

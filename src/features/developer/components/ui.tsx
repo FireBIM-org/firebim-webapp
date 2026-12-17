@@ -1,7 +1,7 @@
 import { ClipboardDocumentIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import React, { ReactNode, useState } from 'react';
 
-import type { AppStatus } from '../types';
+import type { AppStatus } from '@/api/generated/model';
 
 import Badge, { type BadgeTone } from '../../admin/components/Badge';
 

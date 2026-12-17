@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { App, Scope } from './types';
+import type { App, Scope } from '@/api/generated/model';
 
 import {
   appFormSchema,

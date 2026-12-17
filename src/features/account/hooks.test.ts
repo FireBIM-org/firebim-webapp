@@ -1,23 +1,7 @@
-import type { AxiosInstance } from 'axios';
-
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { createAccountApi, needsAccountConsole } from './api';
-
-describe('createAccountApi', () => {
-  it('lists the apps the user approved and withdraws one by its client id', async () => {
-    const respond = vi.fn().mockResolvedValue({ data: [] });
-    const http = { get: respond, delete: respond } as unknown as AxiosInstance;
-    const api = createAccountApi(http);
-
-    expect(await api.listAuthorizedApps()).toEqual([]);
-    expect(respond).toHaveBeenLastCalledWith('/users/me/authorized-apps');
-
-    await api.withdraw('viewer/app');
-    expect(respond).toHaveBeenLastCalledWith('/users/me/authorized-apps/viewer%2Fapp');
-  });
-});
+import { needsAccountConsole } from './hooks';
 
 describe('needsAccountConsole', () => {
   const apiError = (status: number, data: unknown) =>
