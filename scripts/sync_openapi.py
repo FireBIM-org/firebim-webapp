@@ -9,6 +9,12 @@
 (format_openapi.py) and records the source in openapi-source.json. `check` downloads the spec of
 the recorded commit from GitHub and fails unless openapi.json is its canonical form, so a
 hand-edited or half-updated copy can't be merged. The commit must have been pushed.
+
+`check` also validates the record itself: the repository must be firebim-api-server, the commit
+a full SHA (a branch name would make the check follow a moving target), and the commit must be on
+the recorded ref: the ref itself for a tag or a commit, the branch's head or an earlier commit of
+it for a branch. A branch that no longer exists, for example after its pull request was merged,
+fails the check: sync again from the branch the work went into.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -34,16 +41,40 @@ def git(*args: str, cwd: Path | None = None) -> str:
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
 
 
-def resolve_remote(ref: str) -> str:
+REMOTE = f"https://github.com/{REPOSITORY}.git"
+
+
+def lookup_remote(ref: str) -> tuple[str, str] | None:
+    """(kind, commit) of a branch, tag or commit of the API repository, or None if there is no such ref."""
     if SHA.match(ref):
-        return ref
-    lines = git("ls-remote", f"https://github.com/{REPOSITORY}.git", ref, f"refs/tags/{ref}^{{}}").splitlines()
+        return "commit", ref
+    lines = git("ls-remote", REMOTE, ref, f"refs/tags/{ref}^{{}}").splitlines()
     # an annotated tag lists the tag object and, with ^{}, the commit it points to: prefer the commit
     commits = {name: sha for sha, name in (line.split("\t") for line in lines)}
-    for name in (f"refs/tags/{ref}^{{}}", f"refs/heads/{ref}", f"refs/tags/{ref}"):
+    for name, kind in ((f"refs/tags/{ref}^{{}}", "tag"), (f"refs/heads/{ref}", "branch"), (f"refs/tags/{ref}", "tag")):
         if name in commits:
-            return commits[name]
-    sys.exit(f"{ref!r} is not a branch, tag or commit of {REPOSITORY}")
+            return kind, commits[name]
+    return None
+
+
+def resolve_remote(ref: str) -> str:
+    found = lookup_remote(ref)
+    if found is None:
+        sys.exit(f"{ref!r} is not a branch, tag or commit of {REPOSITORY}")
+    return found[1]
+
+
+def branch_contains(branch: str, commit: str) -> bool:
+    """Whether `commit` is the head of `branch` in the API repository or an earlier commit of it."""
+    with tempfile.TemporaryDirectory() as directory:
+        repo = Path(directory)
+        git("init", "-q", "--bare", cwd=repo)
+        # commits only (no trees or files): enough to walk the branch's history
+        git("fetch", "-q", "--filter=tree:0", "--no-tags", REMOTE, f"refs/heads/{branch}", cwd=repo)
+        result = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", commit, "FETCH_HEAD"], cwd=repo, capture_output=True, text=True
+        )
+        return result.returncode == 0
 
 
 def remote_spec(commit: str) -> str:
@@ -68,8 +99,38 @@ def sync(ref: str, local: Path | None) -> None:
     print(f"openapi.json from {REPOSITORY} {ref} ({commit[:12]})")
 
 
+def source_problem(source: dict) -> str | None:
+    """Why openapi-source.json cannot be trusted, or None."""
+    repository, ref, commit = source.get("repository"), source.get("ref"), source.get("commit")
+    if repository != REPOSITORY:
+        return f"its repository is {repository!r}, not {REPOSITORY}"
+    if not isinstance(commit, str) or not SHA.match(commit):
+        return f"its commit {commit!r} is not a full commit SHA"
+    if not isinstance(ref, str) or not ref:
+        return "it names no ref"
+    found = lookup_remote(ref)
+    if found is None:
+        return f"{ref!r} is no longer a branch, tag or commit of {REPOSITORY}"
+    kind, head = found
+    if kind == "branch":
+        if head != commit and not branch_contains(ref, commit):
+            return f"commit {commit[:12]} is not on branch {ref} (its head is {head[:12]})"
+    elif kind == "commit" and head != commit:
+        return f"its ref and its commit name different commits ({head[:12]}, {commit[:12]})"
+    elif head != commit:
+        return f"tag {ref} is commit {head[:12]}, not {commit[:12]}"
+    return None
+
+
 def check() -> int:
     source = json.loads(SOURCE.read_text(encoding="utf-8"))
+    problem = source_problem(source)
+    if problem is not None:
+        print(
+            f"openapi-source.json is not a valid record: {problem}. Run `make sync-api REF=<ref>`.",
+            file=sys.stderr,
+        )
+        return 1
     commit = source["commit"]
     expected = canonical(remote_spec(commit))
     if SPEC.read_text(encoding="utf-8") == expected:

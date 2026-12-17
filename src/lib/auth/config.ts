@@ -76,11 +76,10 @@ export function userManagerSettings(
     response_type: 'code',
     scope: config.scope,
     redirect_uri: config.redirectUri,
-    // The same exact redirect URI serves the hidden iframe and the popup: the callback page tells
-    // the iframe apart by the request type stored with the state, the popup by its mark in the
-    // state parameter (POPUP_URL_STATE).
+    // The same exact redirect URI serves the hidden iframe and the sign-in tab: the callback page
+    // tells the iframe apart by the request type stored with the state, the tab by its mark in
+    // the state parameter (SIGN_IN_TAB_URL_STATE).
     silent_redirect_uri: config.redirectUri,
-    popup_redirect_uri: config.redirectUri,
     post_logout_redirect_uri: config.postLogoutRedirectUri,
     userStore: stores.userStore,
     stateStore: stores.stateStore,

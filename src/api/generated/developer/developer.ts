@@ -28,14 +28,23 @@ import type {
   AppCreated,
   AppUpdate,
   ApprovalRequest,
+  BadGatewayResponse,
   ClientSecret,
+  ConflictResponse,
+  ForbiddenResponse,
   HTTPValidationError,
+  NotFoundResponse,
   Organization,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
   Scope,
   ServiceAccount,
   ServiceAccountCreate,
   ServiceAccountCreated,
   ServiceAccountKeys,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
+  ValidationOrApiErrorResponse,
 } from '../model';
 
 import { apiRequest } from '../../http';
@@ -74,13 +83,29 @@ export const getGetDeveloperScopesQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getDeveloperScopes>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | NotFoundResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | BadGatewayResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetDeveloperScopesQueryOptions = <
   TData = Awaited<ReturnType<typeof getDeveloperScopes>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperScopes>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -102,7 +127,15 @@ export const getGetDeveloperScopesQueryOptions = <
 export type GetDeveloperScopesQueryResult = NonNullable<
   Awaited<ReturnType<typeof getDeveloperScopes>>
 >;
-export type GetDeveloperScopesQueryError = ErrorType<unknown>;
+export type GetDeveloperScopesQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * The API scopes apps and service accounts can ask for, with their tier. First-party scopes are listed so the
@@ -111,7 +144,15 @@ export type GetDeveloperScopesQueryError = ErrorType<unknown>;
  */
 export function useGetDeveloperScopes<
   TData = Awaited<ReturnType<typeof getDeveloperScopes>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperScopes>>, TError, TData>> &
@@ -136,7 +177,15 @@ export function useGetDeveloperScopes<
  */
 export function useGetDeveloperScopes<
   TData = Awaited<ReturnType<typeof getDeveloperScopes>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -163,7 +212,15 @@ export function useGetDeveloperScopes<
  */
 export function useGetDeveloperScopes<
   TData = Awaited<ReturnType<typeof getDeveloperScopes>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperScopes>>, TError, TData>>;
@@ -180,7 +237,15 @@ export function useGetDeveloperScopes<
  */
 export function useGetDeveloperScopes<
   TData = Awaited<ReturnType<typeof getDeveloperScopes>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperScopes>>, TError, TData>>;
@@ -218,13 +283,29 @@ export const getGetDeveloperOrganizationsQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getDeveloperOrganizations>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | NotFoundResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | BadGatewayResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetDeveloperOrganizationsQueryOptions = <
   TData = Awaited<ReturnType<typeof getDeveloperOrganizations>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<
     UseQueryOptions<Awaited<ReturnType<typeof getDeveloperOrganizations>>, TError, TData>
@@ -251,7 +332,15 @@ export const getGetDeveloperOrganizationsQueryOptions = <
 export type GetDeveloperOrganizationsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getDeveloperOrganizations>>
 >;
-export type GetDeveloperOrganizationsQueryError = ErrorType<unknown>;
+export type GetDeveloperOrganizationsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * The caller's organizations (membership in the authorization server) and whether they administer each.
@@ -259,7 +348,15 @@ export type GetDeveloperOrganizationsQueryError = ErrorType<unknown>;
  */
 export function useGetDeveloperOrganizations<
   TData = Awaited<ReturnType<typeof getDeveloperOrganizations>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<
@@ -285,7 +382,15 @@ export function useGetDeveloperOrganizations<
  */
 export function useGetDeveloperOrganizations<
   TData = Awaited<ReturnType<typeof getDeveloperOrganizations>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -311,7 +416,15 @@ export function useGetDeveloperOrganizations<
  */
 export function useGetDeveloperOrganizations<
   TData = Awaited<ReturnType<typeof getDeveloperOrganizations>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -329,7 +442,15 @@ export function useGetDeveloperOrganizations<
  */
 export function useGetDeveloperOrganizations<
   TData = Awaited<ReturnType<typeof getDeveloperOrganizations>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -366,13 +487,29 @@ export const getGetDeveloperAppsQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getDeveloperApps>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | NotFoundResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | BadGatewayResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetDeveloperAppsQueryOptions = <
   TData = Awaited<ReturnType<typeof getDeveloperApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperApps>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -392,7 +529,15 @@ export const getGetDeveloperAppsQueryOptions = <
 };
 
 export type GetDeveloperAppsQueryResult = NonNullable<Awaited<ReturnType<typeof getDeveloperApps>>>;
-export type GetDeveloperAppsQueryError = ErrorType<unknown>;
+export type GetDeveloperAppsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Apps owned by the caller or by organizations the caller administers.
@@ -400,7 +545,15 @@ export type GetDeveloperAppsQueryError = ErrorType<unknown>;
  */
 export function useGetDeveloperApps<
   TData = Awaited<ReturnType<typeof getDeveloperApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperApps>>, TError, TData>> &
@@ -424,7 +577,15 @@ export function useGetDeveloperApps<
  */
 export function useGetDeveloperApps<
   TData = Awaited<ReturnType<typeof getDeveloperApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperApps>>, TError, TData>> &
@@ -448,7 +609,15 @@ export function useGetDeveloperApps<
  */
 export function useGetDeveloperApps<
   TData = Awaited<ReturnType<typeof getDeveloperApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperApps>>, TError, TData>>;
@@ -464,7 +633,15 @@ export function useGetDeveloperApps<
  */
 export function useGetDeveloperApps<
   TData = Awaited<ReturnType<typeof getDeveloperApps>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeveloperApps>>, TError, TData>>;
@@ -507,7 +684,17 @@ export const postDeveloperApps = (
 export const getPostDeveloperAppsMutationKey = () => ['postDeveloperApps'] as const;
 
 export const getPostDeveloperAppsMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -546,14 +733,37 @@ export type PostDeveloperAppsMutationResult = NonNullable<
   Awaited<ReturnType<typeof postDeveloperApps>>
 >;
 export type PostDeveloperAppsMutationBody = BodyType<AppCreate>;
-export type PostDeveloperAppsMutationError = ErrorType<HTTPValidationError>;
+export type PostDeveloperAppsMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostDeveloperAppsMutationVariables = { data: BodyType<AppCreate> };
 
 /**
  * Register an app. It starts unapproved: open-tier scopes only, a user cap and an "unverified" consent screen.
  * @summary Create App
  */
-export const usePostDeveloperApps = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostDeveloperApps = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postDeveloperApps>>,
@@ -591,13 +801,31 @@ export const getGetDeveloperAppsByAppIdQueryKey = (appId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getDeveloperAppsByAppId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | NotFoundResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | BadGatewayResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetDeveloperAppsByAppIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getDeveloperAppsByAppId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   appId: string,
   options?: {
@@ -628,12 +856,30 @@ export const getGetDeveloperAppsByAppIdQueryOptions = <
 export type GetDeveloperAppsByAppIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getDeveloperAppsByAppId>>
 >;
-export type GetDeveloperAppsByAppIdQueryError = ErrorType<HTTPValidationError>;
+export type GetDeveloperAppsByAppIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get App */
 export function useGetDeveloperAppsByAppId<
   TData = Awaited<ReturnType<typeof getDeveloperAppsByAppId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   appId: string,
   options: {
@@ -657,7 +903,16 @@ export function useGetDeveloperAppsByAppId<
 /** @summary Get App */
 export function useGetDeveloperAppsByAppId<
   TData = Awaited<ReturnType<typeof getDeveloperAppsByAppId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   appId: string,
   options?: {
@@ -681,7 +936,16 @@ export function useGetDeveloperAppsByAppId<
 /** @summary Get App */
 export function useGetDeveloperAppsByAppId<
   TData = Awaited<ReturnType<typeof getDeveloperAppsByAppId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   appId: string,
   options?: {
@@ -697,7 +961,16 @@ export function useGetDeveloperAppsByAppId<
 /** @summary Get App */
 export function useGetDeveloperAppsByAppId<
   TData = Awaited<ReturnType<typeof getDeveloperAppsByAppId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   appId: string,
   options?: {
@@ -720,8 +993,10 @@ export function useGetDeveloperAppsByAppId<
 }
 
 /**
- * Change an app. Asking for approval-tier scopes beyond those approved sends an approved app back to review;
- * until then it keeps the scopes it was approved for.
+ * Change an app. A change of where users are sent or what they are shown (name, logo, homepage, privacy policy,
+ * redirect, post-logout or web origin URIs) makes a verified app unverified until it is reviewed again: the warning
+ * and the user cap return and its approval-tier scopes stop. An approval-tier scope beyond those approved takes
+ * effect only after an approval request and a review. Every change of a reviewed field changes review_version.
  * @summary Update App
  */
 export const patchDeveloperAppsByAppId = (
@@ -745,7 +1020,17 @@ export const patchDeveloperAppsByAppId = (
 export const getPatchDeveloperAppsByAppIdMutationKey = () => ['patchDeveloperAppsByAppId'] as const;
 
 export const getPatchDeveloperAppsByAppIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -784,19 +1069,41 @@ export type PatchDeveloperAppsByAppIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof patchDeveloperAppsByAppId>>
 >;
 export type PatchDeveloperAppsByAppIdMutationBody = BodyType<AppUpdate>;
-export type PatchDeveloperAppsByAppIdMutationError = ErrorType<HTTPValidationError>;
+export type PatchDeveloperAppsByAppIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PatchDeveloperAppsByAppIdMutationVariables = {
   appId: string;
   data: BodyType<AppUpdate>;
 };
 
 /**
- * Change an app. Asking for approval-tier scopes beyond those approved sends an approved app back to review;
- * until then it keeps the scopes it was approved for.
+ * Change an app. A change of where users are sent or what they are shown (name, logo, homepage, privacy policy,
+ * redirect, post-logout or web origin URIs) makes a verified app unverified until it is reviewed again: the warning
+ * and the user cap return and its approval-tier scopes stop. An approval-tier scope beyond those approved takes
+ * effect only after an approval request and a review. Every change of a reviewed field changes review_version.
  * @summary Update App
  */
 export const usePatchDeveloperAppsByAppId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -836,7 +1143,16 @@ export const getDeleteDeveloperAppsByAppIdMutationKey = () =>
   ['deleteDeveloperAppsByAppId'] as const;
 
 export const getDeleteDeveloperAppsByAppIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -875,7 +1191,16 @@ export type DeleteDeveloperAppsByAppIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteDeveloperAppsByAppId>>
 >;
 
-export type DeleteDeveloperAppsByAppIdMutationError = ErrorType<HTTPValidationError>;
+export type DeleteDeveloperAppsByAppIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteDeveloperAppsByAppIdMutationVariables = { appId: string };
 
 /**
@@ -883,7 +1208,16 @@ export type DeleteDeveloperAppsByAppIdMutationVariables = { appId: string };
  * @summary Delete App
  */
 export const useDeleteDeveloperAppsByAppId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -924,7 +1258,17 @@ export const getPostDeveloperAppsByAppIdSecretMutationKey = () =>
   ['postDeveloperAppsByAppIdSecret'] as const;
 
 export const getPostDeveloperAppsByAppIdSecretMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -963,7 +1307,17 @@ export type PostDeveloperAppsByAppIdSecretMutationResult = NonNullable<
   Awaited<ReturnType<typeof postDeveloperAppsByAppIdSecret>>
 >;
 
-export type PostDeveloperAppsByAppIdSecretMutationError = ErrorType<HTTPValidationError>;
+export type PostDeveloperAppsByAppIdSecretMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostDeveloperAppsByAppIdSecretMutationVariables = { appId: string };
 
 /**
@@ -972,7 +1326,17 @@ export type PostDeveloperAppsByAppIdSecretMutationVariables = { appId: string };
  * @summary Rotate App Secret
  */
 export const usePostDeveloperAppsByAppIdSecret = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -994,7 +1358,8 @@ export const usePostDeveloperAppsByAppIdSecret = <
   return useMutation(getPostDeveloperAppsByAppIdSecretMutationOptions(options), queryClient);
 };
 /**
- * Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification.
+ * Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification, unless one was
+ * given in an earlier request. An approved app asks again for approval-tier scopes added since.
  * @summary Request Approval
  */
 export const postDeveloperAppsByAppIdApprovalRequest = (
@@ -1019,7 +1384,17 @@ export const getPostDeveloperAppsByAppIdApprovalRequestMutationKey = () =>
   ['postDeveloperAppsByAppIdApprovalRequest'] as const;
 
 export const getPostDeveloperAppsByAppIdApprovalRequestMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1058,18 +1433,39 @@ export type PostDeveloperAppsByAppIdApprovalRequestMutationResult = NonNullable<
   Awaited<ReturnType<typeof postDeveloperAppsByAppIdApprovalRequest>>
 >;
 export type PostDeveloperAppsByAppIdApprovalRequestMutationBody = BodyType<ApprovalRequest>;
-export type PostDeveloperAppsByAppIdApprovalRequestMutationError = ErrorType<HTTPValidationError>;
+export type PostDeveloperAppsByAppIdApprovalRequestMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostDeveloperAppsByAppIdApprovalRequestMutationVariables = {
   appId: string;
   data: BodyType<ApprovalRequest>;
 };
 
 /**
- * Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification.
+ * Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification, unless one was
+ * given in an earlier request. An approved app asks again for approval-tier scopes added since.
  * @summary Request Approval
  */
 export const usePostDeveloperAppsByAppIdApprovalRequest = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1112,13 +1508,29 @@ export const getGetDeveloperServiceAccountsQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getDeveloperServiceAccounts>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | NotFoundResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | BadGatewayResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetDeveloperServiceAccountsQueryOptions = <
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccounts>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<
     UseQueryOptions<Awaited<ReturnType<typeof getDeveloperServiceAccounts>>, TError, TData>
@@ -1145,7 +1557,15 @@ export const getGetDeveloperServiceAccountsQueryOptions = <
 export type GetDeveloperServiceAccountsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getDeveloperServiceAccounts>>
 >;
-export type GetDeveloperServiceAccountsQueryError = ErrorType<unknown>;
+export type GetDeveloperServiceAccountsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Service accounts owned by the caller or by organizations the caller administers.
@@ -1153,7 +1573,15 @@ export type GetDeveloperServiceAccountsQueryError = ErrorType<unknown>;
  */
 export function useGetDeveloperServiceAccounts<
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccounts>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<
@@ -1179,7 +1607,15 @@ export function useGetDeveloperServiceAccounts<
  */
 export function useGetDeveloperServiceAccounts<
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccounts>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1205,7 +1641,15 @@ export function useGetDeveloperServiceAccounts<
  */
 export function useGetDeveloperServiceAccounts<
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccounts>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1223,7 +1667,15 @@ export function useGetDeveloperServiceAccounts<
  */
 export function useGetDeveloperServiceAccounts<
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccounts>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1270,7 +1722,17 @@ export const getPostDeveloperServiceAccountsMutationKey = () =>
   ['postDeveloperServiceAccounts'] as const;
 
 export const getPostDeveloperServiceAccountsMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1309,7 +1771,17 @@ export type PostDeveloperServiceAccountsMutationResult = NonNullable<
   Awaited<ReturnType<typeof postDeveloperServiceAccounts>>
 >;
 export type PostDeveloperServiceAccountsMutationBody = BodyType<ServiceAccountCreate>;
-export type PostDeveloperServiceAccountsMutationError = ErrorType<HTTPValidationError>;
+export type PostDeveloperServiceAccountsMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostDeveloperServiceAccountsMutationVariables = {
   data: BodyType<ServiceAccountCreate>;
 };
@@ -1320,7 +1792,17 @@ export type PostDeveloperServiceAccountsMutationVariables = {
  * @summary Create Service Account
  */
 export const usePostDeveloperServiceAccounts = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1364,13 +1846,31 @@ export const getGetDeveloperServiceAccountsBySaIdQueryKey = (saId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getDeveloperServiceAccountsBySaId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | NotFoundResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | BadGatewayResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetDeveloperServiceAccountsBySaIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccountsBySaId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   saId: string,
   options?: {
@@ -1409,12 +1909,30 @@ export const getGetDeveloperServiceAccountsBySaIdQueryOptions = <
 export type GetDeveloperServiceAccountsBySaIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getDeveloperServiceAccountsBySaId>>
 >;
-export type GetDeveloperServiceAccountsBySaIdQueryError = ErrorType<HTTPValidationError>;
+export type GetDeveloperServiceAccountsBySaIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Service Account */
 export function useGetDeveloperServiceAccountsBySaId<
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccountsBySaId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   saId: string,
   options: {
@@ -1442,7 +1960,16 @@ export function useGetDeveloperServiceAccountsBySaId<
 /** @summary Get Service Account */
 export function useGetDeveloperServiceAccountsBySaId<
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccountsBySaId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   saId: string,
   options?: {
@@ -1470,7 +1997,16 @@ export function useGetDeveloperServiceAccountsBySaId<
 /** @summary Get Service Account */
 export function useGetDeveloperServiceAccountsBySaId<
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccountsBySaId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   saId: string,
   options?: {
@@ -1490,7 +2026,16 @@ export function useGetDeveloperServiceAccountsBySaId<
 /** @summary Get Service Account */
 export function useGetDeveloperServiceAccountsBySaId<
   TData = Awaited<ReturnType<typeof getDeveloperServiceAccountsBySaId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   saId: string,
   options?: {
@@ -1542,7 +2087,16 @@ export const getDeleteDeveloperServiceAccountsBySaIdMutationKey = () =>
   ['deleteDeveloperServiceAccountsBySaId'] as const;
 
 export const getDeleteDeveloperServiceAccountsBySaIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1581,12 +2135,30 @@ export type DeleteDeveloperServiceAccountsBySaIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteDeveloperServiceAccountsBySaId>>
 >;
 
-export type DeleteDeveloperServiceAccountsBySaIdMutationError = ErrorType<HTTPValidationError>;
+export type DeleteDeveloperServiceAccountsBySaIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteDeveloperServiceAccountsBySaIdMutationVariables = { saId: string };
 
 /** @summary Delete Service Account */
 export const useDeleteDeveloperServiceAccountsBySaId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1633,7 +2205,17 @@ export const getPostDeveloperServiceAccountsBySaIdKeysMutationKey = () =>
   ['postDeveloperServiceAccountsBySaIdKeys'] as const;
 
 export const getPostDeveloperServiceAccountsBySaIdKeysMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1672,7 +2254,17 @@ export type PostDeveloperServiceAccountsBySaIdKeysMutationResult = NonNullable<
   Awaited<ReturnType<typeof postDeveloperServiceAccountsBySaIdKeys>>
 >;
 export type PostDeveloperServiceAccountsBySaIdKeysMutationBody = BodyType<ServiceAccountKeys>;
-export type PostDeveloperServiceAccountsBySaIdKeysMutationError = ErrorType<HTTPValidationError>;
+export type PostDeveloperServiceAccountsBySaIdKeysMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostDeveloperServiceAccountsBySaIdKeysMutationVariables = {
   saId: string;
   data: BodyType<ServiceAccountKeys>;
@@ -1683,7 +2275,17 @@ export type PostDeveloperServiceAccountsBySaIdKeysMutationVariables = {
  * @summary Replace Service Account Keys
  */
 export const usePostDeveloperServiceAccountsBySaIdKeys = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1730,7 +2332,17 @@ export const getPostDeveloperServiceAccountsBySaIdSecretMutationKey = () =>
   ['postDeveloperServiceAccountsBySaIdSecret'] as const;
 
 export const getPostDeveloperServiceAccountsBySaIdSecretMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1769,7 +2381,17 @@ export type PostDeveloperServiceAccountsBySaIdSecretMutationResult = NonNullable
   Awaited<ReturnType<typeof postDeveloperServiceAccountsBySaIdSecret>>
 >;
 
-export type PostDeveloperServiceAccountsBySaIdSecretMutationError = ErrorType<HTTPValidationError>;
+export type PostDeveloperServiceAccountsBySaIdSecretMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostDeveloperServiceAccountsBySaIdSecretMutationVariables = { saId: string };
 
 /**
@@ -1777,7 +2399,17 @@ export type PostDeveloperServiceAccountsBySaIdSecretMutationVariables = { saId: 
  * @summary Rotate Service Account Secret
  */
 export const usePostDeveloperServiceAccountsBySaIdSecret = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
