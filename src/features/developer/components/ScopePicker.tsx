@@ -84,24 +84,21 @@ export const ScopePicker: React.FC<{
  * The owner of a new app or service account: the user, or an organization they administer. The
  * user's other organizations are listed too, disabled, with the reason in words (a native option
  * cannot hold an icon), so a member who is not an organization admin sees why they are missing.
- * The API refuses them as well.
+ * The API refuses them as well. `hint` (what the choice means) gives way to the reason when an
+ * organization is locked, so the field shows one hint.
  */
 export const OwnerSelect: React.FC<
   {
     organizations: readonly Organization[];
     id: string;
+    hint: string;
   } & React.SelectHTMLAttributes<HTMLSelectElement>
-> = ({ organizations, id, ...props }) => {
+> = ({ organizations, id, hint, ...props }) => {
   const locked = organizations.some((org) => !org.is_org_admin);
-  const hintId = `${id}-locked`;
+  const hintId = `${id}-hint`;
   return (
     <>
-      <select
-        id={id}
-        className={inputClass}
-        aria-describedby={locked ? hintId : undefined}
-        {...props}
-      >
+      <select id={id} className={inputClass} aria-describedby={hintId} {...props}>
         <option value="user">Me (personal)</option>
         {organizations.map((org) =>
           org.is_org_admin ? (
@@ -115,12 +112,11 @@ export const OwnerSelect: React.FC<
           ),
         )}
       </select>
-      {locked && (
-        <p id={hintId} className="mt-1 text-xs text-gray-500">
-          Only an organization&apos;s admins can choose it as the owner. A FireBIM administrator can
-          make you an organization admin.
-        </p>
-      )}
+      <p id={hintId} className="mt-1 text-xs text-gray-500">
+        {locked
+          ? "Only an organization's admins can choose it as the owner. A FireBIM administrator can make you an organization admin."
+          : hint}
+      </p>
     </>
   );
 };
