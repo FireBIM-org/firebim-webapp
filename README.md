@@ -182,31 +182,46 @@ through `src/utils/api-client.ts`.
 * **Idle tabs:** tokens are renewed in the background only while the user has used the tab within
   the last 15 minutes (pointer, keys, wheel, touch, clicks, form input, a dropped file, paste, the
   window getting focus or the tab becoming visible; not a pointer resting while the page changes
-  under it, scrolling, or events that scripts dispatch). Every renewal
-  keeps the session at the authorization server alive, so without this an open tab would stay
-  signed in until the session's 10-hour maximum. When nobody uses the tab, the renewal and the
-  requests that need a new token wait for the next input; the page shows no error and does not
-  redirect meanwhile. Keycloak then ends the session after its 30-minute idle limit, about 45
-  minutes after the last input; the user's return either renews the token or finds the session
-  ended (see below). A page that updates itself keeps updating for 15 minutes plus the rest of
-  the token's life, and resumes on the next movement of the mouse. An operation the user started and waits for (the IFC upload: parsing in
-  the browser, then the file, then its data) counts as use until it ends, so its last request does
-  not wait for the mouse. In a second tab that the user has not touched, the expired refresh token
+  under it, scrolling, or events that scripts dispatch). Every renewal keeps the session at the
+  authorization server alive, so without this an open tab would keep it alive up to the session's
+  maximum length and keep calling the API. When nobody uses the tab, the renewal and the requests
+  that need a new token wait for the next input; the page shows no error and does not redirect
+  meanwhile. The session then ends only after the realm's idle limit (`ssoSessionIdleTimeout`,
+  counted from the last renewal); the user's return renews the token or, after that limit, finds
+  the session ended (see below). A page that updates itself keeps updating for 15 minutes plus the
+  rest of the token's life, and resumes on the next movement of the mouse. An operation the user
+  started and waits for (the IFC upload: parsing in the browser, then the file, then its data)
+  counts as use until it ends, so its last request does not wait for the mouse. In a second tab that the user has not touched, the expired refresh token
   is replaced through the hidden iframe as long as another tab has kept the session alive.
 * **Session ended:** when the session of a page that was signed in ends (the refresh token and the
   hidden iframe are both refused), the page stays as it is, its API requests wait, and a dialog
-  (`src/components/SessionEndedDialog.tsx`) asks the user to sign in again. "Sign in again" opens
-  the sign-in in a popup (`signinPopup`, same redirect URI); the page exchanges the code with its
-  own DPoP key, the popup closes, and the waiting requests go on with the new tokens, so unsaved
-  work is kept. If someone else signs in, the app loads afresh on the dashboard for them. If the
-  popup is blocked or closed, the dialog says so and offers it again. "Sign in in this tab" is
-  the full-page sign-in, which loses unsaved changes. The popup's response is marked in the
-  `state` parameter (`url_state`): the popup cannot read the request, which is kept in the
-  opener's `sessionStorage`, so the callback page there only hands the response to the opener.
-  A fresh visit without a session, an explicit sign-out and the admin step-up still use a
-  full-page redirect. After a popup sign-in an administrator has ordinary tokens again and steps
-  up with a redirect at the next admin request. The app must not send a
-  `Cross-Origin-Opener-Policy` that cuts the popup off from the page (`same-origin`).
+  (`src/components/SessionEndedDialog.tsx`) asks the user to sign in again in a new tab. "Sign in
+  again" is a plain link (`target="_blank"`) to an authorization request the page prepared ahead
+  (`AuthSession.prepareSignInAgain`, with the previous user's address as `login_hint`, which the
+  dialog shows), so no browser blocks it. Keycloak then skips its address page, and its "Restart
+  login" keeps the hint, so a quiet second link, "Use another account", opens the same kind of
+  request without a hint for someone else. The page prepares both again when they are older than
+  ten minutes and keeps the last three rounds valid. Keycloak returns the new tab to `/auth/callback`; that page sees the request's
+  mark in the `state` parameter (`url_state` `tab`) and hands the response URL back over a
+  `BroadcastChannel` named after the request (`src/lib/auth/sign-in-tab.ts`). The original page
+  completes the sign-in with oidc-client-ts's `signinRedirectCallback` (its own state, PKCE
+  verifier and DPoP key), the dialog closes and the waiting requests go on, so unsaved work is
+  kept. The original page acknowledges the response at once and then reports how the sign-in
+  ended: on success the tab closes itself, or says that it can be closed; on a failure it says
+  so and sends the user back to the other tab; without a report within 30 seconds it only says
+  to go back to the other tab. If nobody acknowledges within 2 seconds (the original page is
+  gone), the tab loads the app at `/dashboard`. If someone else signs in, the app loads afresh on the
+  dashboard for them. A fresh visit without a session, an explicit sign-out and the admin step-up
+  still use a full-page redirect. After signing in again an administrator has ordinary tokens and
+  steps up with a redirect at the next admin request.
+* **Account not linked:** when the API answers 409 `ACCOUNT_NOT_LINKED` (the sign-in worked, but
+  the FireBIM account with this username belongs to another sign-in, for example after the
+  account at the authorization server was deleted and made again), the API client tells the auth
+  module once, and the app is replaced by one page (`src/components/AccountNotLinked.tsx`) that
+  says so, shows the address the user signed in with, asks them to contact their FireBIM
+  administrator and offers "Sign out". No further API request is sent, and the refused ones never
+  settle, so nothing shows an error or retries; a reload asks the API once more. Any other 409
+  reaches the page as before.
 * **DPoP:** tokens are bound to a WebCrypto key pair whose private key is non-extractable (kept in
   IndexedDB). Every API request carries `Authorization: DPoP <token>` and a fresh `DPoP` proof.
 * **Admin step-up:** an admin page whose `GET /users/me` says `admin_session: false`, or an admin
@@ -248,7 +263,10 @@ Both features use the same sign-in and the shared API client as the rest of the 
 `/admin` (overview), `/admin/users`, `/admin/users/[id]`, `/admin/storage`, `/admin/system` and
 `/admin/approvals` call the API's `/admin/*` routes. `/admin/approvals` is the approval queue for
 third-party apps: by status (pending first), the app's details and approval request, approve with a choice
-of approval-required scopes, reject with a note, suspend and unsuspend apps, and suspend or unsuspend a
+of approval-required scopes (the choice and Approve appear once the scope list has loaded; Suspend never
+waits for it) or reject with a note, both only for a pending request and sent with the request's
+`review_version` (a request that changed meanwhile is refused and shown again, with a message; the
+API's other refusals are explained in place), suspend and unsuspend apps, and suspend or unsuspend a
 service account by its ID. Whether the signed-in user is an admin comes from `GET /users/me` (`is_admin`),
 fetched after sign-in under the React Query key `['me']`; the "Admin" nav item and the pages are hidden
 from everyone else. A failed lookup (a 401 included) just means "not an admin": it shows no error toast and
@@ -261,10 +279,17 @@ lives in `src/features/admin/`.
 `/developer` lists the signed-in user's third-party apps (OAuth clients) and registers new ones: client
 type, exact redirect URIs, web origins, post-logout redirect URIs, device flow, scopes from
 `GET /developer/scopes` (first-party scopes are never offered; approval-required ones are marked), and an
-owner (the user or an organization they administer). A confidential app's client secret is shown once.
+owner (the user or an organization they administer; the user's other organizations are listed disabled,
+marked "organization admins only", with a hint that a FireBIM administrator can make them an organization
+admin). A confidential app's client secret is shown once.
 `/developer/apps/[id]` shows the status, user count and cap, edits or deletes the app and sends the approval
 request (a justification per approval-required scope, homepage, privacy policy, support and security
-contacts, the API terms). `/developer/service-accounts` creates client-credentials clients with a secret
+contacts, the API terms) whenever one is needed, also when an approved app adds such a scope (it stays
+approved with what was approved until the new request is reviewed). Before saving a change to an approved
+app's name, logo, homepage, privacy policy, redirect URIs, post-logout redirect URIs or web origins, it
+asks for confirmation: the change makes the app unapproved and unverified until a new request is
+approved. A confidential app is approved only with HTTPS redirect and post-logout URIs; the page warns
+before the save and above the request when it has an http:// one. `/developer/service-accounts` creates client-credentials clients with a secret
 (shown once, rotatable) or a public key (JWK/JWKS; keys with private parts are refused) and shows how to call
 the API with them. The developer page starts with the registration steps in plain words and the issuer and API addresses of
 the environment, for developers sent there by the examples. The code lives in `src/features/developer/`;

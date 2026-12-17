@@ -2055,7 +2055,11 @@ export interface paths {
     head?: never;
     /**
      * Update User
-     * @description Activate or deactivate a user. A deactivated user gets 400 "Inactive user" on every authenticated route.
+     * @description Activate or deactivate a user: the one offboarding action. A deactivated user gets 400 "Inactive user" on every
+     *     authenticated route, their personal service accounts are refused, and their Keycloak account is disabled, so they
+     *     cannot sign in or refresh tokens; re-activation enables it again. Keycloak is changed first, so a failure there
+     *     changes nothing. An administrator's Keycloak account is out of the API's reach: 409 ADMIN_ACCOUNT until a realm
+     *     administrator has removed them from the admin group in Keycloak.
      */
     patch: operations['update_user_admin_users__user_id__patch'];
     trace?: never;
@@ -2162,7 +2166,8 @@ export interface paths {
     put?: never;
     /**
      * Approve App
-     * @description Approve the app with these approval-tier scopes (each must be one the app asks for).
+     * @description Approve the app's submitted request with these approval-tier scopes: each must be one the app asks for and
+     *     justified in the request, and the request must be complete (terms, homepage, privacy policy, contacts).
      */
     post: operations['approve_app_admin_apps__app_id__approve_post'];
     delete?: never;
@@ -2392,8 +2397,10 @@ export interface paths {
     head?: never;
     /**
      * Update App
-     * @description Change an app. Asking for approval-tier scopes beyond those approved sends an approved app back to review;
-     *     until then it keeps the scopes it was approved for.
+     * @description Change an app. A change of where users are sent or what they are shown (name, logo, homepage, privacy policy,
+     *     redirect, post-logout or web origin URIs) makes a verified app unverified until it is reviewed again: the warning
+     *     and the user cap return and its approval-tier scopes stop. An approval-tier scope beyond those approved takes
+     *     effect only after an approval request and a review. Every change of a reviewed field changes review_version.
      */
     patch: operations['update_app_developer_apps__app_id__patch'];
     trace?: never;
@@ -2430,7 +2437,8 @@ export interface paths {
     put?: never;
     /**
      * Request Approval
-     * @description Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification.
+     * @description Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification, unless one was
+     *     given in an earlier request. An approved app asks again for approval-tier scopes added since.
      */
     post: operations['request_approval_developer_apps__app_id__approval_request_post'];
     delete?: never;
@@ -2836,6 +2844,8 @@ export interface components {
       status: 'unapproved' | 'pending' | 'approved' | 'rejected' | 'suspended';
       /** Verified */
       verified: boolean;
+      /** Review Version */
+      review_version: number;
       /** User Count */
       user_count: number;
       /** User Cap */
@@ -2876,6 +2886,8 @@ export interface components {
     };
     /** AppApproval */
     AppApproval: {
+      /** Review Version */
+      review_version: number;
       /** Scopes */
       scopes?: string[];
       /** Note */
@@ -2950,6 +2962,8 @@ export interface components {
       status: 'unapproved' | 'pending' | 'approved' | 'rejected' | 'suspended';
       /** Verified */
       verified: boolean;
+      /** Review Version */
+      review_version: number;
       /** User Count */
       user_count: number;
       /** User Cap */
@@ -2992,6 +3006,8 @@ export interface components {
     };
     /** AppRejection */
     AppRejection: {
+      /** Review Version */
+      review_version: number;
       /** Note */
       note: string;
     };

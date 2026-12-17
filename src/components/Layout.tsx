@@ -24,9 +24,14 @@ interface NavItem {
 interface LayoutProps {
   children: ReactNode;
   title?: string;
+  /**
+   * Only the logo in the header, no navigation and no sign-in or account controls: for the tab
+   * that signs in for another tab, which holds no session of its own.
+   */
+  logoOnly?: boolean;
 }
 
-const Layout = ({ children, title = 'FireBIM App' }: LayoutProps) => {
+const Layout = ({ children, title = 'FireBIM App', logoOnly = false }: LayoutProps) => {
   const { user, isAdmin, logout } = useAuth();
   const router = useRouter();
 
@@ -63,35 +68,36 @@ const Layout = ({ children, title = 'FireBIM App' }: LayoutProps) => {
                 </Link>
               </div>
               <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
-                {navigation.map((item) => {
-                  if (!user && item.requiresAuth) return null;
-                  if (item.requiresAdmin && !isAdmin) return null;
+                {!logoOnly &&
+                  navigation.map((item) => {
+                    if (!user && item.requiresAuth) return null;
+                    if (item.requiresAdmin && !isAdmin) return null;
 
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      className={`${
-                        isActiveRoute(router.pathname, item.href, item.matchPrefix)
-                          ? 'border-orange-500 text-gray-900'
-                          : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                      } inline-flex items-center border-b-2 px-1 pt-1 text-sm font-medium`}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>{item.name}</span>
-                        {item.href === '/lexicon' && (
-                          <span className="rounded-full border border-yellow-300 bg-yellow-100 px-1.5 py-0.5 text-[9px] font-semibold text-yellow-800 uppercase">
-                            WIP
-                          </span>
-                        )}
-                      </span>
-                    </Link>
-                  );
-                })}
+                    return (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        className={`${
+                          isActiveRoute(router.pathname, item.href, item.matchPrefix)
+                            ? 'border-orange-500 text-gray-900'
+                            : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+                        } inline-flex items-center border-b-2 px-1 pt-1 text-sm font-medium`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>{item.name}</span>
+                          {item.href === '/lexicon' && (
+                            <span className="rounded-full border border-yellow-300 bg-yellow-100 px-1.5 py-0.5 text-[9px] font-semibold text-yellow-800 uppercase">
+                              WIP
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+                    );
+                  })}
               </div>
             </div>
             <div className="hidden sm:ml-6 sm:flex sm:items-center">
-              {user ? (
+              {logoOnly ? null : user ? (
                 <div className="flex items-center space-x-4">
                   <AccountMenu username={user.username} />
                   <button onClick={logout} className="text-sm text-gray-700 hover:text-gray-900">
