@@ -1,4 +1,4 @@
-.PHONY: help install dev build lint format generate-api up up-build down logs
+.PHONY: help install dev build lint format generate-api format-openapi up up-build down logs
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -22,8 +22,11 @@ lint: ## Run oxlint
 format: ## Format source files with oxfmt
 	pnpm format
 
-generate-api: ## Regenerate TypeScript types from openapi.json
+generate-api: ## Regenerate the API client and types from openapi.json
 	pnpm generate:api
+
+format-openapi: ## Write openapi.json in its canonical form
+	pnpm format:openapi
 
 # =============================================================================
 # Docker Compose

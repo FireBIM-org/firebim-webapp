@@ -40,3 +40,9 @@
 /.oxlintrc.json              @KaareH
 /.oxfmtrc.json               @KaareH
 /vitest.config.ts            @KaareH
+
+# API client generation: generator config, the HTTP function every generated call uses,
+# and the canonical openapi.json formatter shared with firebim-api-server
+/orval.config.ts             @KaareH
+/src/api/http.ts             @KaareH
+/scripts/format_openapi.py   @KaareH
