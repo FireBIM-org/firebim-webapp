@@ -9,13 +9,15 @@ import type { App, Scope } from '../../developer/types';
 import AppReviewPanel from './AppReview';
 
 const approve = vi.fn(async (_appId: string, _body: unknown) => ({}) as App);
+const suspend = vi.fn(async (_appId: string, _note?: string) => ({}) as App);
+const unsuspend = vi.fn(async (_appId: string) => ({}) as App);
 vi.mock('../../developer/api', async (original) => ({
   ...(await original<typeof import('../../developer/api')>()),
   appReviewApi: {
     approve: (appId: string, body: unknown) => approve(appId, body),
     reject: vi.fn(),
-    suspend: vi.fn(),
-    unsuspend: vi.fn(),
+    suspend: (appId: string, note?: string) => suspend(appId, note),
+    unsuspend: (appId: string) => unsuspend(appId),
   },
 }));
 
@@ -94,6 +96,8 @@ describe('AppReviewPanel', () => {
     expect(container.textContent).toContain('Loading the list of scopes...');
     expect(checkbox()).toBeNull();
     expect(button('Update approval')).toBeUndefined();
+    // The urgent action does not wait for the catalog.
+    expect(button('Suspend')).toBeDefined();
 
     await render({ data: catalog, isError: false, refetch } as unknown as Catalog);
 
@@ -107,14 +111,40 @@ describe('AppReviewPanel', () => {
     await render({ data: undefined, isError: true, refetch } as unknown as Catalog);
 
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-      'The list of scopes could not be loaded, so this app cannot be reviewed yet.',
+      'The list of scopes could not be loaded, so the app cannot be approved yet.',
     );
     expect(button('Update approval')).toBeUndefined();
     expect(button('Approve')).toBeUndefined();
     expect(container.textContent).not.toContain('open scopes only');
+    expect(container.textContent).toContain('https://app.example/cb');
 
     await act(async () => button('Try again')?.click());
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it('suspends an app while the catalog is loading or has failed', async () => {
+    for (const isError of [false, true]) {
+      suspend.mockClear();
+      await render({ data: undefined, isError, refetch: vi.fn() } as unknown as Catalog);
+
+      await act(async () => button('Suspend')?.click());
+
+      expect(suspend).toHaveBeenCalledWith('a1', undefined);
+    }
+  });
+
+  it('unsuspends a suspended app without the catalog', async () => {
+    await render(
+      { data: undefined, isError: true, refetch: vi.fn() } as unknown as Catalog,
+      {
+        ...approvedApp,
+        status: 'suspended',
+      } as App,
+    );
+
+    await act(async () => button('Unsuspend')?.click());
+
+    expect(unsuspend).toHaveBeenCalledWith('a1');
   });
 
   it.each([

@@ -17,9 +17,11 @@ import { formatDateTime } from '../format';
 import { AdminError } from './AdminLayout';
 
 /**
- * One app's review on the approvals page. The review, with its editor of the granted scopes, is
- * mounted only once the scope catalog has loaded: the editor starts from the app's grants and the
- * catalog, and approving sends the whole list, which replaces the app's grants.
+ * One app's review on the approvals page. The app's details and Suspend (or Unsuspend), the
+ * urgent action, never wait for the scope catalog. The editor of the granted scopes and Approve
+ * do: approving sends the whole list, which replaces the app's grants, so the editor starts from
+ * the app's grants only once the catalog has loaded. While it loads it says so; on a failure it
+ * offers to try again.
  */
 export default function AppReviewPanel({
   app,
@@ -28,15 +30,7 @@ export default function AppReviewPanel({
   app: App;
   scopes: Pick<UseQueryResult<Scope[]>, 'data' | 'isError' | 'refetch'>;
 }) {
-  if (scopes.isError) {
-    return (
-      <AdminError onRetry={() => void scopes.refetch()}>
-        The list of scopes could not be loaded, so this app cannot be reviewed yet.
-      </AdminError>
-    );
-  }
-  if (!scopes.data) return <p className="text-sm text-gray-500">Loading the list of scopes...</p>;
-  return <AppReview app={app} scopes={scopes.data} />;
+  return <AppReview app={app} scopes={scopes} />;
 }
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -53,13 +47,23 @@ const Values: React.FC<{ items: readonly string[] }> = ({ items }) =>
     <span className="text-gray-400">none</span>
   );
 
-function AppReview({ app, scopes }: { app: App; scopes: readonly Scope[] }) {
-  const requested = approvalScopesOf(app.scopes, scopes);
-  const [granted, setGranted] = useState<string[]>(
-    app.status === 'approved'
+function AppReview({
+  app,
+  scopes,
+}: {
+  app: App;
+  scopes: Pick<UseQueryResult<Scope[]>, 'data' | 'isError' | 'refetch'>;
+}) {
+  const catalog = scopes.data;
+  const requested = catalog ? approvalScopesOf(app.scopes, catalog) : [];
+  // Null until the administrator changes the choice: until then it follows the app's grants, from
+  // the catalog once that has loaded.
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  const granted =
+    chosen ??
+    (app.status === 'approved'
       ? app.approved_scopes.filter((s) => requested.includes(s))
-      : requested,
-  );
+      : requested);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
   const approve = useApproveApp();
@@ -69,9 +73,7 @@ function AppReview({ app, scopes }: { app: App; scopes: readonly Scope[] }) {
   const busy = approve.isPending || reject.isPending || suspend.isPending || unsuspend.isPending;
 
   const toggle = (scope: string) =>
-    setGranted((current) =>
-      current.includes(scope) ? current.filter((s) => s !== scope) : [...current, scope],
-    );
+    setChosen(granted.includes(scope) ? granted.filter((s) => s !== scope) : [...granted, scope]);
 
   return (
     <div className="space-y-6 text-sm">
@@ -122,7 +124,15 @@ function AppReview({ app, scopes }: { app: App; scopes: readonly Scope[] }) {
       {app.status !== 'suspended' && (
         <fieldset>
           <legend className="font-medium text-gray-900">Grant approval-required scopes</legend>
-          {requested.length === 0 ? (
+          {scopes.isError ? (
+            <div className="mt-2">
+              <AdminError onRetry={() => void scopes.refetch()}>
+                The list of scopes could not be loaded, so the app cannot be approved yet.
+              </AdminError>
+            </div>
+          ) : !catalog ? (
+            <p className="mt-1 text-gray-500">Loading the list of scopes...</p>
+          ) : requested.length === 0 ? (
             <p className="mt-1 text-gray-500">The app asks for open scopes only.</p>
           ) : (
             <div className="mt-2 space-y-2">
@@ -197,19 +207,21 @@ function AppReview({ app, scopes }: { app: App; scopes: readonly Scope[] }) {
                 Reject
               </button>
             )}
-            <button
-              type="button"
-              className={primaryButtonClass}
-              disabled={busy}
-              onClick={() =>
-                approve.mutate({
-                  appId: app.id,
-                  body: { scopes: granted, ...(note.trim() ? { note: note.trim() } : {}) },
-                })
-              }
-            >
-              {app.status === 'approved' ? 'Update approval' : 'Approve'}
-            </button>
+            {catalog && (
+              <button
+                type="button"
+                className={primaryButtonClass}
+                disabled={busy}
+                onClick={() =>
+                  approve.mutate({
+                    appId: app.id,
+                    body: { scopes: granted, ...(note.trim() ? { note: note.trim() } : {}) },
+                  })
+                }
+              >
+                {app.status === 'approved' ? 'Update approval' : 'Approve'}
+              </button>
+            )}
           </>
         )}
       </div>

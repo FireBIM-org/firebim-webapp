@@ -262,7 +262,8 @@ Both features use the same sign-in and the shared API client as the rest of the 
 `/admin` (overview), `/admin/users`, `/admin/users/[id]`, `/admin/storage`, `/admin/system` and
 `/admin/approvals` call the API's `/admin/*` routes. `/admin/approvals` is the approval queue for
 third-party apps: by status (pending first), the app's details and approval request, approve with a choice
-of approval-required scopes (the choice appears once the scope list has loaded), reject a pending request
+of approval-required scopes (the choice and Approve appear once the scope list has loaded; Suspend never
+waits for it), reject a pending request
 with a note, suspend and unsuspend apps, and suspend or unsuspend a service account by its ID. Whether the signed-in user is an admin comes from `GET /users/me` (`is_admin`),
 fetched after sign-in under the React Query key `['me']`; the "Admin" nav item and the pages are hidden
 from everyone else. A failed lookup (a 401 included) just means "not an admin": it shows no error toast and
