@@ -67,7 +67,9 @@ To pick up API changes:
    (`pnpm tsc`).
 
 CI fails if `openapi.json` is not in canonical form, if it differs from the spec of the commit in
-`openapi-source.json` (that commit must be pushed to GitHub), or if the generated files don't match it.
+`openapi-source.json` (that commit must be pushed to GitHub), or if the generated files don't match it. It also
+fails when `openapi-source.json` itself is wrong: the commit must be a full SHA on the recorded ref. A recorded
+branch that was deleted after its pull request merged fails too: sync again from the branch it merged into.
 
 ## Branches and pull requests
 
