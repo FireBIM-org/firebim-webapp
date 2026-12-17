@@ -283,9 +283,12 @@ marked "organization admins only", with a hint that a FireBIM administrator can 
 admin). A confidential app's client secret is shown once.
 `/developer/apps/[id]` shows the status, user count and cap, edits or deletes the app and sends the approval
 request (a justification per approval-required scope, homepage, privacy policy, support and security
-contacts, the API terms) whenever one is needed, also when an approved app adds such a scope. Before
-saving a change to an approved app's name, logo, homepage, redirect URIs or web origins, it asks for
-confirmation: the change sends the app back to review. `/developer/service-accounts` creates client-credentials clients with a secret
+contacts, the API terms) whenever one is needed, also when an approved app adds such a scope (it stays
+approved with what was approved until the new request is reviewed). Before saving a change to an approved
+app's name, logo, homepage, privacy policy, redirect URIs, post-logout redirect URIs or web origins, it
+asks for confirmation: the change makes the app unapproved and unverified until a new request is
+approved. A confidential app is approved only with HTTPS redirect and post-logout URIs; the page warns
+before the save and above the request when it has an http:// one. `/developer/service-accounts` creates client-credentials clients with a secret
 (shown once, rotatable) or a public key (JWK/JWKS; keys with private parts are refused) and shows how to call
 the API with them. The developer page starts with the registration steps in plain words and the issuer and API addresses of
 the environment, for developers sent there by the examples. The code lives in `src/features/developer/`;

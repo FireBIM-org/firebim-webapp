@@ -32,6 +32,7 @@ import {
   appToFormValues,
   approvalScopesOf,
   canRequestApproval,
+  httpCallbacks,
   materialChanges,
   toAppUpdate,
 } from '../../../features/developer/schemas';
@@ -212,7 +213,7 @@ export default function DeveloperAppPage() {
           title="Edit app"
           description={
             app.status === 'approved'
-              ? 'Changing the name, logo, homepage, redirect URIs or web origins sends the app back to review.'
+              ? 'Changing the name, logo, homepage, privacy policy, redirect URIs, post-logout redirect URIs or web origins sends the app back to review.'
               : undefined
           }
         >
@@ -256,11 +257,20 @@ export default function DeveloperAppPage() {
         <Card
           title="Request approval"
           description={
-            app.status === 'unapproved' || app.status === 'rejected'
-              ? 'A FireBIM administrator reviews the request by hand. No audit or penetration test is needed.'
-              : 'The app asks for a scope that needs approval. Send a request for it: a FireBIM administrator reviews it by hand before the scope works.'
+            app.status === 'approved' || app.status === 'pending'
+              ? 'The app asks for a scope that needs approval. Send a request for it: a FireBIM administrator reviews it by hand before the scope works.'
+              : app.status === 'unapproved' && app.approved_scopes.length > 0
+                ? 'The reviewed details of the app changed, so it needs a new review. A FireBIM administrator reviews the request by hand.'
+                : 'A FireBIM administrator reviews the request by hand. No audit or penetration test is needed.'
           }
         >
+          {app.client_type === 'confidential' && httpCallbacks(app).length > 0 && (
+            <p role="alert" className="mb-4 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">
+              A confidential app is approved only with HTTPS redirect and post-logout URIs. Replace{' '}
+              <span className="font-mono">{joinList(httpCallbacks(app))}</span> with HTTPS addresses
+              before you send the request.
+            </p>
+          )}
           <ApprovalRequestForm
             app={app}
             approvalScopes={approvalScopes}
@@ -291,7 +301,11 @@ export default function DeveloperAppPage() {
         isOpen={toReview !== null}
         onClose={() => setToReview(null)}
         title={`Send ${app.name} back to review?`}
-        description={`You changed ${joinList(toReview?.changes ?? [])}. The app then needs a FireBIM administrator's approval again: until then it is unverified, users see a warning and the user cap applies.`}
+        description={`You changed ${joinList(toReview?.changes ?? [])}. The app then needs a new approval request and a FireBIM administrator's approval: until then it is unverified, users see a warning, the user cap applies and the scopes that need approval stop working.${
+          toReview && app.client_type === 'confidential' && httpCallbacks(toReview.update).length
+            ? ` A confidential app is approved only with HTTPS redirect and post-logout URIs, so it cannot be approved again with ${joinList(httpCallbacks(toReview.update))}.`
+            : ''
+        }`}
         confirmLabel="Save and send to review"
         cancelLabel="Keep editing"
         isLoading={updateApp.isPending}

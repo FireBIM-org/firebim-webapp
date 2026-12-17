@@ -9,6 +9,7 @@ import {
   approvalScopesOf,
   canRequestApproval,
   emptyAppForm,
+  httpCallbacks,
   materialChanges,
   parseJwks,
   redirectUriProblem,
@@ -308,22 +309,36 @@ describe('materialChanges', () => {
     );
   });
 
-  it('names a changed name, logo, homepage, redirect URI and web origin', () => {
+  it('names every reviewed field that changed', () => {
     const update = toAppUpdate({
       ...values,
       name: 'App 2',
       logo_url: '',
       homepage_url: 'https://other.example',
+      privacy_policy_url: 'https://other.example/privacy',
       redirect_uris: 'https://other.example/cb',
+      post_logout_redirect_uris: 'https://other.example/',
       web_origins: 'https://other.example',
     });
     expect(materialChanges(approved, update)).toEqual([
       'the name',
       'the logo',
       'the homepage',
+      'the privacy policy',
       'the redirect URIs',
+      'the post-logout redirect URIs',
       'the web origins',
     ]);
+  });
+
+  it('finds the http:// callbacks a confidential app cannot be approved with', () => {
+    expect(
+      httpCallbacks({
+        redirect_uris: ['https://app.example/cb', 'http://127.0.0.1/callback/'],
+        post_logout_redirect_uris: ['http://localhost:5000/'],
+      }),
+    ).toEqual(['http://127.0.0.1/callback/', 'http://localhost:5000/']);
+    expect(httpCallbacks({ redirect_uris: ['https://app.example/cb'] })).toEqual([]);
   });
 });
 
