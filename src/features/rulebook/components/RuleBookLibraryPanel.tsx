@@ -18,6 +18,7 @@ import { getRulesHealth, listRules } from '@/features/rules/api';
 
 import { getLimitErrorMessage } from '../../../utils/api-errors';
 import { deleteRule, getRule, publishRuleJson } from '../api';
+import { ruleUploadOutcome } from '../ruleUpload';
 import { getVisibleRuleLibraryGroups, useRuleBookStore, type RuleBookStore } from '../store';
 
 type Props = {
@@ -390,17 +391,15 @@ export default function RuleBookLibraryPanel({
 
       try {
         const json = await readJsonUpload(file);
-        const result = await publishRuleJson(json);
+        const outcome = ruleUploadOutcome(await publishRuleJson(json), file.name);
+        if (!outcome.saved) {
+          // A 200 with published: false: nothing was stored, so the list has not changed.
+          setRulesError(outcome.error);
+          return;
+        }
 
         await loadAvailableRules();
-
-        const label = result.label || result.rule_id || file.name;
-        const warnings = result.warnings ?? [];
-        setRuleUploadMessage(
-          warnings.length > 0
-            ? `Uploaded rule: ${label} · Warnings: ${warnings.join('; ')}`
-            : `Uploaded rule: ${label}`,
-        );
+        setRuleUploadMessage(outcome.message);
       } catch (error) {
         setRuleUploadMessage(null);
         setRulesError(
