@@ -320,7 +320,11 @@ export const deleteUsersMeAuthorizedAppsByClientId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<void>(
-    { url: `/users/me/authorized-apps/${clientId}`, method: 'DELETE', signal },
+    {
+      url: `/users/me/authorized-apps/${encodeURIComponent(String(clientId))}`,
+      method: 'DELETE',
+      signal,
+    },
     options,
   );
 };

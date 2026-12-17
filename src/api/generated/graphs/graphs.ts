@@ -395,7 +395,7 @@ export const postGraphsByGraphIdAnswers = (
 ) => {
   return apiRequest<GraphAnswersResponse>(
     {
-      url: `/graphs/${graphId}/answers`,
+      url: `/graphs/${encodeURIComponent(String(graphId))}/answers`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: graphAnswersRequest,
@@ -492,7 +492,7 @@ export const deleteGraphsByGraphId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<GraphDeleteResponse>(
-    { url: `/graphs/${graphId}`, method: 'DELETE', signal },
+    { url: `/graphs/${encodeURIComponent(String(graphId))}`, method: 'DELETE', signal },
     options,
   );
 };
@@ -574,7 +574,7 @@ export const getGraphsByGraphId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<GraphFetchResponse>(
-    { url: `/graphs/${graphId}`, method: 'GET', signal },
+    { url: `/graphs/${encodeURIComponent(String(graphId))}`, method: 'GET', signal },
     options,
   );
 };

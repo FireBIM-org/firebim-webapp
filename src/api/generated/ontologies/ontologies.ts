@@ -865,7 +865,7 @@ export const getOntologiesSyncJobsByJobId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologySyncJobResponse>(
-    { url: `/ontologies/sync/jobs/${jobId}`, method: 'GET', signal },
+    { url: `/ontologies/sync/jobs/${encodeURIComponent(String(jobId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -1378,7 +1378,11 @@ export const getOntologiesCandidatesDictionariesByCandidateId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryCandidateResponse>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}`, method: 'GET', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -1582,7 +1586,11 @@ export const deleteOntologiesCandidatesDictionariesByCandidateId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryCandidateDeleteResponse>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}`, method: 'DELETE', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}`,
+      method: 'DELETE',
+      signal,
+    },
     options,
   );
 };
@@ -1671,7 +1679,11 @@ export const getOntologiesCandidatesDictionariesByCandidateIdSummary = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryCandidateSummaryResponse>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}/summary`, method: 'GET', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/summary`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -1875,7 +1887,11 @@ export const getOntologiesCandidatesDictionariesByCandidateIdJson = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<GetOntologiesCandidatesDictionariesByCandidateIdJson200>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}/json`, method: 'GET', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/json`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -2079,7 +2095,11 @@ export const postOntologiesCandidatesDictionariesByCandidateIdValidate = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryValidationReport>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}/validate`, method: 'POST', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/validate`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };
@@ -2168,7 +2188,11 @@ export const postOntologiesCandidatesDictionariesByCandidateIdConvert = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryConversionResponse>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}/convert`, method: 'POST', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/convert`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };
@@ -2259,7 +2283,7 @@ export const postOntologiesCandidatesDictionariesByCandidateIdPublish = (
 ) => {
   return apiRequest<OntologyDictionaryConversionResponse>(
     {
-      url: `/ontologies/candidates/dictionaries/${candidateId}/publish`,
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/publish`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: ontologyDictionaryCandidatePublishRequest,
@@ -2362,7 +2386,7 @@ export const deleteOntologiesByOntologyFamilyByCountryVersionsByVersion = (
 ) => {
   return apiRequest<OntologyDeleteResponse>(
     {
-      url: `/ontologies/${ontologyFamily}/${country}/versions/${version}`,
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/${encodeURIComponent(String(version))}`,
       method: 'DELETE',
       signal,
     },
@@ -2463,7 +2487,11 @@ export const getOntologiesByOntologyFamilyByCountryVersionsByVersion = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyVersionFetchResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}/versions/${version}`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/${encodeURIComponent(String(version))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -2698,7 +2726,11 @@ export const getOntologiesByOntologyFamilyByCountry = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologySummaryResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -2913,7 +2945,11 @@ export const getOntologiesByOntologyFamilyByCountryVersions = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyVersionListResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}/versions`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -3129,7 +3165,11 @@ export const getOntologiesByOntologyFamilyByCountryVersionsLatest = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyVersionFetchResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}/versions/latest`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/latest`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -3350,7 +3390,11 @@ export const getOntologiesByOntologyFamilyByCountryVersionsStable = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyVersionFetchResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}/versions/stable`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/stable`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -3573,7 +3617,7 @@ export const getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary = (
 ) => {
   return apiRequest<OntologyVersionSummaryResponse>(
     {
-      url: `/ontologies/${ontologyFamily}/${country}/versions/${version}/summary`,
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/${encodeURIComponent(String(version))}/summary`,
       method: 'GET',
       signal,
     },
@@ -3830,7 +3874,7 @@ export const getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl = (
 ) => {
   return apiRequest<string>(
     {
-      url: `/ontologies/${ontologyFamily}/${country}/versions/${version}/ttl`,
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/${encodeURIComponent(String(version))}/ttl`,
       method: 'GET',
       signal,
     },

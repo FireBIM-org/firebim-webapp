@@ -200,7 +200,7 @@ export const getAdminUsersByUserId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<AdminUserDetail>(
-    { url: `/admin/users/${userId}`, method: 'GET', signal },
+    { url: `/admin/users/${encodeURIComponent(String(userId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -349,7 +349,7 @@ export const patchAdminUsersByUserId = (
 ) => {
   return apiRequest<AdminUser>(
     {
-      url: `/admin/users/${userId}`,
+      url: `/admin/users/${encodeURIComponent(String(userId))}`,
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       data: adminUserUpdate,
@@ -1036,7 +1036,7 @@ export const postAdminAppsByAppIdApprove = (
 ) => {
   return apiRequest<App>(
     {
-      url: `/admin/apps/${appId}/approve`,
+      url: `/admin/apps/${encodeURIComponent(String(appId))}/approve`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: appApproval,
@@ -1134,7 +1134,7 @@ export const postAdminAppsByAppIdReject = (
 ) => {
   return apiRequest<App>(
     {
-      url: `/admin/apps/${appId}/reject`,
+      url: `/admin/apps/${encodeURIComponent(String(appId))}/reject`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: appRejection,
@@ -1232,7 +1232,7 @@ export const postAdminAppsByAppIdSuspend = (
 ) => {
   return apiRequest<App>(
     {
-      url: `/admin/apps/${appId}/suspend`,
+      url: `/admin/apps/${encodeURIComponent(String(appId))}/suspend`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: suspensionNoteNull,
@@ -1326,7 +1326,7 @@ export const postAdminAppsByAppIdUnsuspend = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<App>(
-    { url: `/admin/apps/${appId}/unsuspend`, method: 'POST', signal },
+    { url: `/admin/apps/${encodeURIComponent(String(appId))}/unsuspend`, method: 'POST', signal },
     options,
   );
 };
@@ -1412,7 +1412,7 @@ export const postAdminServiceAccountsBySaIdSuspend = (
 ) => {
   return apiRequest<ServiceAccount>(
     {
-      url: `/admin/service-accounts/${saId}/suspend`,
+      url: `/admin/service-accounts/${encodeURIComponent(String(saId))}/suspend`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: suspensionNoteNull,
@@ -1508,7 +1508,11 @@ export const postAdminServiceAccountsBySaIdUnsuspend = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<ServiceAccount>(
-    { url: `/admin/service-accounts/${saId}/unsuspend`, method: 'POST', signal },
+    {
+      url: `/admin/service-accounts/${encodeURIComponent(String(saId))}/unsuspend`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };
@@ -1596,7 +1600,11 @@ export const putAdminOrganizationsByOrgIdAdminsByUserId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<void>(
-    { url: `/admin/organizations/${orgId}/admins/${userId}`, method: 'PUT', signal },
+    {
+      url: `/admin/organizations/${encodeURIComponent(String(orgId))}/admins/${encodeURIComponent(String(userId))}`,
+      method: 'PUT',
+      signal,
+    },
     options,
   );
 };
@@ -1690,7 +1698,11 @@ export const deleteAdminOrganizationsByOrgIdAdminsByUserId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<void>(
-    { url: `/admin/organizations/${orgId}/admins/${userId}`, method: 'DELETE', signal },
+    {
+      url: `/admin/organizations/${encodeURIComponent(String(orgId))}/admins/${encodeURIComponent(String(userId))}`,
+      method: 'DELETE',
+      signal,
+    },
     options,
   );
 };
@@ -1783,7 +1795,7 @@ export const postAdminOrganizationsByOrgIdOnboarding = (
 ) => {
   return apiRequest<OnboardingResult>(
     {
-      url: `/admin/organizations/${orgId}/onboarding`,
+      url: `/admin/organizations/${encodeURIComponent(String(orgId))}/onboarding`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: onboardingRequest,

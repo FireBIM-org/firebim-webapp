@@ -277,7 +277,10 @@ export const getIdsFilesById = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<IdsFileSummary>({ url: `/ids-files/${id}`, method: 'GET', signal }, options);
+  return apiRequest<IdsFileSummary>(
+    { url: `/ids-files/${encodeURIComponent(String(id))}`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetIdsFilesByIdQueryKey = (id: string) => {
@@ -422,7 +425,12 @@ export const getIdsFilesByIdDownload = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<Blob>(
-    { url: `/ids-files/${id}/download`, method: 'GET', responseType: 'blob', signal },
+    {
+      url: `/ids-files/${encodeURIComponent(String(id))}/download`,
+      method: 'GET',
+      responseType: 'blob',
+      signal,
+    },
     options,
   );
 };

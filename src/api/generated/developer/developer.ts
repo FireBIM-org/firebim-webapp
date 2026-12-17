@@ -580,7 +580,10 @@ export const getDeveloperAppsByAppId = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<App>({ url: `/developer/apps/${appId}`, method: 'GET', signal }, options);
+  return apiRequest<App>(
+    { url: `/developer/apps/${encodeURIComponent(String(appId))}`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetDeveloperAppsByAppIdQueryKey = (appId: string) => {
@@ -729,7 +732,7 @@ export const patchDeveloperAppsByAppId = (
 ) => {
   return apiRequest<App>(
     {
-      url: `/developer/apps/${appId}`,
+      url: `/developer/apps/${encodeURIComponent(String(appId))}`,
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       data: appUpdate,
@@ -823,7 +826,10 @@ export const deleteDeveloperAppsByAppId = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<void>({ url: `/developer/apps/${appId}`, method: 'DELETE', signal }, options);
+  return apiRequest<void>(
+    { url: `/developer/apps/${encodeURIComponent(String(appId))}`, method: 'DELETE', signal },
+    options,
+  );
 };
 
 export const getDeleteDeveloperAppsByAppIdMutationKey = () =>
@@ -909,7 +915,7 @@ export const postDeveloperAppsByAppIdSecret = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<ClientSecret>(
-    { url: `/developer/apps/${appId}/secret`, method: 'POST', signal },
+    { url: `/developer/apps/${encodeURIComponent(String(appId))}/secret`, method: 'POST', signal },
     options,
   );
 };
@@ -999,7 +1005,7 @@ export const postDeveloperAppsByAppIdApprovalRequest = (
 ) => {
   return apiRequest<App>(
     {
-      url: `/developer/apps/${appId}/approval-request`,
+      url: `/developer/apps/${encodeURIComponent(String(appId))}/approval-request`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: approvalRequest,
@@ -1344,7 +1350,11 @@ export const getDeveloperServiceAccountsBySaId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<ServiceAccount>(
-    { url: `/developer/service-accounts/${saId}`, method: 'GET', signal },
+    {
+      url: `/developer/service-accounts/${encodeURIComponent(String(saId))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -1519,7 +1529,11 @@ export const deleteDeveloperServiceAccountsBySaId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<void>(
-    { url: `/developer/service-accounts/${saId}`, method: 'DELETE', signal },
+    {
+      url: `/developer/service-accounts/${encodeURIComponent(String(saId))}`,
+      method: 'DELETE',
+      signal,
+    },
     options,
   );
 };
@@ -1605,7 +1619,7 @@ export const postDeveloperServiceAccountsBySaIdKeys = (
 ) => {
   return apiRequest<ServiceAccount>(
     {
-      url: `/developer/service-accounts/${saId}/keys`,
+      url: `/developer/service-accounts/${encodeURIComponent(String(saId))}/keys`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: serviceAccountKeys,
@@ -1703,7 +1717,11 @@ export const postDeveloperServiceAccountsBySaIdSecret = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<ClientSecret>(
-    { url: `/developer/service-accounts/${saId}/secret`, method: 'POST', signal },
+    {
+      url: `/developer/service-accounts/${encodeURIComponent(String(saId))}/secret`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };

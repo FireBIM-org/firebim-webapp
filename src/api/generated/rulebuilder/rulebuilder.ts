@@ -291,7 +291,7 @@ export const postRulebuilderRulesByRuleIdWorkspace = (
 ) => {
   return apiRequest<RuleBuilderWorkspaceResponse>(
     {
-      url: `/rulebuilder/rules/${ruleId}/workspace`,
+      url: `/rulebuilder/rules/${encodeURIComponent(String(ruleId))}/workspace`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: ruleBuilderWorkspaceFromRuleRequest,
@@ -385,7 +385,7 @@ export const putRulebuilderWorkspacesByWorkspaceId = (
 ) => {
   return apiRequest<RuleBuilderWorkspaceResponse>(
     {
-      url: `/rulebuilder/workspaces/${workspaceId}`,
+      url: `/rulebuilder/workspaces/${encodeURIComponent(String(workspaceId))}`,
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       data: ruleBuilderWorkspaceUpdateRequest,
@@ -477,7 +477,11 @@ export const getRulebuilderWorkspacesByWorkspaceId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleBuilderWorkspaceResponse>(
-    { url: `/rulebuilder/workspaces/${workspaceId}`, method: 'GET', signal },
+    {
+      url: `/rulebuilder/workspaces/${encodeURIComponent(String(workspaceId))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -673,7 +677,11 @@ export const deleteRulebuilderWorkspacesByWorkspaceId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleBuilderWorkspaceDeleteResponse>(
-    { url: `/rulebuilder/workspaces/${workspaceId}`, method: 'DELETE', signal },
+    {
+      url: `/rulebuilder/workspaces/${encodeURIComponent(String(workspaceId))}`,
+      method: 'DELETE',
+      signal,
+    },
     options,
   );
 };
@@ -851,7 +859,11 @@ export const postRulebuilderWorkspacesByWorkspaceIdExportRuleElements = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleBuilderExportRuleElementsResponse>(
-    { url: `/rulebuilder/workspaces/${workspaceId}/export-rule-elements`, method: 'POST', signal },
+    {
+      url: `/rulebuilder/workspaces/${encodeURIComponent(String(workspaceId))}/export-rule-elements`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };

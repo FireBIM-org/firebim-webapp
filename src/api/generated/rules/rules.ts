@@ -1854,7 +1854,7 @@ export const getRulesRuleElementsByElementId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleElementFetchResponse>(
-    { url: `/rules/rule-elements/${elementId}`, method: 'GET', signal },
+    { url: `/rules/rule-elements/${encodeURIComponent(String(elementId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -2012,7 +2012,10 @@ export const getRulesByRuleId = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<RuleFetchResponse>({ url: `/rules/${ruleId}`, method: 'GET', signal }, options);
+  return apiRequest<RuleFetchResponse>(
+    { url: `/rules/${encodeURIComponent(String(ruleId))}`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetRulesByRuleIdQueryKey = (ruleId: string) => {
@@ -2145,7 +2148,7 @@ export const getRulesByRuleIdTerms = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleTermsResponse>(
-    { url: `/rules/${ruleId}/terms`, method: 'GET', params, signal },
+    { url: `/rules/${encodeURIComponent(String(ruleId))}/terms`, method: 'GET', params, signal },
     options,
   );
 };
@@ -2388,7 +2391,10 @@ export const getRulesByRuleIdTtl = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<string>({ url: `/rules/${ruleId}/ttl`, method: 'GET', signal }, options);
+  return apiRequest<string>(
+    { url: `/rules/${encodeURIComponent(String(ruleId))}/ttl`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetRulesByRuleIdTtlQueryKey = (ruleId: string) => {
@@ -2532,7 +2538,7 @@ export const getRulesByRuleIdTtlJson = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleTtlResponse>(
-    { url: `/rules/${ruleId}/ttl.json`, method: 'GET', signal },
+    { url: `/rules/${encodeURIComponent(String(ruleId))}/ttl.json`, method: 'GET', signal },
     options,
   );
 };

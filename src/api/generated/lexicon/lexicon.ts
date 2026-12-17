@@ -230,7 +230,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionTerms = (
 ) => {
   return apiRequest<LexiconCatalogTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/terms`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/terms`,
       method: 'GET',
       params,
       signal,
@@ -484,7 +484,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId = 
 ) => {
   return apiRequest<LexiconCatalogTermResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/terms/${termId}`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/terms/${encodeURIComponent(String(termId))}`,
       method: 'GET',
       signal,
     },
@@ -1323,7 +1323,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdP
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/classes/${termId}/properties`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/classes/${encodeURIComponent(String(termId))}/properties`,
       method: 'GET',
       signal,
     },
@@ -1664,7 +1664,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdP
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/classes/${termId}/property-sets`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/classes/${encodeURIComponent(String(termId))}/property-sets`,
       method: 'GET',
       signal,
     },
@@ -2013,7 +2013,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdC
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/classes/${termId}/children`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/classes/${encodeURIComponent(String(termId))}/children`,
       method: 'GET',
       signal,
     },
@@ -2342,7 +2342,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdP
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/classes/${termId}/parents`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/classes/${encodeURIComponent(String(termId))}/parents`,
       method: 'GET',
       signal,
     },
@@ -2663,7 +2663,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTe
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/property-sets/${termId}/properties`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/property-sets/${encodeURIComponent(String(termId))}/properties`,
       method: 'GET',
       signal,
     },
@@ -3012,7 +3012,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTerm
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/properties/${termId}/classes`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/properties/${encodeURIComponent(String(termId))}/classes`,
       method: 'GET',
       signal,
     },
@@ -3353,7 +3353,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTerm
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/properties/${termId}/property-sets`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/properties/${encodeURIComponent(String(termId))}/property-sets`,
       method: 'GET',
       signal,
     },
@@ -3703,7 +3703,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTerm
   ) => {
     return apiRequest<LexiconCatalogRelatedTermsResponse>(
       {
-        url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/properties/${termId}/related-properties`,
+        url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/properties/${encodeURIComponent(String(termId))}/related-properties`,
         method: 'GET',
         signal,
       },
@@ -4534,7 +4534,7 @@ export const getLexiconMappingsByMappingId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconMappingResponse>(
-    { url: `/lexicon/mappings/${mappingId}`, method: 'GET', signal },
+    { url: `/lexicon/mappings/${encodeURIComponent(String(mappingId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -4681,7 +4681,7 @@ export const deleteLexiconMappingsByMappingId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconMappingDeleteResponse>(
-    { url: `/lexicon/mappings/${mappingId}`, method: 'DELETE', signal },
+    { url: `/lexicon/mappings/${encodeURIComponent(String(mappingId))}`, method: 'DELETE', signal },
     options,
   );
 };
@@ -4854,7 +4854,11 @@ export const getLexiconHandshakesByHandshakeId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconHandshakeResponse>(
-    { url: `/lexicon/handshakes/${handshakeId}`, method: 'GET', signal },
+    {
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -5032,7 +5036,7 @@ export const postLexiconHandshakesByHandshakeIdAccept = (
 ) => {
   return apiRequest<LexiconHandshakeResponse>(
     {
-      url: `/lexicon/handshakes/${handshakeId}/accept`,
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}/accept`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconHandshakeAcceptRequest,
@@ -5127,7 +5131,11 @@ export const postLexiconHandshakesByHandshakeIdNextNeeded = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconNextNeededResponse>(
-    { url: `/lexicon/handshakes/${handshakeId}/next-needed`, method: 'POST', signal },
+    {
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}/next-needed`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };
@@ -5216,7 +5224,7 @@ export const postLexiconHandshakesByHandshakeIdReconstruction = (
 ) => {
   return apiRequest<LexiconReconstructionResponse>(
     {
-      url: `/lexicon/handshakes/${handshakeId}/reconstruction`,
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}/reconstruction`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconHandshakeReconstructionRequest,
@@ -5314,7 +5322,7 @@ export const postLexiconHandshakesByHandshakeIdConformity = (
 ) => {
   return apiRequest<LexiconConformityCheckResponse>(
     {
-      url: `/lexicon/handshakes/${handshakeId}/conformity`,
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}/conformity`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconHandshakeConformityRequest,
@@ -5791,7 +5799,7 @@ export const getLexiconProfilesByProfileId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileResponse>(
-    { url: `/lexicon/profiles/${profileId}`, method: 'GET', signal },
+    { url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -5938,7 +5946,7 @@ export const putLexiconProfilesByProfileId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileResponse>(
-    { url: `/lexicon/profiles/${profileId}`, method: 'PUT', signal },
+    { url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}`, method: 'PUT', signal },
     options,
   );
 };
@@ -6021,7 +6029,7 @@ export const deleteLexiconProfilesByProfileId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileDeleteResponse>(
-    { url: `/lexicon/profiles/${profileId}`, method: 'DELETE', signal },
+    { url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}`, method: 'DELETE', signal },
     options,
   );
 };
@@ -6106,7 +6114,7 @@ export const postLexiconProfilesByProfileIdRulesCoverage = (
 ) => {
   return apiRequest<LexiconProfileRulesCoverageResponse>(
     {
-      url: `/lexicon/profiles/${profileId}/rules/coverage`,
+      url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}/rules/coverage`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconProfileRulesCoverageRequest,
@@ -6204,7 +6212,7 @@ export const postLexiconProfilesByProfileIdGraphCoverage = (
 ) => {
   return apiRequest<LexiconProfileGraphCoverageResponse>(
     {
-      url: `/lexicon/profiles/${profileId}/graph-coverage`,
+      url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}/graph-coverage`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconProfileGraphCoverageRequest,
@@ -6300,7 +6308,11 @@ export const getLexiconProfilesByProfileIdMappingsCandidates = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileMappingCandidatesResponse>(
-    { url: `/lexicon/profiles/${profileId}/mappings/candidates`, method: 'GET', signal },
+    {
+      url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}/mappings/candidates`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };

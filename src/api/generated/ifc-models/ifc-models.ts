@@ -283,7 +283,10 @@ export const getIfcModelsById = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<IfcModelDetail>({ url: `/ifc-models/${id}`, method: 'GET', signal }, options);
+  return apiRequest<IfcModelDetail>(
+    { url: `/ifc-models/${encodeURIComponent(String(id))}`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetIfcModelsByIdQueryKey = (id: string) => {
@@ -427,7 +430,10 @@ export const deleteIfcModelsById = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<void>({ url: `/ifc-models/${id}`, method: 'DELETE', signal }, options);
+  return apiRequest<void>(
+    { url: `/ifc-models/${encodeURIComponent(String(id))}`, method: 'DELETE', signal },
+    options,
+  );
 };
 
 export const getDeleteIfcModelsByIdMutationKey = () => ['deleteIfcModelsById'] as const;
@@ -508,7 +514,12 @@ export const getIfcModelsByIdDownload = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<Blob>(
-    { url: `/ifc-models/${id}/download`, method: 'GET', responseType: 'blob', signal },
+    {
+      url: `/ifc-models/${encodeURIComponent(String(id))}/download`,
+      method: 'GET',
+      responseType: 'blob',
+      signal,
+    },
     options,
   );
 };
@@ -670,7 +681,7 @@ export const postIfcModelsByIdDataPayload = (
 ) => {
   return apiRequest<IfcDataPayloadResponse>(
     {
-      url: `/ifc-models/${id}/data-payload`,
+      url: `/ifc-models/${encodeURIComponent(String(id))}/data-payload`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: ifcSqlDataUpload,
