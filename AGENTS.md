@@ -27,7 +27,9 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
   `localStorage`, `sessionStorage`, cookies or server code. Nothing server-side holds tokens.
 - Tokens are renewed only while the user uses the tab (input or the tab becoming visible within the last 15
   minutes, `RENEW_WHILE_ACTIVE_MS` in `src/lib/auth/session.ts`). On a tab nobody uses, a request that needs a new
-  token waits until the user's next input, so polling does not keep the session alive. Every refresh goes through
+  token waits until the user's next input, so polling does not keep the session alive. An operation the user
+  started and waits for, whose later requests can come more than 15 minutes after the click (the IFC upload), runs
+  inside `whileUserWaits()` from `src/lib/auth`; never wrap polling in it. Every refresh goes through
   `AuthSession.refresh()`, one at a time; don't add another renewal timer (the library's `automaticSilentRenew`
   stays off), because two refreshes with one rotating refresh token make Keycloak revoke the session.
 - Auth state comes from `src/contexts/AuthContext.tsx` (`useAuth`).

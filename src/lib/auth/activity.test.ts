@@ -321,6 +321,76 @@ describe('UserActivity', () => {
     expect(active()).toBe(false);
   });
 
+  describe('busyWhile', () => {
+    function deferred() {
+      let resolve: (value: string) => void = () => undefined;
+      let reject: (error: unknown) => void = () => undefined;
+      const promise = new Promise<string>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    }
+
+    it('counts as use until the task succeeds, then not', async () => {
+      const { activity, idle, active } = tracker();
+      const task = deferred();
+      const busy = activity.busyWhile(task.promise);
+      idle();
+      expect(active()).toBe(true);
+      task.resolve('done');
+      expect(await busy).toBe('done');
+      // The end of the task is not input: the tab is idle again at once.
+      expect(active()).toBe(false);
+    });
+
+    it('ends when the task fails', async () => {
+      const { activity, idle, active } = tracker();
+      const task = deferred();
+      const busy = activity.busyWhile(task.promise);
+      idle();
+      task.reject(new Error('upload failed'));
+      await expect(busy).rejects.toThrow('upload failed');
+      expect(active()).toBe(false);
+    });
+
+    it('ends when the task is aborted', async () => {
+      const { activity, idle, active } = tracker();
+      const controller = new AbortController();
+      const task = new Promise((_, reject) => {
+        controller.signal.addEventListener('abort', () => reject(controller.signal.reason));
+      });
+      const busy = activity.busyWhile(task);
+      idle();
+      expect(active()).toBe(true);
+      controller.abort();
+      await expect(busy).rejects.toThrow(/abort/i);
+      expect(active()).toBe(false);
+    });
+
+    it('counts while any of several tasks runs', async () => {
+      const { activity, idle, active } = tracker();
+      const first = deferred();
+      const second = deferred();
+      const both = [activity.busyWhile(first.promise), activity.busyWhile(second.promise)];
+      idle();
+      first.resolve('a');
+      await both[0];
+      expect(active()).toBe(true);
+      second.resolve('b');
+      await both[1];
+      expect(active()).toBe(false);
+    });
+
+    it('wakes a renewal that is already waiting for the user', async () => {
+      const { activity, idle } = tracker();
+      idle();
+      const waiting = activity.nextInput();
+      void activity.busyWhile(new Promise(() => undefined));
+      await waiting;
+    });
+  });
+
   it('wakes everyone waiting for the next input once', async () => {
     const { activity, browser } = tracker();
     const first = activity.nextInput();
@@ -462,6 +532,41 @@ describe('background renewal', () => {
     expect(await settled(request)).toBe(false);
 
     tab.setVisible(true);
+
+    expect((await request).Authorization).toBe('DPoP access-5');
+  });
+});
+
+describe('an operation the user started and waits for', () => {
+  it('keeps renewing while it runs past the window, and stops when it ends', async () => {
+    const tab = await openTab(keycloak);
+    let finish: () => void = () => undefined;
+    // An upload: parsing and sending the file take an hour after the drop, without input.
+    const upload = tab.session.busyWhile(
+      new Promise<void>((resolve) => (finish = resolve)).then(() =>
+        tab.session.authHeaders('post', 'https://api.example/ifc-models/m1/data-payload'),
+      ),
+    );
+
+    await elapse(60 * MINUTE);
+    // Renewed every 4 minutes throughout, so the last step finds a valid token and does not
+    // wait for the mouse.
+    expect(keycloak.presented).toHaveLength(15);
+    finish();
+    expect((await upload).Authorization).toBe('DPoP access-16');
+
+    // The upload is over and nobody has touched the tab since the drop: renewals stop.
+    await elapse(25 * MINUTE);
+    expect(keycloak.presented).toHaveLength(15);
+  });
+
+  it('lets a renewal that is already waiting for the user go ahead', async () => {
+    const tab = await openTab(keycloak);
+    await elapse(20 * MINUTE);
+    const request = tab.session.authHeaders('get', API_URL);
+    expect(await settled(request)).toBe(false);
+
+    void tab.session.busyWhile(new Promise(() => undefined));
 
     expect((await request).Authorization).toBe('DPoP access-5');
   });

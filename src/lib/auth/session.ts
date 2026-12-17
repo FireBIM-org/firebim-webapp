@@ -39,7 +39,7 @@ export interface AuthSessionDeps {
   location: () => string;
   navigate: (url: string) => void;
   /** When the user last used this tab. */
-  activity: Pick<UserActivity, 'activeWithin' | 'nextInput'>;
+  activity: Pick<UserActivity, 'activeWithin' | 'nextInput' | 'busyWhile'>;
 }
 
 /**
@@ -226,6 +226,11 @@ export class AuthSession {
       Authorization: `${scheme} ${user.access_token}`,
       ...(proof ? { DPoP: proof } : {}),
     };
+  }
+
+  /** See UserActivity.busyWhile: only for an operation the user started and is waiting for. */
+  busyWhile<T>(task: Promise<T>): Promise<T> {
+    return this.deps.activity.busyWhile(task);
   }
 
   /** Whether a step-up may start now: only for admins, and not again right after one. */

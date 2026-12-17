@@ -33,7 +33,11 @@ const offline = () => new TypeError('Failed to fetch');
 const iframeTimeout = () => new ErrorTimeout('IFrame timed out without a response');
 
 /** A tab in use. Idle tabs are tested in activity.test.ts. */
-const inUse = { activeWithin: () => true, nextInput: () => new Promise<void>(() => undefined) };
+const inUse = {
+  activeWithin: () => true,
+  nextInput: () => new Promise<void>(() => undefined),
+  busyWhile: <T>(task: Promise<T>) => task,
+};
 
 function fakeManager(overrides: Partial<Record<keyof UserManagerLike, unknown>> = {}) {
   const expiring: Array<() => void> = [];

@@ -53,6 +53,14 @@ export function getAuthSession(): AuthSession | null {
   return session;
 }
 
+/**
+ * Keeps the session renewing while `task` runs: for an operation the user started and is waiting
+ * for (UserActivity.busyWhile), never for polling. On the server, just the task.
+ */
+export function whileUserWaits<T>(task: Promise<T>): Promise<T> {
+  return getAuthSession()?.busyWhile(task) ?? task;
+}
+
 /** The current path, to return to after a sign-in. */
 export function currentPath(): string {
   if (typeof window === 'undefined') return '/dashboard';

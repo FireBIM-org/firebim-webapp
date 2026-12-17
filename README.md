@@ -189,7 +189,9 @@ through `src/utils/api-client.ts`.
   minutes after the last input; the user's return either renews the token or finds the session
   ended and goes to sign in (unsaved changes on the page are lost then). A page that updates
   itself keeps updating for 15 minutes plus the rest of the token's life, and resumes on the next
-  movement of the mouse. In a second tab that the user has not touched, the expired refresh token
+  movement of the mouse. An operation the user started and waits for (the IFC upload: parsing in
+  the browser, then the file, then its data) counts as use until it ends, so its last request does
+  not wait for the mouse. In a second tab that the user has not touched, the expired refresh token
   is replaced through the hidden iframe as long as another tab has kept the session alive.
 * **DPoP:** tokens are bound to a WebCrypto key pair whose private key is non-extractable (kept in
   IndexedDB). Every API request carries `Authorization: DPoP <token>` and a fresh `DPoP` proof.

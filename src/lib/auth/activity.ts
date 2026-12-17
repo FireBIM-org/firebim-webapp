@@ -40,6 +40,7 @@ type Target = Pick<EventTarget, 'addEventListener'>;
  */
 export class UserActivity {
   private last: number;
+  private busy = 0;
   private x: number | undefined;
   private y: number | undefined;
   private next: Promise<void> | null = null;
@@ -79,9 +80,25 @@ export class UserActivity {
     );
   }
 
-  /** Whether the user did something within the last `ms` milliseconds. */
+  /** Whether the user did something within the last `ms` milliseconds, or is waiting (busyWhile). */
   activeWithin(ms: number): boolean {
-    return this.now() - this.last < ms;
+    return this.busy > 0 || this.now() - this.last < ms;
+  }
+
+  /**
+   * Counts the tab as in use while `task` runs, for an operation the user started and is waiting
+   * for, whose later requests may come long after the click (an upload that parses and sends a
+   * large model). Never for polling or anything else the page does by itself. Ends when the task
+   * settles, whether it succeeds, fails or is aborted; a renewal already waiting starts at once.
+   */
+  async busyWhile<T>(task: Promise<T>): Promise<T> {
+    this.busy += 1;
+    this.wake?.();
+    try {
+      return await task;
+    } finally {
+      this.busy -= 1;
+    }
   }
 
   /** Resolves on the user's next input in this tab (or when it becomes visible). */
