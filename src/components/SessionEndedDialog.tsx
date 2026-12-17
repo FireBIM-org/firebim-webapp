@@ -12,11 +12,27 @@ import { signinErrorMessage } from '../lib/auth/requests';
  */
 export const LINK_MAX_AGE_MS = 10 * 60_000;
 
+/** "every 24 hours", "every hour", "every 5 minutes", "every 90 seconds". */
+export function every(seconds: number): string {
+  const units: Array<[number, string]> = [
+    [3600, 'hour'],
+    [60, 'minute'],
+    [1, 'second'],
+  ];
+  const [size, unit] = units.find(([size]) => seconds >= size && seconds % size === 0) ?? [
+    1,
+    'second',
+  ];
+  const count = seconds / size;
+  return count === 1 ? `every ${unit}` : `every ${count} ${unit}s`;
+}
+
 const linkClass =
   'inline-flex w-full justify-center rounded-md bg-orange-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-500 sm:w-auto';
 
 /**
- * Shown over a signed-in page whose session has ended. The page stays as it was underneath, and
+ * Shown over a signed-in page whose session has ended, or whose API wants a more recent sign-in
+ * through the user's company (its links then carry `max_age`). The page stays as it was underneath, and
  * its requests wait, until the user has signed in again. "Sign in again" is a plain link that
  * opens Keycloak in a new tab (a link the user clicks is never blocked); its address is an
  * authorization request this page prepared and completes itself when the tab hands back the
@@ -35,6 +51,8 @@ export default function SessionEndedDialog({ session }: { session: AuthSession }
   const linkRef = useRef<HTMLAnchorElement>(null);
 
   const previousAccount = session.previousAccount();
+  const reason = session.signInAgainReason();
+  const company = reason?.kind === 'company-sign-in';
 
   // Both links: the previous user (named to Keycloak), and anyone (named to nobody).
   const prepare = useCallback(() => {
@@ -95,10 +113,12 @@ export default function SessionEndedDialog({ session }: { session: AuthSession }
               </div>
               <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
                 <DialogTitle as="h3" className="text-base font-semibold text-gray-900">
-                  Your session has ended
+                  {company ? 'Sign in again to continue' : 'Your session has ended'}
                 </DialogTitle>
                 <Description className="mt-2 text-sm text-gray-500">
-                  Sign in again in a new tab. Your work on this page is kept.
+                  {company
+                    ? `FireBIM asks for a new sign-in through your company${reason.maxAge ? ` ${every(reason.maxAge)}` : ''}. Sign in again in a new tab; your work on this page is kept.`
+                    : 'Sign in again in a new tab. Your work on this page is kept.'}
                 </Description>
                 {previousAccount && (
                   <p className="mt-1 text-sm text-gray-500">

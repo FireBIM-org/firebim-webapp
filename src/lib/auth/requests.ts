@@ -7,9 +7,12 @@ import type { AuthConfig } from './config';
  * - `register`: opens Keycloak's registration form (`prompt=create`, OIDC "Initiating User
  *   Registration"); after registering the user comes back signed in.
  * - `step-up`: for admins only. Asks for the admin scope as well; Keycloak runs the one-time code
- *   before it issues it.
+ *   before it issues it. Never with `max_age`: Keycloak would then ask a company user for a
+ *   password they do not have.
+ * - `company-sign-in`: an ordinary sign-in with `max_age` and the user's address as `login_hint`,
+ *   after the API asked for a more recent sign-in through the user's company (REAUTH_REQUIRED).
  */
-export type SigninKind = 'login' | 'register' | 'step-up';
+export type SigninKind = 'login' | 'register' | 'step-up' | 'company-sign-in';
 
 /** Kept with the PKCE state while the browser is at the authorization server. */
 export interface SigninState {
@@ -33,11 +36,15 @@ export function adminScopeRequest(config: AuthConfig): string {
   return `${config.scope} ${config.adminScope}`;
 }
 
-/** Arguments for UserManager.signinRedirect. */
+/**
+ * Arguments for UserManager.signinRedirect. `maxAge` and `loginHint` apply to `company-sign-in`
+ * only.
+ */
 export function signinRedirectArgs(
   config: AuthConfig,
   kind: SigninKind,
   returnTo: string,
+  { maxAge, loginHint }: { maxAge?: number; loginHint?: string } = {},
 ): SigninRedirectArgs {
   const state: SigninState = { returnTo: safeReturnTo(returnTo), kind };
   switch (kind) {
@@ -45,6 +52,8 @@ export function signinRedirectArgs(
       return { state, prompt: 'create' };
     case 'step-up':
       return { state, scope: adminScopeRequest(config) };
+    case 'company-sign-in':
+      return { state, max_age: maxAge ?? 0, login_hint: loginHint };
     default:
       return { state };
   }

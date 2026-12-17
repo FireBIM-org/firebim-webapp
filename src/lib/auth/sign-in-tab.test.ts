@@ -348,6 +348,130 @@ describe('a signed-in page whose session ends', () => {
   });
 });
 
+/** A page signed in as `u1` (a company user), its token valid; `inUse`: the API accepted a request. */
+async function livePage({ inUse = true } = {}) {
+  const stateStorage = new InMemoryWebStorage();
+  const manager = userManager(stateStorage);
+  const session = authSession(manager);
+  await manager.storeUser(
+    new User({
+      access_token: 'access-old',
+      refresh_token: 'refresh-old',
+      id_token: idToken('u1'),
+      token_type: 'DPoP',
+      scope: 'openid profile email',
+      profile: {
+        sub: 'u1',
+        iss: ISSUER,
+        aud: 'firebim-web',
+        exp: 0,
+        iat: 0,
+        email: 'anna@acme.test',
+      },
+      expires_at: Math.floor(Date.now() / 1000) + 300,
+    }),
+  );
+  await session.restore();
+  if (inUse) session.noteApiAccepted();
+  const blocked: string[] = [];
+  session.onBlocked((reason) => blocked.push(reason));
+  return { manager, session, stateStorage, blocked };
+}
+
+describe('a company sign-in older than the API accepts (401 REAUTH_REQUIRED)', () => {
+  it('on a page in use: waits, offers links with max_age, and resumes after the new sign-in', async () => {
+    const { session, blocked } = await livePage();
+
+    const waiting = session.companySignInRequired(86400, '/rulebuilder');
+
+    expect(session.hasEnded()).toBe(true);
+    expect(session.signInAgainReason()).toEqual({ kind: 'company-sign-in', maxAge: 86400 });
+    expect(navigations).toEqual([]);
+    // No token renewal: it would keep the old sign-in's time.
+    expect(tokenRequests).toEqual([]);
+    const link = new URL(await session.prepareSignInAgain());
+    expect(link.searchParams.get('max_age')).toBe('86400');
+    expect(link.searchParams.get('login_hint')).toBe('anna@acme.test');
+    expect(link.searchParams.get('scope')).toBe('openid');
+    const another = new URL(await session.prepareSignInAgain({ anotherAccount: true }));
+    expect(another.searchParams.get('max_age')).toBe('86400');
+    expect(another.searchParams.get('login_hint')).toBeNull();
+
+    expect(await handOver(callbackFor(link.href))).toBe(true);
+    expect((await waiting).access_token).toBe('access-new');
+    expect(session.hasEnded()).toBe(false);
+
+    // The API refuses again right after it: no second round, the app is blocked.
+    let settled = false;
+    void session.companySignInRequired(86400, '/rulebuilder').then(() => (settled = true));
+    expect(blocked).toEqual(['company-sign-in-unconfirmed']);
+    expect(session.hasEnded()).toBe(false);
+    expect(await pending(session.authHeaders('get', API_URL))).toBe(true);
+    expect(settled).toBe(false);
+  });
+
+  it('while the app is starting: a full-page sign-in with max_age and the address, no dialog', async () => {
+    const { session, stateStorage, blocked } = await livePage({ inUse: false });
+
+    const waiting = session.companySignInRequired(60, '/rulebuilder?x=1');
+    void session.companySignInRequired(60, '/rulebuilder?x=1');
+
+    await vi.waitFor(() => expect(navigations).toHaveLength(1));
+    const url = new URL(navigations[0]);
+    expect(`${url.origin}${url.pathname}`).toBe(metadata.authorization_endpoint);
+    expect(url.searchParams.get('max_age')).toBe('60');
+    expect(url.searchParams.get('login_hint')).toBe('anna@acme.test');
+    expect(url.searchParams.get('scope')).toBe('openid');
+    expect(url.searchParams.get('prompt')).toBeNull();
+    const stored = JSON.parse(
+      stateStorage.getItem(`oidc.${url.searchParams.get('state')}`) ?? '{}',
+    ) as {
+      data?: unknown;
+    };
+    expect(stored.data).toEqual({ kind: 'company-sign-in', returnTo: '/rulebuilder?x=1' });
+    expect(session.hasEnded()).toBe(false);
+    expect(await pending(waiting)).toBe(true);
+
+    // Back on the callback, the same page: the API refusing again now blocks instead of looping.
+    const callback = `${APP}/auth/callback?${new URLSearchParams({ code: 'code-1', state: url.searchParams.get('state') ?? '' })}`;
+    expect(await session.completeSignIn(callback)).toEqual({
+      kind: 'company-sign-in',
+      returnTo: '/rulebuilder?x=1',
+    });
+    void session.companySignInRequired(60, '/rulebuilder?x=1');
+    expect(blocked).toEqual(['company-sign-in-unconfirmed']);
+    expect(navigations).toHaveLength(1);
+  });
+
+  it('asks an administrator for the code without max_age (the step-up never carries it)', async () => {
+    const { session } = await livePage({ inUse: false });
+    session.setKnownAdmin(true);
+
+    void session.signIn('step-up', '/admin/users', { maxAge: 60 });
+
+    await vi.waitFor(() => expect(navigations).toHaveLength(1));
+    const url = new URL(navigations[0]);
+    expect(url.searchParams.get('scope')).toBe('openid firebim:admin');
+    expect(url.searchParams.get('max_age')).toBeNull();
+    expect(url.searchParams.get('login_hint')).toBeNull();
+  });
+
+  it('changes nothing once the app is blocked, and joins a session that already ended', async () => {
+    const notLinked = await livePage();
+    notLinked.session.accountNotLinked();
+    expect(await pending(notLinked.session.companySignInRequired(60, '/rulebuilder'))).toBe(true);
+    expect(notLinked.session.hasEnded()).toBe(false);
+    expect(navigations).toEqual([]);
+
+    const { session, request } = await endedPage();
+    void session.companySignInRequired(60, '/rulebuilder');
+    // The page already waits for a sign-in, which re-authenticates in any case.
+    expect(session.signInAgainReason()).toEqual({ kind: 'session-ended' });
+    expect(await handOver(callbackFor(await session.prepareSignInAgain()))).toBe(true);
+    expect((await request).Authorization).toBe('DPoP access-new');
+  });
+});
+
 describe('the callback page in the sign-in tab', () => {
   it('learns that the page that prepared the request is gone', async () => {
     const url = `${APP}/auth/callback?code=c&state=nobody%3B${SIGN_IN_TAB_URL_STATE}`;

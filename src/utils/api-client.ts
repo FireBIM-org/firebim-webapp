@@ -184,6 +184,25 @@ export interface ApiAuth {
   stepUp(returnTo: string): void;
   /** The API refused the sign-in as not linked to the FireBIM account: stop sending requests. */
   accountNotLinked(): void;
+  /** The API accepted a request: the page may hold the user's work from now on. */
+  noteApiAccepted(): void;
+  /**
+   * The API wants a more recent sign-in through the user's company. Resolves with new tokens when
+   * the request should be repeated; never settles when the page goes to sign in, or is blocked.
+   */
+  companySignInRequired(maxAge: number | null, returnTo: string): Promise<unknown>;
+}
+
+/** 401: the company sign-in behind the token is too old; a token renewal does not change that. */
+const REAUTH_REQUIRED = 'REAUTH_REQUIRED';
+
+/** The sign-in age the API asks for: `max_age` in the body, else in the challenge. */
+function requiredMaxAge(data: unknown, headers: unknown): number | null {
+  const fromBody = (data as { max_age?: unknown } | undefined)?.max_age;
+  if (typeof fromBody === 'number' && Number.isFinite(fromBody) && fromBody >= 0) return fromBody;
+  const challenge = headerValue(headers, 'www-authenticate') ?? '';
+  const match = /max_age="?(\d+)"?/.exec(challenge);
+  return match ? Number(match[1]) : null;
 }
 
 /** 409: the sign-in is valid, but the FireBIM account with its username belongs to another one. */
@@ -248,7 +267,10 @@ export class ApiClient {
     });
 
     this.axiosInstance.interceptors.response.use(
-      (response) => response,
+      (response) => {
+        if (!response.config.skipAuth) this.auth()?.noteApiAccepted();
+        return response;
+      },
       (error: unknown) => this.handleError(error),
     );
   }
@@ -261,6 +283,12 @@ export class ApiClient {
     const { status, headers, data } = error.response;
     const code = (data as { code?: unknown } | undefined)?.code;
 
+    if (status === 401 && code === REAUTH_REQUIRED) {
+      // Not a token problem: no renewal (it keeps the sign-in's time and would be refused again).
+      // Also for background lookups (skipAuthRedirect): no request can succeed until then.
+      await auth.companySignInRequired(requiredMaxAge(data, headers), this.returnTo());
+      return this.axiosInstance.request({ ...config });
+    }
     if (status === 401) {
       // The API asks for a server-provided nonce in the proof (RFC 9449 section 9).
       const nonce = headerValue(headers, 'dpop-nonce');

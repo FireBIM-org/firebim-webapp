@@ -210,6 +210,19 @@ through `src/utils/api-client.ts`.
   dashboard for them. A fresh visit without a session, an explicit sign-out and the admin step-up
   still use a full-page redirect. After signing in again an administrator has ordinary tokens and
   steps up with a redirect at the next admin request.
+* **Company sign-in age:** the API refuses a token whose sign-in through a company's identity
+  provider is older than its limit (401 `REAUTH_REQUIRED`, `max_age` in the body and in the
+  `WWW-Authenticate` challenge). A token renewal keeps the sign-in's time, so the API client
+  does not renew: `AuthSession.companySignInRequired` signs in again with `max_age` and the
+  user's address as `login_hint`, which passes through the company's sign-in without a page
+  while the user is still signed in there. While the app is starting (the API has accepted no
+  request of the page yet) that is a full-page sign-in back to the same address; on a page in
+  use the request waits and the session-ended dialog offers it in a new tab, titled "Sign in
+  again to continue" ("FireBIM asks for a new sign-in through your company every 24 hours"),
+  both links carrying `max_age`. If the API still refuses within a minute of such a sign-in, the
+  app is replaced by a page with "Try again" and "Sign out"
+  (`src/components/CompanySignInUnconfirmed.tsx`) and sends no further requests. The admin
+  step-up never carries `max_age`: an administrator signs in again first, then steps up.
 * **Account not linked:** when the API answers 409 `ACCOUNT_NOT_LINKED` (the sign-in worked, but
   the FireBIM account with this username belongs to another sign-in, for example after the
   account at the authorization server was deleted and made again), the API client tells the auth

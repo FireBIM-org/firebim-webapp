@@ -315,13 +315,14 @@ describe('AuthSession.accountNotLinked', () => {
     const { auth } = session(manager);
     await auth.restore();
     const listener = vi.fn();
-    auth.onAccountNotLinked(listener);
+    auth.onBlocked(listener);
 
     auth.accountNotLinked();
     auth.accountNotLinked();
 
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(auth.isAccountNotLinked()).toBe(true);
+    expect(listener).toHaveBeenCalledWith('account-not-linked');
+    expect(auth.blockedReason()).toBe('account-not-linked');
     let answered = false;
     void auth.authHeaders('get', 'https://api.example/ifc-models').then(() => (answered = true));
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -341,6 +342,49 @@ describe('AuthSession.accountNotLinked', () => {
     manager.expire();
 
     expect(manager.signinSilent).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthSession.companySignInRequired', () => {
+  it('blocks only right after a company sign-in; a later refusal asks for one again', async () => {
+    let now = 1_000_000;
+    const manager = fakeManager({
+      signinCallback: vi.fn(async () =>
+        user({ refresh_token: 'r1', userState: { kind: 'company-sign-in', returnTo: '/x' } }),
+      ),
+    });
+    const { auth } = session(manager, () => now);
+    await auth.completeSignIn('https://app.example/auth/callback?code=c&state=s');
+    auth.noteApiAccepted();
+
+    now += 30_000;
+    void auth.companySignInRequired(60, '/x');
+    expect(auth.blockedReason()).toBe('company-sign-in-unconfirmed');
+
+    const later = session(fakeManager({ signinCallback: manager.signinCallback }), () => now).auth;
+    await later.completeSignIn('https://app.example/auth/callback?code=c2&state=s2');
+    later.noteApiAccepted();
+    now += REDIRECT_COOLDOWN_MS + 1;
+    void later.companySignInRequired(60, '/x');
+    expect(later.blockedReason()).toBeNull();
+    expect(later.signInAgainReason()).toEqual({ kind: 'company-sign-in', maxAge: 60 });
+  });
+
+  it('keeps the renewal timer from refreshing while the page waits (no token request)', async () => {
+    const manager = fakeManager({ getUser: vi.fn(async () => user({ refresh_token: 'r1' })) });
+    const { auth } = session(manager);
+    await auth.restore();
+    auth.noteApiAccepted();
+    void auth.companySignInRequired(86400, '/x');
+
+    manager.expire();
+    const fromUnauthorized = auth.refresh();
+
+    expect(manager.signinSilent).not.toHaveBeenCalled();
+    let settled = false;
+    void fromUnauthorized.then(() => (settled = true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(settled).toBe(false);
   });
 });
 
