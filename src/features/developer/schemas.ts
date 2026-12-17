@@ -259,14 +259,38 @@ export function approvalScopesOf(names: readonly string[], scopes: readonly Scop
   return names.filter((name) => approval.has(name));
 }
 
-/** Whether the developer can send (or resend) an approval request for the app now. */
+/**
+ * Whether the app needs an approval request from the developer now: it is unapproved or rejected,
+ * or it asks for an approval-required scope that is not approved and that no submitted request
+ * justifies. The last case covers an approved app that adds such a scope, also once that change
+ * has put it back into the queue: an administrator must never review a scope without a request.
+ */
 export function canRequestApproval(app: App, scopes: readonly Scope[]): boolean {
   if (app.status === 'unapproved' || app.status === 'rejected') return true;
-  // An approved app that asks for more approval-required scopes needs a new review.
-  if (app.status === 'approved') {
-    return approvalScopesOf(app.scopes, scopes).some((s) => !app.approved_scopes.includes(s));
-  }
-  return false;
+  if (app.status !== 'approved' && app.status !== 'pending') return false;
+  const unapproved = approvalScopesOf(app.scopes, scopes).filter(
+    (s) => !app.approved_scopes.includes(s),
+  );
+  if (app.status === 'approved') return unapproved.length > 0;
+  return unapproved.some((s) => !app.scope_justifications?.[s]?.trim());
+}
+
+const sameItems = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+
+/**
+ * What an edit changes of an approved app that sends it back to review: until an administrator
+ * approves it again it is unverified (the warning and the user cap return). The labels name the
+ * changes for the confirmation.
+ */
+export function materialChanges(app: App, update: ReturnType<typeof toAppUpdate>): string[] {
+  const changed: string[] = [];
+  if (update.name !== app.name) changed.push('the name');
+  if ((update.logo_url ?? null) !== (app.logo_url ?? null)) changed.push('the logo');
+  if ((update.homepage_url ?? null) !== (app.homepage_url ?? null)) changed.push('the homepage');
+  if (!sameItems(update.redirect_uris ?? [], app.redirect_uris)) changed.push('the redirect URIs');
+  if (!sameItems(update.web_origins ?? [], app.web_origins)) changed.push('the web origins');
+  return changed;
 }
 
 /** The approval request form; one justification per approval-required scope the app asks for. */

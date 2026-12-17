@@ -116,4 +116,17 @@ describe('AppReviewPanel', () => {
     await act(async () => button('Try again')?.click());
     expect(refetch).toHaveBeenCalled();
   });
+
+  it.each([
+    ['pending', true],
+    ['unapproved', false],
+    ['approved', false],
+    ['rejected', false],
+  ])('offers Reject for a %s app: %s', async (status, offered) => {
+    await render(
+      { data: catalog, isError: false, refetch: vi.fn() } as unknown as Catalog,
+      { ...approvedApp, status } as App,
+    );
+    expect(button('Reject') !== undefined).toBe(offered);
+  });
 });

@@ -32,9 +32,17 @@ import {
   appToFormValues,
   approvalScopesOf,
   canRequestApproval,
+  materialChanges,
   toAppUpdate,
 } from '../../../features/developer/schemas';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
+
+/** "a", "a and b", "a, b and c". */
+function joinList(items: readonly string[]): string {
+  return items.length <= 1
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
 
 const List: React.FC<{ items: readonly string[] }> = ({ items }) =>
   items.length === 0 ? (
@@ -65,6 +73,11 @@ export default function DeveloperAppPage() {
   const [newSecret, setNewSecret] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** An edit of an approved app that sends it back to review, waiting for the developer's yes. */
+  const [toReview, setToReview] = useState<{
+    update: ReturnType<typeof toAppUpdate>;
+    changes: string[];
+  } | null>(null);
 
   if (!user) return <DeveloperLoading />;
 
@@ -195,7 +208,14 @@ export default function DeveloperAppPage() {
       </Card>
 
       {editing && organizations.data && (
-        <Card title="Edit app">
+        <Card
+          title="Edit app"
+          description={
+            app.status === 'approved'
+              ? 'Changing the name, logo, homepage, redirect URIs or web origins sends the app back to review.'
+              : undefined
+          }
+        >
           <AppForm
             mode="edit"
             defaultValues={appToFormValues(app)}
@@ -204,14 +224,20 @@ export default function DeveloperAppPage() {
             isSubmitting={updateApp.isPending}
             onCancel={() => setEditing(false)}
             onSubmit={async (values) => {
-              await updateApp.mutateAsync(toAppUpdate(values));
+              const update = toAppUpdate(values);
+              const changes = app.status === 'approved' ? materialChanges(app, update) : [];
+              if (changes.length > 0) {
+                setToReview({ update, changes });
+                return;
+              }
+              await updateApp.mutateAsync(update);
               setEditing(false);
             }}
           />
         </Card>
       )}
 
-      {app.status === 'pending' && (
+      {app.status === 'pending' && !canRequestApproval(app, scopes.data) && (
         <Card title="Approval">
           <p className="text-sm text-gray-700">
             The approval request is waiting for review by a FireBIM administrator.
@@ -229,7 +255,11 @@ export default function DeveloperAppPage() {
       {canRequestApproval(app, scopes.data) && (
         <Card
           title="Request approval"
-          description="A FireBIM administrator reviews the request by hand. No audit or penetration test is needed."
+          description={
+            app.status === 'unapproved' || app.status === 'rejected'
+              ? 'A FireBIM administrator reviews the request by hand. No audit or penetration test is needed.'
+              : 'The app asks for a scope that needs approval. Send a request for it: a FireBIM administrator reviews it by hand before the scope works.'
+          }
         >
           <ApprovalRequestForm
             app={app}
@@ -255,6 +285,25 @@ export default function DeveloperAppPage() {
             },
           })
         }
+      />
+
+      <ConfirmDialog
+        isOpen={toReview !== null}
+        onClose={() => setToReview(null)}
+        title={`Send ${app.name} back to review?`}
+        description={`You changed ${joinList(toReview?.changes ?? [])}. The app then needs a FireBIM administrator's approval again: until then it is unverified, users see a warning and the user cap applies.`}
+        confirmLabel="Save and send to review"
+        cancelLabel="Keep editing"
+        isLoading={updateApp.isPending}
+        onConfirm={() => {
+          if (!toReview) return;
+          updateApp.mutate(toReview.update, {
+            onSuccess: () => {
+              setToReview(null);
+              setEditing(false);
+            },
+          });
+        }}
       />
 
       <ConfirmDialog

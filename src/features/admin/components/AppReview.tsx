@@ -180,7 +180,8 @@ function AppReview({ app, scopes }: { app: App; scopes: readonly Scope[] }) {
             >
               Suspend
             </button>
-            {app.status !== 'rejected' && app.status !== 'approved' && (
+            {/* Only a submitted request can be rejected (the API refuses the rest). */}
+            {app.status === 'pending' && (
               <button
                 type="button"
                 className={secondaryButtonClass}

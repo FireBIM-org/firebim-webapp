@@ -262,8 +262,8 @@ Both features use the same sign-in and the shared API client as the rest of the 
 `/admin` (overview), `/admin/users`, `/admin/users/[id]`, `/admin/storage`, `/admin/system` and
 `/admin/approvals` call the API's `/admin/*` routes. `/admin/approvals` is the approval queue for
 third-party apps: by status (pending first), the app's details and approval request, approve with a choice
-of approval-required scopes, reject with a note, suspend and unsuspend apps, and suspend or unsuspend a
-service account by its ID. Whether the signed-in user is an admin comes from `GET /users/me` (`is_admin`),
+of approval-required scopes (the choice appears once the scope list has loaded), reject a pending request
+with a note, suspend and unsuspend apps, and suspend or unsuspend a service account by its ID. Whether the signed-in user is an admin comes from `GET /users/me` (`is_admin`),
 fetched after sign-in under the React Query key `['me']`; the "Admin" nav item and the pages are hidden
 from everyone else. A failed lookup (a 401 included) just means "not an admin": it shows no error toast and
 does not redirect to the login. That flag is cosmetic: the API decides who is an admin (the admin
@@ -280,7 +280,9 @@ marked "organization admins only", with a hint that a FireBIM administrator can 
 admin). A confidential app's client secret is shown once.
 `/developer/apps/[id]` shows the status, user count and cap, edits or deletes the app and sends the approval
 request (a justification per approval-required scope, homepage, privacy policy, support and security
-contacts, the API terms). `/developer/service-accounts` creates client-credentials clients with a secret
+contacts, the API terms) whenever one is needed, also when an approved app adds such a scope. Before
+saving a change to an approved app's name, logo, homepage, redirect URIs or web origins, it asks for
+confirmation: the change sends the app back to review. `/developer/service-accounts` creates client-credentials clients with a secret
 (shown once, rotatable) or a public key (JWK/JWKS; keys with private parts are refused) and shows how to call
 the API with them. The developer page starts with the registration steps in plain words and the issuer and API addresses of
 the environment, for developers sent there by the examples. The code lives in `src/features/developer/`;

@@ -9,6 +9,7 @@ import {
   approvalScopesOf,
   canRequestApproval,
   emptyAppForm,
+  materialChanges,
   parseJwks,
   redirectUriProblem,
   selectableScopes,
@@ -256,12 +257,72 @@ describe('approval request', () => {
   it('is offered when unapproved, rejected, or approved with new approval scopes', () => {
     expect(canRequestApproval(app(), scopes)).toBe(true);
     expect(canRequestApproval(app({ status: 'rejected' }), scopes)).toBe(true);
-    expect(canRequestApproval(app({ status: 'pending' }), scopes)).toBe(false);
+    expect(
+      canRequestApproval(
+        app({ status: 'pending', scope_justifications: { 'demo:approved': 'Why.' } }),
+        scopes,
+      ),
+    ).toBe(false);
     expect(canRequestApproval(app({ status: 'suspended' }), scopes)).toBe(false);
     expect(
       canRequestApproval(app({ status: 'approved', approved_scopes: ['demo:approved'] }), scopes),
     ).toBe(false);
     expect(canRequestApproval(app({ status: 'approved' }), scopes)).toBe(true);
+  });
+
+  it('is offered for a pending app whose approval scope no request justifies', () => {
+    // An approved app that added the scope, which put it back into the queue without a request.
+    const added = app({ status: 'pending', approved_scopes: [], scope_justifications: {} });
+    expect(canRequestApproval(added, scopes)).toBe(true);
+    const submitted = app({
+      status: 'pending',
+      scope_justifications: { 'demo:approved': 'Shows the demo resource to its users.' },
+    });
+    expect(canRequestApproval(submitted, scopes)).toBe(false);
+    const nothingNew = app({ status: 'pending', scopes: ['models:read'] });
+    expect(canRequestApproval(nothingNew, scopes)).toBe(false);
+  });
+});
+
+describe('materialChanges', () => {
+  const approved = app({
+    status: 'approved',
+    name: 'App',
+    homepage_url: 'https://app.example',
+    logo_url: 'https://app.example/logo.png',
+  });
+  const values = {
+    ...emptyAppForm,
+    name: 'App',
+    redirect_uris: 'https://app.example/cb',
+    web_origins: 'https://app.example',
+    homepage_url: 'https://app.example',
+    logo_url: 'https://app.example/logo.png',
+    scopes: ['models:read'],
+  };
+
+  it('finds nothing when only other fields change', () => {
+    expect(materialChanges(approved, toAppUpdate({ ...values, description: 'New text' }))).toEqual(
+      [],
+    );
+  });
+
+  it('names a changed name, logo, homepage, redirect URI and web origin', () => {
+    const update = toAppUpdate({
+      ...values,
+      name: 'App 2',
+      logo_url: '',
+      homepage_url: 'https://other.example',
+      redirect_uris: 'https://other.example/cb',
+      web_origins: 'https://other.example',
+    });
+    expect(materialChanges(approved, update)).toEqual([
+      'the name',
+      'the logo',
+      'the homepage',
+      'the redirect URIs',
+      'the web origins',
+    ]);
   });
 });
 
