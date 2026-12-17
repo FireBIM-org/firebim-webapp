@@ -11,9 +11,9 @@ import React, {
   ReactNode,
 } from 'react';
 
+import { getUsersMe } from '../api/generated/authentication/authentication';
 import SessionEndedDialog from '../components/SessionEndedDialog';
 import { currentPath, getAuthSession } from '../lib/auth';
-import apiClient from '../utils/api-client';
 
 export interface AuthUser {
   id: string;
@@ -61,7 +61,7 @@ export const meQueryOptions = (subject: string, elevated = false) =>
     // A background lookup: on any failure (a 401 included) the user is simply treated as a
     // non-admin, without an error toast or a sign-in redirect. Session expiry is handled by the
     // API client's refresh-on-401 in the pages' own calls.
-    queryFn: () => apiClient.getCurrentUser({ skipAuthRedirect: true }),
+    queryFn: ({ signal }) => getUsersMe({ skipAuthRedirect: true }, signal),
     staleTime: 5 * 60 * 1000,
     meta: { suppressErrorToast: true },
   });

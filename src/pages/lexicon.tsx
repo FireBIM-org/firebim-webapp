@@ -2740,7 +2740,7 @@ export default function LexiconPage() {
 
     try {
       const [health, apiRules] = await Promise.all([getRulesHealth(), listRules()]);
-      setRulesApiOnline(Boolean(health.ok || health.status === 'ok'));
+      setRulesApiOnline(health.status === 'ok');
       setAvailableRules(apiRules);
     } catch (error) {
       setRulesApiOnline(false);

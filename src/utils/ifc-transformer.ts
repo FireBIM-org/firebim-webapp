@@ -6,9 +6,7 @@ import {
   extractQuantitiesOnDemand,
 } from '@ifc-lite/parser';
 
-import { components } from '../types/api';
-
-type LexiconExecutionProfile = components['schemas']['LexiconExecutionProfile'];
+import type { LexiconExecutionProfile } from '@/api/generated/model';
 
 export interface TransformedEntity {
   id: string;

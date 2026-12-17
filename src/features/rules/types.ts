@@ -3,10 +3,7 @@
 import type { RulesHealthResponse } from '@/api/generated/model';
 
 /** GET /rules/health. */
-export type RuleHealthResponse = RulesHealthResponse & {
-  /** Never sent by the API; declared only because the rule book and the lexicon still read it. */
-  ok?: undefined;
-};
+export type RuleHealthResponse = RulesHealthResponse;
 
 export type RuleElementType = 'start' | 'decision' | 'derive' | 'end';
 

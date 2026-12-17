@@ -15,8 +15,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { RuleBuilderWorkspace, RuleBuilderWorkspaceSummary } from '@/api/generated/model';
+import type { LexiconRuleTermValidationIssue as RuleTermValidationIssue } from '@/api/generated/model';
 import type { RuleListItem } from '@/features/rules/types';
-import type { RuleTermValidationIssue } from '@/utils/api-client';
 
 import {
   getRulebuilderWorkspaces,

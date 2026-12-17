@@ -32,8 +32,8 @@ jobs:
       - name: Generated API client is up to date
         run: |
           pnpm generate:api
-          if [ -n "$(git status --porcelain -- src/api/generated src/types/api.ts)" ]; then
-            git status --short -- src/api/generated src/types/api.ts
+          if [ -n "$(git status --porcelain -- src/api/generated)" ]; then
+            git status --short -- src/api/generated
             echo "::error::The generated API client does not match openapi.json. Run \`make generate-api\` and commit the result."
             exit 1
           fi

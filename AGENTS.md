@@ -16,9 +16,8 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
 
 - No `any` or implicit types.
 - Pages go in `src/pages/`, shared components in `src/components/`.
-- Make backend calls with the generated functions and hooks in `src/api/generated/` (see API client below). Code not
-  yet moved to them uses the shared Axios instance in `src/utils/api-client.ts` (`apiClient.http`, or
-  `requestJson`/`requestRaw` for fetch-style code); both go through the same instance. The browser calls the API directly at `NEXT_PUBLIC_API_HOST`;
+- Make backend calls with the generated functions and hooks in `src/api/generated/` (see API client below). They go
+  through the shared Axios instance in `src/utils/api-client.ts`. The browser calls the API directly at `NEXT_PUBLIC_API_HOST`;
   the client adds the DPoP-bound access token and a proof per request and refreshes once on a 401. Never call
   the API with plain `fetch`.
 - The app, the API and the authorization server (Keycloak) are separate origins. The API's CORS settings decide
@@ -44,8 +43,7 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
 ## API client (`openapi.json`)
 
 `openapi.json` is a copy of the spec generated in `firebim-api-server`. [orval](https://orval.dev) generates the API
-client from it into `src/api/generated/` (`orval.config.ts`); `src/types/api.ts` is still generated too, for the code
-not yet moved to the client. Never edit `openapi.json` or the generated files by hand.
+client from it into `src/api/generated/` (`orval.config.ts`). Never edit `openapi.json` or the generated files by hand.
 
 - One folder per API tag (`src/api/generated/ifc-models/`, `rules/`, …), and the schema types in
   `src/api/generated/model/`.
@@ -56,6 +54,8 @@ not yet moved to the client. Never edit `openapi.json` or the generated files by
   refresh on a 401). Per-call Axios options go in the last argument, e.g. `{ skipAuthRedirect: true }`.
 - The generated query keys start with the request path (`['/admin/users', params]`). To refresh everything under a
   path after a change, use `queryClient.invalidateQueries(queriesUnder('/admin/'))` from `src/api/query.ts`.
+- Code written against error messages uses `withHttpErrorMessage`/`httpStatus` from `src/api/errors.ts`, which turn a
+  generated call's HTTP error into an `Error` with the response body (or a message of its own).
 - Feature code that turns API data into UI or domain types stays in the feature. Don't write request or response
   types for API calls by hand; fix the spec in `firebim-api-server` instead.
 

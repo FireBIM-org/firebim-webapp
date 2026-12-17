@@ -44,8 +44,8 @@ vi.mock('../lib/auth', () => ({
   currentPath: () => '/rulebuilder?x=1',
 }));
 vi.mock('next/router', () => ({ useRouter: () => ({ push, asPath: '/rulebuilder?x=1' }) }));
-vi.mock('../utils/api-client', () => ({
-  default: { getCurrentUser: () => new Promise(() => undefined) },
+vi.mock('../api/generated/authentication/authentication', () => ({
+  getUsersMe: () => new Promise(() => undefined),
 }));
 
 /** A protected page with unsaved work: a counter in component state. */
