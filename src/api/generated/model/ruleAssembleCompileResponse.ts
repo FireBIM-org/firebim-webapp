@@ -4,10 +4,10 @@
  * FireBIM API
  * OpenAPI spec version: 0.1.0
  */
-import type { RuleAssembleCompileResponseRule } from './ruleAssembleCompileResponseRule';
+import type { RuleJson } from './ruleJson';
 
 export interface RuleAssembleCompileResponse {
-  rule?: RuleAssembleCompileResponseRule;
+  rule?: RuleJson | null;
   rule_id: string;
   element_count?: number;
   ttl?: string;

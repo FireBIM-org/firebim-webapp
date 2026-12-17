@@ -5,4 +5,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type RuleFetchResponseRule = { [key: string]: unknown } | null;
+/**
+ * POST /ids-files: the file is stored.
+ */
+export interface IdsFileUploadResponse {
+  id: string;
+}

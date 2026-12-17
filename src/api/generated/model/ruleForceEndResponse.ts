@@ -4,11 +4,11 @@
  * FireBIM API
  * OpenAPI spec version: 0.1.0
  */
-import type { RuleForceEndResponseRule } from './ruleForceEndResponseRule';
+import type { RuleJson } from './ruleJson';
 
 export interface RuleForceEndResponse {
   updated: boolean;
   filled_count: number;
   created_node_ids: string[];
-  rule: RuleForceEndResponseRule;
+  rule: RuleJson;
 }

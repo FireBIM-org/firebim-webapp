@@ -5,4 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type RuleForceEndResponseRule = { [key: string]: unknown };
+export interface OntologyDictionaryCandidateDeleteResponse {
+  deleted: boolean;
+  candidate_id: string;
+}

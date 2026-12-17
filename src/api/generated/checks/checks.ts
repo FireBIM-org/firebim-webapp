@@ -30,6 +30,7 @@ import type {
   CheckDiagnosticResponse,
   CheckRunRequest,
   CheckSimpleRunResponse,
+  ChecksHealthResponse,
   HTTPValidationError,
 } from '../model';
 
@@ -59,7 +60,10 @@ export const getChecksHealth = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/checks/health`, method: 'GET', signal }, options);
+  return apiRequest<ChecksHealthResponse>(
+    { url: `/checks/health`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetChecksHealthQueryKey = () => {

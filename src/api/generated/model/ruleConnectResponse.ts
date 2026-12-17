@@ -4,11 +4,11 @@
  * FireBIM API
  * OpenAPI spec version: 0.1.0
  */
-import type { RuleConnectResponseRule } from './ruleConnectResponseRule';
+import type { RuleJson } from './ruleJson';
 
 export interface RuleConnectResponse {
   updated: boolean;
   overwritten: boolean;
   previous_target_id?: string | null;
-  rule: RuleConnectResponseRule;
+  rule: RuleJson;
 }

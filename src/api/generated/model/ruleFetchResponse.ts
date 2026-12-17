@@ -4,12 +4,12 @@
  * FireBIM API
  * OpenAPI spec version: 0.1.0
  */
-import type { RuleFetchResponseRule } from './ruleFetchResponseRule';
+import type { RuleJson } from './ruleJson';
 
 export interface RuleFetchResponse {
   graph_uri: string;
   ttl?: string;
-  rule?: RuleFetchResponseRule;
+  rule?: RuleJson | null;
   success?: boolean;
   error?: string | null;
   message?: string | null;

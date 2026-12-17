@@ -5,10 +5,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { RuleAssembleResponseOpenBranchesItem } from './ruleAssembleResponseOpenBranchesItem';
-import type { RuleAssembleResponseRule } from './ruleAssembleResponseRule';
+import type { RuleJson } from './ruleJson';
 
 export interface RuleAssembleResponse {
-  rule?: RuleAssembleResponseRule;
+  rule?: RuleJson | null;
   element_count?: number;
   complete?: boolean;
   open?: boolean;

@@ -5,4 +5,4 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type RuleAssembleResponseRule = { [key: string]: unknown } | null;
+export type HealthResponseChecks = { [key: string]: string };

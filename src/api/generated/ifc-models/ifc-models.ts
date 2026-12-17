@@ -22,7 +22,15 @@ import type {
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType, BodyType } from '../../http';
-import type { BodyUploadModelIfcModelsPost, HTTPValidationError, IfcSqlDataUpload } from '../model';
+import type {
+  BodyUploadModelIfcModelsPost,
+  HTTPValidationError,
+  IfcDataPayloadResponse,
+  IfcModelDetail,
+  IfcModelSummary,
+  IfcModelUploadResponse,
+  IfcSqlDataUpload,
+} from '../model';
 
 import { apiRequest } from '../../http';
 
@@ -51,7 +59,7 @@ export const getIfcModels = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/ifc-models`, method: 'GET', signal }, options);
+  return apiRequest<IfcModelSummary[]>({ url: `/ifc-models`, method: 'GET', signal }, options);
 };
 
 export const getGetIfcModelsQueryKey = () => {
@@ -188,7 +196,7 @@ export const postIfcModels = (
   const formData = new FormData();
   formData.append(`file`, bodyUploadModelIfcModelsPost.file);
 
-  return apiRequest<unknown>(
+  return apiRequest<IfcModelUploadResponse>(
     {
       url: `/ifc-models`,
       method: 'POST',
@@ -275,7 +283,7 @@ export const getIfcModelsById = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/ifc-models/${id}`, method: 'GET', signal }, options);
+  return apiRequest<IfcModelDetail>({ url: `/ifc-models/${id}`, method: 'GET', signal }, options);
 };
 
 export const getGetIfcModelsByIdQueryKey = (id: string) => {
@@ -499,7 +507,10 @@ export const getIfcModelsByIdDownload = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/ifc-models/${id}/download`, method: 'GET', signal }, options);
+  return apiRequest<Blob>(
+    { url: `/ifc-models/${id}/download`, method: 'GET', responseType: 'blob', signal },
+    options,
+  );
 };
 
 export const getGetIfcModelsByIdDownloadQueryKey = (id: string) => {
@@ -657,7 +668,7 @@ export const postIfcModelsByIdDataPayload = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>(
+  return apiRequest<IfcDataPayloadResponse>(
     {
       url: `/ifc-models/${id}/data-payload`,
       method: 'POST',

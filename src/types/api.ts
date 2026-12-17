@@ -3717,6 +3717,15 @@ export interface components {
        */
       questions?: components['schemas']['CheckQuestion'][];
     };
+    /** CheckSolverInfo */
+    CheckSolverInfo: {
+      /** Mode */
+      mode: string;
+      /** Description */
+      description: string;
+      /** Implemented */
+      implemented: boolean;
+    };
     /** CheckTargetResult */
     CheckTargetResult: {
       /** Target Node */
@@ -3756,6 +3765,22 @@ export interface components {
       evidence?: {
         [key: string]: unknown;
       };
+    };
+    /**
+     * ChecksHealthResponse
+     * @description GET /checks/health: the check modes and solvers this API offers.
+     */
+    ChecksHealthResponse: {
+      /** Status */
+      status: string;
+      /** Graph Uri Example */
+      graph_uri_example: string;
+      /** Modes */
+      modes: string[];
+      /** Default Solver */
+      default_solver: string;
+      /** Solvers */
+      solvers: components['schemas']['CheckSolverInfo'][];
     };
     /** ClientSecret */
     ClientSecret: {
@@ -4044,6 +4069,57 @@ export interface components {
       /** Detail */
       detail?: components['schemas']['ValidationError'][];
     };
+    /**
+     * HealthResponse
+     * @description Body of /health and /readyz (documentation only: the routes return it as a JSONResponse).
+     */
+    HealthResponse: {
+      /** Status */
+      status: string;
+      /** Checks */
+      checks: {
+        [key: string]: string;
+      };
+    };
+    /**
+     * IdsFileSummary
+     * @description An IDS file's metadata (GET /ids-files and GET /ids-files/{id}).
+     */
+    IdsFileSummary: {
+      /** Id */
+      id: string;
+      /** Filename */
+      filename: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /**
+     * IdsFileUploadResponse
+     * @description POST /ids-files: the file is stored.
+     */
+    IdsFileUploadResponse: {
+      /** Id */
+      id: string;
+    };
+    /**
+     * IfcDataPayloadResponse
+     * @description POST /ifc-models/{id}/data-payload: what was stored.
+     */
+    IfcDataPayloadResponse: {
+      /** Message */
+      message: string;
+      /** Entity Count */
+      entity_count: number;
+      /** Property Count */
+      property_count: number;
+      /** Quantity Count */
+      quantity_count: number;
+    };
     /** IfcEntityCreate */
     IfcEntityCreate: {
       /** Id */
@@ -4063,6 +4139,58 @@ export interface components {
       };
       /** Parentid */
       parentId?: string | null;
+    };
+    /**
+     * IfcModelDetail
+     * @description One IFC model's metadata (GET /ifc-models/{id}).
+     */
+    IfcModelDetail: {
+      /** Id */
+      id: string;
+      /** Filename */
+      filename: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Updated At */
+      updated_at?: string | null;
+      /** Status */
+      status: string;
+      /** Task Id */
+      task_id?: string | null;
+    };
+    /**
+     * IfcModelSummary
+     * @description An IFC model in the current user's list (GET /ifc-models).
+     */
+    IfcModelSummary: {
+      /** Id */
+      id: string;
+      /** Filename */
+      filename: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Updated At */
+      updated_at?: string | null;
+      /** Status */
+      status: string;
+    };
+    /**
+     * IfcModelUploadResponse
+     * @description POST /ifc-models: the model is stored and queued for processing.
+     */
+    IfcModelUploadResponse: {
+      /** Id */
+      id: string;
+      /** Task Id */
+      task_id?: string | null;
+      /** Status */
+      status: string;
     };
     /** IfcPropertyCreate */
     IfcPropertyCreate: {
@@ -5722,6 +5850,13 @@ export interface components {
        */
       source_resource_filename?: string | null;
     };
+    /** OntologyDictionaryCandidateDeleteResponse */
+    OntologyDictionaryCandidateDeleteResponse: {
+      /** Deleted */
+      deleted: boolean;
+      /** Candidate Id */
+      candidate_id: string;
+    };
     /** OntologyDictionaryCandidateListResponse */
     OntologyDictionaryCandidateListResponse: {
       /** Count */
@@ -6490,10 +6625,7 @@ export interface components {
     };
     /** RuleAssembleCompileResponse */
     RuleAssembleCompileResponse: {
-      /** Rule */
-      rule?: {
-        [key: string]: unknown;
-      } | null;
+      rule?: components['schemas']['RuleJson'] | null;
       /** Rule Id */
       rule_id: string;
       /**
@@ -6556,10 +6688,7 @@ export interface components {
     };
     /** RuleAssembleResponse */
     RuleAssembleResponse: {
-      /** Rule */
-      rule?: {
-        [key: string]: unknown;
-      } | null;
+      rule?: components['schemas']['RuleJson'] | null;
       /**
        * Element Count
        * @default 0
@@ -6878,10 +7007,7 @@ export interface components {
       overwritten: boolean;
       /** Previous Target Id */
       previous_target_id?: string | null;
-      /** Rule */
-      rule: {
-        [key: string]: unknown;
-      };
+      rule: components['schemas']['RuleJson'];
     };
     /** RuleDecompileRequest */
     RuleDecompileRequest: {
@@ -6890,10 +7016,7 @@ export interface components {
     };
     /** RuleDecompileResponse */
     RuleDecompileResponse: {
-      /** Rule */
-      rule?: {
-        [key: string]: unknown;
-      } | null;
+      rule?: components['schemas']['RuleJson'] | null;
       /**
        * Success
        * @default true
@@ -6949,10 +7072,7 @@ export interface components {
       updated: boolean;
       /** Previous Target Id */
       previous_target_id?: string | null;
-      /** Rule */
-      rule: {
-        [key: string]: unknown;
-      };
+      rule: components['schemas']['RuleJson'];
     };
     /** RuleDraft */
     RuleDraft: {
@@ -7238,10 +7358,7 @@ export interface components {
        * @default
        */
       ttl: string;
-      /** Rule */
-      rule?: {
-        [key: string]: unknown;
-      } | null;
+      rule?: components['schemas']['RuleJson'] | null;
       /**
        * Success
        * @default true
@@ -7284,10 +7401,71 @@ export interface components {
       filled_count: number;
       /** Created Node Ids */
       created_node_ids: string[];
-      /** Rule */
-      rule: {
+      rule: components['schemas']['RuleJson'];
+    };
+    /**
+     * RuleJson
+     * @description A rule as the API returns it (decompiled, assembled or edited): RuleDraft's fields, with `entry` unset when
+     *     the stored rule names none. Other keys are passed through.
+     */
+    RuleJson: {
+      /** Id */
+      id: string;
+      /** Entry */
+      entry?: string | null;
+      /** Elements */
+      elements?: components['schemas']['RuleJsonElement'][];
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Source */
+      source?: {
+        [key: string]: unknown;
+      } | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * RuleJsonElement
+     * @description A rule element inside a rule the API returns. Keys beyond the payload fields, such as the decompiler's
+     *     node_type, are passed through.
+     */
+    RuleJsonElement: {
+      /** Id */
+      id: string;
+      /**
+       * Element Type
+       * @default decision
+       */
+      element_type: string;
+      /** Target Class */
+      target_class?: string | null;
+      /** Property Path */
+      property_path?: string | null;
+      /** Operator */
+      operator?: string | null;
+      /** Value */
+      value?: unknown | null;
+      /**
+       * Expression
+       * @description derive elements only: expression written to property_path (see app.rules.expressions)
+       */
+      expression?: string | null;
+      /** True Path */
+      true_path?: string | null;
+      /** False Path */
+      false_path?: string | null;
+      /** Unknown Path */
+      unknown_path?: string | null;
+      /** Label */
+      label?: string | null;
+      /** Config */
+      config?: {
         [key: string]: unknown;
       };
+    } & {
+      [key: string]: unknown;
     };
     /** RuleLinkRequest */
     RuleLinkRequest: {
@@ -7571,6 +7749,20 @@ export interface components {
        * @default false
        */
       fallback: boolean;
+    };
+    /**
+     * RulesHealthResponse
+     * @description GET /rules/health: the rule builder works (it built a test rule element).
+     */
+    RulesHealthResponse: {
+      /** Status */
+      status: string;
+      /** Rule Element Id */
+      rule_element_id: string;
+      /** Target */
+      target?: string | null;
+      /** Operator */
+      operator?: string | null;
     };
     /** Scope */
     Scope: {
@@ -8019,7 +8211,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['IfcModelSummary'][];
         };
       };
     };
@@ -8043,7 +8235,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['IfcModelUploadResponse'];
         };
       };
       /** @description Validation Error */
@@ -8074,7 +8266,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['IfcModelDetail'];
         };
       };
       /** @description Validation Error */
@@ -8128,13 +8320,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Successful Response */
+      /** @description The IFC-STEP file */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/octet-stream': string;
         };
       };
       /** @description Validation Error */
@@ -8169,7 +8361,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['IfcDataPayloadResponse'];
         };
       };
       /** @description Validation Error */
@@ -8198,7 +8390,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['IdsFileSummary'][];
         };
       };
     };
@@ -8222,7 +8414,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['IdsFileUploadResponse'];
         };
       };
       /** @description Validation Error */
@@ -8253,7 +8445,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['IdsFileSummary'];
         };
       };
       /** @description Validation Error */
@@ -8278,13 +8470,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Successful Response */
+      /** @description The IDS file */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/xml': string;
         };
       };
       /** @description Validation Error */
@@ -10014,9 +10206,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            [key: string]: unknown;
-          };
+          'application/json': components['schemas']['OntologyDictionaryCandidateDeleteResponse'];
         };
       };
       /** @description Validation Error */
@@ -10078,7 +10268,9 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': {
+            [key: string]: unknown;
+          };
         };
       };
       /** @description Validation Error */
@@ -10713,7 +10905,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['RulesHealthResponse'];
         };
       };
     };
@@ -11501,7 +11693,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['ChecksHealthResponse'];
         };
       };
     };
@@ -11741,7 +11933,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['HealthResponse'];
         };
       };
       /** @description Service Unavailable */
@@ -11749,7 +11941,9 @@ export interface operations {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['HealthResponse'];
+        };
       };
     };
   };
@@ -11768,7 +11962,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': unknown;
+          'application/json': components['schemas']['HealthResponse'];
         };
       };
       /** @description Service Unavailable */
@@ -11776,7 +11970,9 @@ export interface operations {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['HealthResponse'];
+        };
       };
     };
   };

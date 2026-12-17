@@ -23,10 +23,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType, BodyType } from '../../http';
 import type {
-  DeleteOntologiesCandidatesDictionariesByCandidateId200,
+  GetOntologiesCandidatesDictionariesByCandidateIdJson200,
   HTTPValidationError,
   OntologyDeleteResponse,
   OntologyDictionaryCandidateCreateRequest,
+  OntologyDictionaryCandidateDeleteResponse,
   OntologyDictionaryCandidateListResponse,
   OntologyDictionaryCandidatePublishRequest,
   OntologyDictionaryCandidateResponse,
@@ -1580,7 +1581,7 @@ export const deleteOntologiesCandidatesDictionariesByCandidateId = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<DeleteOntologiesCandidatesDictionariesByCandidateId200>(
+  return apiRequest<OntologyDictionaryCandidateDeleteResponse>(
     { url: `/ontologies/candidates/dictionaries/${candidateId}`, method: 'DELETE', signal },
     options,
   );
@@ -1873,7 +1874,7 @@ export const getOntologiesCandidatesDictionariesByCandidateIdJson = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>(
+  return apiRequest<GetOntologiesCandidatesDictionariesByCandidateIdJson200>(
     { url: `/ontologies/candidates/dictionaries/${candidateId}/json`, method: 'GET', signal },
     options,
   );

@@ -4,10 +4,10 @@
  * FireBIM API
  * OpenAPI spec version: 0.1.0
  */
-import type { RuleDisconnectResponseRule } from './ruleDisconnectResponseRule';
+import type { RuleJson } from './ruleJson';
 
 export interface RuleDisconnectResponse {
   updated: boolean;
   previous_target_id?: string | null;
-  rule: RuleDisconnectResponseRule;
+  rule: RuleJson;
 }

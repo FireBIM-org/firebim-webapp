@@ -5,4 +5,4 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type RuleConnectResponseRule = { [key: string]: unknown };
+export type GetOntologiesCandidatesDictionariesByCandidateIdJson200 = { [key: string]: unknown };

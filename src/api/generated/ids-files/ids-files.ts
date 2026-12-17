@@ -22,7 +22,12 @@ import type {
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType, BodyType } from '../../http';
-import type { BodyUploadIdsIdsFilesPost, HTTPValidationError } from '../model';
+import type {
+  BodyUploadIdsIdsFilesPost,
+  HTTPValidationError,
+  IdsFileSummary,
+  IdsFileUploadResponse,
+} from '../model';
 
 import { apiRequest } from '../../http';
 
@@ -48,7 +53,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * @summary Get Ids Files
  */
 export const getIdsFiles = (options?: SecondParameter<typeof apiRequest>, signal?: AbortSignal) => {
-  return apiRequest<unknown>({ url: `/ids-files`, method: 'GET', signal }, options);
+  return apiRequest<IdsFileSummary[]>({ url: `/ids-files`, method: 'GET', signal }, options);
 };
 
 export const getGetIdsFilesQueryKey = () => {
@@ -185,7 +190,7 @@ export const postIdsFiles = (
   const formData = new FormData();
   formData.append(`file`, bodyUploadIdsIdsFilesPost.file);
 
-  return apiRequest<unknown>(
+  return apiRequest<IdsFileUploadResponse>(
     {
       url: `/ids-files`,
       method: 'POST',
@@ -272,7 +277,7 @@ export const getIdsFilesById = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/ids-files/${id}`, method: 'GET', signal }, options);
+  return apiRequest<IdsFileSummary>({ url: `/ids-files/${id}`, method: 'GET', signal }, options);
 };
 
 export const getGetIdsFilesByIdQueryKey = (id: string) => {
@@ -416,7 +421,10 @@ export const getIdsFilesByIdDownload = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/ids-files/${id}/download`, method: 'GET', signal }, options);
+  return apiRequest<Blob>(
+    { url: `/ids-files/${id}/download`, method: 'GET', responseType: 'blob', signal },
+    options,
+  );
 };
 
 export const getGetIdsFilesByIdDownloadQueryKey = (id: string) => {

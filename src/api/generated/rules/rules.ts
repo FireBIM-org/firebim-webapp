@@ -62,6 +62,7 @@ import type {
   RuleTtlResponse,
   RuleValidateRequest,
   RuleValidateResponse,
+  RulesHealthResponse,
 } from '../model';
 
 import { apiRequest } from '../../http';
@@ -90,7 +91,7 @@ export const getRulesHealth = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/rules/health`, method: 'GET', signal }, options);
+  return apiRequest<RulesHealthResponse>({ url: `/rules/health`, method: 'GET', signal }, options);
 };
 
 export const getGetRulesHealthQueryKey = () => {

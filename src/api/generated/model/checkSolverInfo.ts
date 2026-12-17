@@ -5,4 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type RuleDecompileResponseRule = { [key: string]: unknown } | null;
+export interface CheckSolverInfo {
+  mode: string;
+  description: string;
+  implemented: boolean;
+}
