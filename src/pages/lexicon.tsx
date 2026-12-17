@@ -19,11 +19,41 @@ import {
   RectangleGroupIcon,
   SparklesIcon,
 } from '@heroicons/react/24/outline';
+import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import type {
+  LexiconProfileResponse,
+  LexiconProfileRulesCoverageResponse,
+  LexiconRuleSimilarityMatch,
+  LexiconRuleSimilaritySourceTerm,
+  LexiconRuleSimilarityTermResult,
+  LexiconStoredProfile,
+  OntologySummaryResponse,
+  RuleTermDescriptor,
+  RuleTermLocalNameGroup,
+  RuleTermsAggregateResponse,
+  RuleTermsResponse,
+  RuleTermStats,
+} from '@/api/generated/model';
 import type { RuleRunnerItem } from '@/features/rulebook/types';
 import type { RuleListItem } from '@/features/rules/types';
 
+import {
+  deleteLexiconProfilesByProfileId,
+  postLexiconCatalogRuleOntologySimilarity,
+  postLexiconProfiles,
+  postLexiconProfilesByProfileIdRulesCoverage,
+  putLexiconProfilesByProfileId,
+} from '@/api/generated/lexicon/lexicon';
+import {
+  getOntologiesByOntologyFamilyByCountry,
+  getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary,
+  postOntologiesConversionsDictionaryJsonToTtl,
+  postOntologiesPublish,
+  postOntologiesSync,
+} from '@/api/generated/ontologies/ontologies';
+import { getRulesByRuleIdTerms, postRulesTermsAggregate } from '@/api/generated/rules/rules';
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import {
@@ -36,7 +66,6 @@ import RuleBookLibraryPanel from '@/features/rulebook/components/RuleBookLibrary
 import { useRuleBookStore, type RuleBookStore } from '@/features/rulebook/store';
 import { getRulesHealth, listRules } from '@/features/rules/api';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
-import apiClient from '@/utils/api-client';
 import { getLimitErrorMessage } from '@/utils/api-errors';
 
 type CoverageState = 'covered' | 'partial' | 'missing' | 'suggested';
@@ -109,46 +138,28 @@ type StandardDragPayload = {
   standard_id: string;
 };
 
-type RuleTermDescriptor = {
-  value: string;
-  full_iri: string;
-  namespace: string;
-  local_name: string;
-};
-
-type RuleTermLocalNameGroup = {
-  local_name: string;
-  count: number;
-  full_iris?: string[];
-  namespaces?: string[];
-};
-
-type RuleTermStats = {
-  rule_count: number;
-  element_count: number;
-  unique_target_classes: number;
-  unique_property_paths: number;
-  unique_target_property_pairs: number;
-  target_class_local_name_collisions: number;
-  property_path_local_name_collisions: number;
-};
-
-type RuleTermsResponse = {
-  rule_id: string;
-  target_classes?: RuleTermDescriptor[];
-  property_paths?: RuleTermDescriptor[];
-  target_class_local_name_groups?: RuleTermLocalNameGroup[];
-  property_path_local_name_groups?: RuleTermLocalNameGroup[];
-  stats: RuleTermStats;
-};
-
-type RuleTermsAggregateResponse = {
-  rule_ids?: string[];
-  target_classes?: RuleTermDescriptor[];
-  property_paths?: RuleTermDescriptor[];
-  target_class_local_name_groups?: RuleTermLocalNameGroup[];
-  property_path_local_name_groups?: RuleTermLocalNameGroup[];
-  stats: RuleTermStats;
+/**
+ * The terms of the selected rules: the response of POST /rules/terms/aggregate, or one built from
+ * the per-rule responses (synthesizeAggregateTerms), which has only these stats.
+ */
+type RuleTermsAggregate = Pick<
+  RuleTermsAggregateResponse,
+  | 'rule_ids'
+  | 'target_classes'
+  | 'property_paths'
+  | 'target_class_local_name_groups'
+  | 'property_path_local_name_groups'
+> & {
+  stats: Pick<
+    RuleTermStats,
+    | 'rule_count'
+    | 'element_count'
+    | 'unique_target_classes'
+    | 'unique_property_paths'
+    | 'unique_target_property_pairs'
+    | 'target_class_local_name_collisions'
+    | 'property_path_local_name_collisions'
+  >;
 };
 
 type ProfileAutosaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -163,40 +174,22 @@ type ProfileAutosaveMetrics = {
   savedAt: Date;
 };
 
-type DerivedProfileData = {
-  ontology_family?: string;
-  country?: string;
-  version?: string;
-  canonical_family_uri?: string;
-  canonical_country_uri?: string;
-  selected_ontologies?: Array<Record<string, unknown>>;
-  canonical_target_ontology?: Record<string, unknown> | null;
-  rule_ids?: string[];
-  profile?: Record<string, unknown>;
-  rule_profiles?: Array<Record<string, unknown>>;
-};
-
-type RuleCoverageProperty = {
-  target_class: string;
-  property_path: string;
-  node_ids?: string[];
-};
-
-type RuleCoverageItem = {
-  rule_id: string;
-  supported: boolean;
-  complete: boolean;
-  missing_target_classes?: string[];
-  missing_properties?: RuleCoverageProperty[];
-};
-
-type ProfileRulesCoverageResponse = {
-  profile_id: string;
-  checked_rule_ids?: string[];
-  fully_supported_rule_ids?: string[];
-  partially_supported_rules?: RuleCoverageItem[];
-  unsupported_rule_ids?: string[];
-};
+/** The parts of the saved profile record the page keeps (and checkpoints in localStorage). */
+type DerivedProfileData = Partial<
+  Pick<
+    LexiconStoredProfile,
+    | 'ontology_family'
+    | 'country'
+    | 'version'
+    | 'canonical_family_uri'
+    | 'canonical_country_uri'
+    | 'selected_ontologies'
+    | 'canonical_target_ontology'
+    | 'rule_ids'
+    | 'profile'
+    | 'rule_profiles'
+  >
+>;
 
 type CoverageCandidate = {
   missingTerm: string;
@@ -213,49 +206,6 @@ type CoverageCandidate = {
 };
 
 type NormalizedTermType = 'class' | 'subclass' | 'property' | 'set' | 'unknown';
-
-type RuleOntologySimilaritySourceTerm = {
-  term_kind: string;
-  value: string;
-  full_iri: string;
-  namespace: string;
-  local_name: string;
-  node_ids?: string[];
-};
-
-type RuleOntologySimilarityMatch = {
-  ontology_family: string;
-  country: string;
-  version: string;
-  term_id: string;
-  uri: string;
-  kind: string;
-  label?: string | null;
-  value: string;
-  full_iri: string;
-  namespace: string;
-  local_name: string;
-  score: number;
-  notes?: string[];
-};
-
-type RuleOntologySimilarityTermResult = {
-  source_term: RuleOntologySimilaritySourceTerm;
-  match_count: number;
-  matches?: RuleOntologySimilarityMatch[];
-};
-
-type RuleOntologySimilarityRuleResult = {
-  rule_id: string;
-  target_classes?: RuleOntologySimilarityTermResult[];
-  property_paths?: RuleOntologySimilarityTermResult[];
-};
-
-type RuleOntologySimilarityResponse = {
-  rule_ids?: string[];
-  limit_per_term: number;
-  results?: RuleOntologySimilarityRuleResult[];
-};
 
 type ProfileDefinitionTerm = RuleTermDescriptor & {
   id: string;
@@ -463,8 +413,22 @@ const fallbackStandards: StandardSummary[] = [
   },
 ];
 
-async function fetchWithTimeout(url: string, timeoutMs = 4500) {
-  return apiClient.requestRaw<unknown>({ url, timeout: timeoutMs });
+/**
+ * A generated API call whose HTTP error status becomes an Error with `message(status)`, as the
+ * page reported it before; other errors (network, timeout, abort) are passed on.
+ */
+async function failOnStatus<T>(request: Promise<T>, message: (status: number) => string) {
+  try {
+    return await request;
+  } catch (error) {
+    if (isAxiosError(error) && error.response) throw new Error(message(error.response.status));
+    throw error;
+  }
+}
+
+/** The HTTP status of a failed generated call, or null for a network error, timeout or abort. */
+function errorStatus(error: unknown): number | null {
+  return isAxiosError(error) && error.response ? error.response.status : null;
 }
 
 function coerceLexiconWorkflowSnapshot(input: unknown): LexiconWorkflowSnapshot | null {
@@ -594,10 +558,7 @@ function rememberRecentAutosaveProfile(profile: RecentAutosaveProfile) {
 async function deleteAutosaveProfiles(profileIds: string[]) {
   for (const profileId of profileIds) {
     try {
-      await apiClient.requestRaw<unknown>({
-        url: `/lexicon/profiles/${encodeURIComponent(profileId)}`,
-        method: 'DELETE',
-      });
+      await deleteLexiconProfilesByProfileId(profileId);
     } catch {
       // Cleanup is opportunistic; failed deletes should not block the user.
     }
@@ -884,27 +845,27 @@ async function loadOntologyStandard(
   source: StandardSource,
   timeoutMs = 15000,
 ): Promise<StandardSummary> {
-  const overviewResponse = await fetchWithTimeout(
-    `/ontologies/${source.ontology_family}/${source.country}`,
-    timeoutMs,
+  const overview: OntologySummaryResponse = await failOnStatus(
+    getOntologiesByOntologyFamilyByCountry(source.ontology_family, source.country, {
+      timeout: timeoutMs,
+    }),
+    () => `Could not load ${source.ontology_family}/${source.country}`,
   );
 
-  if (!overviewResponse.ok) {
-    throw new Error(`Could not load ${source.ontology_family}/${source.country}`);
-  }
-
-  const overview = overviewResponse.data as Record<string, unknown>;
-  const version = String(overview.default_version ?? overview.latest_version ?? 'latest');
-  const summaryResponse = await fetchWithTimeout(
-    `/ontologies/${source.ontology_family}/${source.country}/versions/${version}/summary`,
-    timeoutMs,
-  );
-
-  if (!summaryResponse.ok) {
+  const version = overview.default_version ?? overview.latest_version ?? 'latest';
+  try {
+    const summary = await getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary(
+      source.ontology_family,
+      source.country,
+      version,
+      { timeout: timeoutMs },
+    );
+    return normalizeStandardSummary(summary, source);
+  } catch (error) {
+    // Without a summary (an error status), show the standard from its overview.
+    if (errorStatus(error) === null) throw error;
     return normalizeStandardSummary({ ...overview, version, status: 'available' }, source);
   }
-
-  return normalizeStandardSummary(summaryResponse.data, source);
 }
 
 function StatusBadge({ status }: { status: CoverageState }) {
@@ -1055,13 +1016,16 @@ function StandardLibraryPanel({
     setSyncMessage(null);
     setSyncError(null);
     try {
-      const result = await apiClient.runOntologySync({
-        source_url: OFFICIAL_FIREBIM_ONTOLOGY_INDEX,
-        include_unlisted: true,
-        latest_only: true,
-        overwrite: false,
-        dry_run: false,
-      });
+      const result = await postOntologiesSync(
+        {
+          source_url: OFFICIAL_FIREBIM_ONTOLOGY_INDEX,
+          include_unlisted: true,
+          latest_only: true,
+          overwrite: false,
+          dry_run: false,
+        },
+        { timeout: 15 * 60 * 1000 },
+      );
       setSyncMessage(
         `Sync complete: ${result.published} published, ${result.current} current, ${result.failed} failed.`,
       );
@@ -1099,7 +1063,7 @@ function StandardLibraryPanel({
         ) {
           throw new Error('The JSON ontology must contain a dictionary object at its root.');
         }
-        const result = await apiClient.convertAndPublishOntologyDictionary({
+        const result = await postOntologiesConversionsDictionaryJsonToTtl({
           ontology_family: uploadFamily.trim(),
           country: uploadCountry.trim(),
           version: uploadVersion.trim(),
@@ -1115,7 +1079,7 @@ function StandardLibraryPanel({
           `${result.ontology_family}/${result.country}/${result.version} converted and published (${result.class_count} classes, ${result.property_count} properties).`,
         );
       } else {
-        const result = await apiClient.publishOntology({
+        const result = await postOntologiesPublish({
           ontology_family: uploadFamily.trim(),
           country: uploadCountry.trim(),
           version: uploadVersion.trim(),
@@ -1593,7 +1557,7 @@ function sourceTermKey(value: string) {
   return shortTermName(value).toLowerCase();
 }
 
-function sourceTermMatches(term: string, source: RuleOntologySimilaritySourceTerm) {
+function sourceTermMatches(term: string, source: LexiconRuleSimilaritySourceTerm) {
   const wanted = sourceTermKey(term);
   return [source.value, source.full_iri, source.local_name]
     .filter(Boolean)
@@ -1601,8 +1565,8 @@ function sourceTermMatches(term: string, source: RuleOntologySimilaritySourceTer
 }
 
 function matchIsExactForSource(
-  source: RuleOntologySimilaritySourceTerm,
-  match: RuleOntologySimilarityMatch,
+  source: LexiconRuleSimilaritySourceTerm,
+  match: LexiconRuleSimilarityMatch,
 ) {
   const sourceType = normalizeTermType(source.term_kind);
   const matchType = normalizeTermType(match.kind);
@@ -1623,10 +1587,8 @@ async function fetchRuleOntologyCandidates(
   const selectedRuleIds = uniqueValues(ruleIds);
   if (selectedRuleIds.length === 0) return [];
 
-  const response = await apiClient.requestRaw<unknown>({
-    url: '/lexicon/catalog/rule-ontology-similarity',
-    method: 'POST',
-    data: {
+  const similarity = await failOnStatus(
+    postLexiconCatalogRuleOntologySimilarity({
       rule_ids: selectedRuleIds,
       selected_ontologies: standards.map((standard) => ({
         ontology_family: standard.ontology_family,
@@ -1635,21 +1597,16 @@ async function fetchRuleOntologyCandidates(
       })),
       limit_per_term: limit,
       compact_terms: false,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Rule ontology similarity failed: ${response.status}`);
-  }
-
-  const similarity = response.data as RuleOntologySimilarityResponse;
+    }),
+    (status) => `Rule ontology similarity failed: ${status}`,
+  );
   const wantedTerms = terms.length > 0 ? terms : [];
   const candidates: CoverageCandidate[] = [];
 
   (similarity.results ?? []).forEach((result) => {
     const termGroups: {
       kind: CoverageCandidate['kind'];
-      items: RuleOntologySimilarityTermResult[];
+      items: LexiconRuleSimilarityTermResult[];
     }[] = [
       { kind: 'Class', items: result.target_classes ?? [] },
       { kind: 'Property', items: result.property_paths ?? [] },
@@ -1730,7 +1687,7 @@ function localNameGroups(terms: RuleTermDescriptor[]): RuleTermLocalNameGroup[] 
   }));
 }
 
-function synthesizeAggregateTerms(responses: RuleTermsResponse[]): RuleTermsAggregateResponse {
+function synthesizeAggregateTerms(responses: RuleTermsResponse[]): RuleTermsAggregate {
   const targetClasses = Array.from(
     new Map(
       responses
@@ -1774,7 +1731,7 @@ function synthesizeAggregateTerms(responses: RuleTermsResponse[]): RuleTermsAggr
 }
 
 function buildDefinitionTerms(
-  aggregate: RuleTermsAggregateResponse | null,
+  aggregate: RuleTermsAggregate | null,
   perRuleTerms: Record<string, RuleTermsResponse>,
 ): ProfileDefinitionTerm[] {
   if (!aggregate) return [];
@@ -1881,12 +1838,12 @@ function InspectResponsePanel({
     createFromRulesInspectActions[0];
   const ruleCount = rules.length;
   const ruleIds = useMemo(() => rules.map((rule) => rule.rule_id), [rules]);
-  const [aggregateTerms, setAggregateTerms] = useState<RuleTermsAggregateResponse | null>(null);
+  const [aggregateTerms, setAggregateTerms] = useState<RuleTermsAggregate | null>(null);
   const [perRuleTerms, setPerRuleTerms] = useState<Record<string, RuleTermsResponse>>({});
   const [termsLoading, setTermsLoading] = useState(false);
   const [termsError, setTermsError] = useState<string | null>(null);
   const [expandedTermId, setExpandedTermId] = useState<string | null>(null);
-  const [coverage, setCoverage] = useState<ProfileRulesCoverageResponse | null>(null);
+  const [coverage, setCoverage] = useState<LexiconProfileRulesCoverageResponse | null>(null);
   const [coverageLoading, setCoverageLoading] = useState(false);
   const [coverageError, setCoverageError] = useState<string | null>(null);
   const [coverageCandidates, setCoverageCandidates] = useState<CoverageCandidate[]>([]);
@@ -1911,27 +1868,24 @@ function InspectResponsePanel({
       try {
         const individualResponses = await Promise.all(
           ruleIds.map(async (ruleId) => {
-            const response = await apiClient.requestRaw<unknown>({
-              url: `/rules/${encodeURIComponent(ruleId)}/terms`,
-            });
-            if (!response.ok) {
-              throw new Error(`Rule terms failed for ${ruleId}: ${response.status}`);
-            }
-            return [ruleId, response.data as RuleTermsResponse] as const;
+            const terms = await failOnStatus(
+              getRulesByRuleIdTerms(ruleId),
+              (status) => `Rule terms failed for ${ruleId}: ${status}`,
+            );
+            return [ruleId, terms] as const;
           }),
         );
         const perRuleMap = Object.fromEntries(individualResponses);
-        let aggregate = synthesizeAggregateTerms(individualResponses.map(([, terms]) => terms));
+        let aggregate: RuleTermsAggregate = synthesizeAggregateTerms(
+          individualResponses.map(([, terms]) => terms),
+        );
 
         if (ruleIds.length > 1) {
-          const aggregateResponse = await apiClient.requestRaw<unknown>({
-            url: '/rules/terms/aggregate',
-            method: 'POST',
-            data: { rule_ids: ruleIds, compact_terms: false },
-          });
-
-          if (aggregateResponse.ok) {
-            aggregate = aggregateResponse.data as RuleTermsAggregateResponse;
+          try {
+            aggregate = await postRulesTermsAggregate({ rule_ids: ruleIds, compact_terms: false });
+          } catch (error) {
+            // On an error status, keep the terms built from the per-rule responses.
+            if (errorStatus(error) === null) throw error;
           }
         }
 
@@ -2054,17 +2008,12 @@ function InspectResponsePanel({
     setCandidatesError(null);
 
     try {
-      const response = await apiClient.requestRaw<unknown>({
-        url: `/lexicon/profiles/${encodeURIComponent(profileId)}/rules/coverage`,
-        method: 'POST',
-        data: { rule_ids: ruleIds },
-      });
+      const response = await failOnStatus(
+        postLexiconProfilesByProfileIdRulesCoverage(profileId, { rule_ids: ruleIds }),
+        (status) => `Rule support check failed: ${status}`,
+      );
 
-      if (!response.ok) {
-        throw new Error(`Rule support check failed: ${response.status}`);
-      }
-
-      setCoverage(response.data as ProfileRulesCoverageResponse);
+      setCoverage(response);
     } catch (error) {
       setCoverage(null);
       setCoverageError(error instanceof Error ? error.message : 'Rule support check failed');
@@ -3100,36 +3049,29 @@ export default function LexiconPage() {
       setAutosaveError(null);
 
       try {
-        const response = await apiClient.requestRaw<unknown>({
-          url: `/lexicon/profiles/${encodeURIComponent(activeDraftProfileId)}`,
-          method,
-          data: requestBody,
-          signal,
-        });
+        // The spec declares no request body for this operation (the API parses it itself), so
+        // the body goes in the axios options.
+        const data = await failOnStatus(
+          putLexiconProfilesByProfileId(activeDraftProfileId, { data: requestBody }, signal),
+          (status) =>
+            status === 401
+              ? // The API client has already tried a token refresh and sent the user to sign in.
+                'Sign in required to autosave this profile.'
+              : `Profile autosave failed: ${status}`,
+        );
         const durationMs = Math.round(performance.now() - requestStartedAt);
 
         setAutosaveMetrics({
           durationMs,
           payloadBytes: new Blob([requestBody]).size,
-          status: response.status,
+          // The generated call returns only the body; 200 is the operation's success status.
+          status: 200,
           method,
           endpoint,
           savedAt: new Date(),
         });
 
-        if (!response.ok) {
-          if (response.status === 401) {
-            // The API client has already tried a token refresh and sent the user to sign in.
-            throw new Error('Sign in required to autosave this profile.');
-          }
-
-          throw new Error(`Profile autosave failed: ${response.status}`);
-        }
-
-        const data = response.data as {
-          profile_record?: { id?: string };
-        };
-        const nextProfileId = data.profile_record?.id ?? activeDraftProfileId;
+        const nextProfileId = data.profile_record.id;
 
         const prunedProfiles = rememberRecentAutosaveProfile({
           id: nextProfileId,
@@ -3141,7 +3083,7 @@ export default function LexiconPage() {
           void deleteAutosaveProfiles(prunedProfiles.map((profile) => profile.id));
         }
 
-        if (data.profile_record?.id && data.profile_record.id !== activeDraftProfileId) {
+        if (data.profile_record.id !== activeDraftProfileId) {
           draftProfileIdRef.current = data.profile_record.id;
           setDraftProfileId(data.profile_record.id);
           rememberRecentAutosaveProfile({
@@ -3231,26 +3173,30 @@ export default function LexiconPage() {
       const createPayload = buildProfileCreatePayload();
       const createBody = JSON.stringify(createPayload);
       const createStartedAt = performance.now();
-      const createResponse = await apiClient.requestRaw<unknown>({
-        url: '/lexicon/profiles',
-        method: 'POST',
-        data: createBody,
-      });
+      const recordCreateMetrics = (status: number) =>
+        setAutosaveMetrics({
+          durationMs: Math.round(performance.now() - createStartedAt),
+          payloadBytes: new Blob([createBody]).size,
+          status,
+          method: 'POST',
+          endpoint: '/lexicon/profiles',
+          savedAt: new Date(),
+        });
 
-      setAutosaveMetrics({
-        durationMs: Math.round(performance.now() - createStartedAt),
-        payloadBytes: new Blob([createBody]).size,
-        status: createResponse.status,
-        method: 'POST',
-        endpoint: '/lexicon/profiles',
-        savedAt: new Date(),
-      });
+      let created: LexiconProfileResponse;
+      try {
+        // The spec declares no request body for this operation (the API parses it itself), so
+        // the body goes in the axios options.
+        created = await postLexiconProfiles({ data: createBody });
+      } catch (error) {
+        if (!isAxiosError(error) || !error.response) throw error;
+        const { status, data } = error.response;
+        recordCreateMetrics(status);
 
-      if (!createResponse.ok) {
         let detail = '';
 
         try {
-          const errorBody = createResponse.data as { detail?: unknown };
+          const errorBody = data as { detail?: unknown };
           detail =
             typeof errorBody.detail === 'string'
               ? `: ${errorBody.detail}`
@@ -3261,47 +3207,30 @@ export default function LexiconPage() {
           detail = '';
         }
 
-        if (createResponse.status === 401) {
+        if (status === 401) {
           // The API client has already tried a token refresh and sent the user to sign in.
           throw new Error('Sign in required to create this profile.');
         }
 
-        throw new Error(`Profile create failed: ${createResponse.status}${detail}`);
+        throw new Error(`Profile create failed: ${status}${detail}`);
       }
 
-      const created = createResponse.data as {
-        profile_record?: {
-          id?: string;
-          ontology_family?: string;
-          country?: string;
-          version?: string;
-          selected_ontologies?: Array<Record<string, unknown>>;
-          canonical_target_ontology?: Record<string, unknown> | null;
-          rule_ids?: string[];
-          profile?: Record<string, unknown>;
-          rule_profiles?: Array<Record<string, unknown>>;
-        };
-        profile?: { id?: string } & Record<string, unknown>;
-        id?: string;
-      };
-      const nextProfileId = created.profile_record?.id ?? created.profile?.id ?? created.id ?? null;
+      // The generated call returns only the body; 201 is the operation's success status.
+      recordCreateMetrics(201);
 
-      if (!nextProfileId) {
-        throw new Error('Profile was derived but no profile id was returned.');
-      }
+      const record = created.profile_record;
+      const nextProfileId = record.id;
 
       const nextDerivedProfile: DerivedProfileData = {
-        ontology_family: created.profile_record?.ontology_family ?? createPayload.ontology_family,
-        country: created.profile_record?.country ?? createPayload.country,
-        version: created.profile_record?.version ?? createPayload.version,
-        selected_ontologies:
-          created.profile_record?.selected_ontologies ?? createPayload.selected_ontologies,
+        ontology_family: record.ontology_family,
+        country: record.country,
+        version: record.version,
+        selected_ontologies: record.selected_ontologies ?? createPayload.selected_ontologies,
         canonical_target_ontology:
-          created.profile_record?.canonical_target_ontology ??
-          createPayload.canonical_target_ontology,
-        rule_ids: created.profile_record?.rule_ids ?? createPayload.rule_ids,
-        profile: created.profile_record?.profile,
-        rule_profiles: created.profile_record?.rule_profiles,
+          record.canonical_target_ontology ?? createPayload.canonical_target_ontology,
+        rule_ids: record.rule_ids ?? createPayload.rule_ids,
+        profile: record.profile,
+        rule_profiles: record.rule_profiles,
       };
 
       setDerivedProfile(nextDerivedProfile);

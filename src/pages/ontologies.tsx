@@ -3,19 +3,26 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
+
+import type {
+  OntologySyncItem,
+  OntologySyncRequest,
+  OntologySyncResponse,
+} from '@/api/generated/model';
+
+import {
+  postOntologiesSyncJobs,
+  postOntologiesSyncPreview,
+  useGetOntologiesSyncJobsByJobId,
+  useGetOntologiesSyncSource,
+} from '@/api/generated/ontologies/ontologies';
 
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import PrimaryButton from '../components/PrimaryButton';
 import { useRequireAuth } from '../hooks/useRequireAuth';
-import apiClient, {
-  type OntologySyncJobResponse,
-  type OntologySyncItem,
-  type OntologySyncRequest,
-  type OntologySyncResponse,
-} from '../utils/api-client';
 import { getLimitErrorMessage } from '../utils/api-errors';
 
 const ACTION_STYLES: Record<string, string> = {
@@ -91,11 +98,7 @@ function groupItems(items: OntologySyncItem[]): OntologyGroup[] {
 export default function OntologiesPage() {
   const { user, isLoading: authLoading } = useRequireAuth();
 
-  const sourceQuery = useQuery({
-    queryKey: ['ontology-sync-source'],
-    queryFn: () => apiClient.getOntologySyncSource(),
-    enabled: !!user,
-  });
+  const sourceQuery = useGetOntologiesSyncSource({ query: { enabled: !!user } });
 
   const [sourceUrl, setSourceUrl] = useState('');
   const [includeUnlisted, setIncludeUnlisted] = useState(true);
@@ -124,7 +127,7 @@ export default function OntologiesPage() {
   });
 
   const previewMutation = useMutation({
-    mutationFn: () => apiClient.previewOntologySync(baseRequest()),
+    mutationFn: () => postOntologiesSyncPreview(baseRequest()),
     onSuccess: (data) => {
       setPreview(data);
       setResult(null);
@@ -140,7 +143,7 @@ export default function OntologiesPage() {
 
   const syncMutation = useMutation({
     mutationFn: (selections: string[] | null) =>
-      apiClient.startOntologySyncJob({
+      postOntologiesSyncJobs({
         ...baseRequest(),
         selections,
       }),
@@ -154,13 +157,13 @@ export default function OntologiesPage() {
     },
   });
 
-  const syncJobQuery = useQuery<OntologySyncJobResponse>({
-    queryKey: ['ontology-sync-job', syncJobId],
-    queryFn: () => apiClient.getOntologySyncJob(syncJobId!),
-    enabled: !!user && !!syncJobId,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      return status === 'completed' || status === 'failed' ? false : 2000;
+  const syncJobQuery = useGetOntologiesSyncJobsByJobId(syncJobId ?? '', {
+    query: {
+      enabled: !!user && !!syncJobId,
+      refetchInterval: (query) => {
+        const status = query.state.data?.status;
+        return status === 'completed' || status === 'failed' ? false : 2000;
+      },
     },
   });
 

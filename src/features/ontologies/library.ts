@@ -1,9 +1,16 @@
-import apiClient, {
-  type LexiconCatalogTerm,
-  type OntologySummary,
-  type RuleTermValidationRequest,
-  type RuleTermValidationResponse,
-} from '@/utils/api-client';
+import type {
+  LexiconCatalogTermSummary,
+  LexiconRuleTermValidationIssue,
+  LexiconRuleTermValidationResponse,
+  OntologySummaryResponse,
+  RuleDraft,
+} from '@/api/generated/model';
+
+import {
+  getLexiconCatalogByOntologyFamilyByCountryByVersionTerms,
+  postLexiconCatalogRuleTermValidation,
+} from '@/api/generated/lexicon/lexicon';
+import { getOntologies } from '@/api/generated/ontologies/ontologies';
 
 export const OFFICIAL_FIREBIM_ONTOLOGY_INDEX =
   'https://firebim.org/documentation/ontologies/index.json';
@@ -82,7 +89,7 @@ export function getOntologyLibrary(): OntologyLibraryEntry[] {
 }
 
 export function ontologyLibraryEntriesFromSummaries(
-  ontologies: OntologySummary[],
+  ontologies: OntologySummaryResponse[],
 ): OntologyLibraryEntry[] {
   return ontologies.map((ontology) => ({
     id: `${ontology.ontology_family}/${ontology.country}/latest`,
@@ -95,7 +102,7 @@ export function ontologyLibraryEntriesFromSummaries(
 }
 
 export async function refreshOntologyLibrary(): Promise<OntologyLibraryEntry[]> {
-  const response = await apiClient.listOntologies();
+  const response = await getOntologies();
   const discovered = ontologyLibraryEntriesFromSummaries(response.ontologies ?? []);
 
   if (typeof window !== 'undefined') {
@@ -138,13 +145,13 @@ export function saveRuleBuilderOntologySelection(ids: string[]) {
   window.localStorage.setItem(RULEBUILDER_ONTOLOGY_STORAGE_KEY, JSON.stringify(ids));
 }
 
-function isRelevantTerm(term: LexiconCatalogTerm, field: 'target_class' | 'property_path') {
+function isRelevantTerm(term: LexiconCatalogTermSummary, field: 'target_class' | 'property_path') {
   const kind = term.kind.toLowerCase().replace(/[\s_-]+/g, '');
   if (field === 'target_class') return kind.includes('class') && !kind.includes('property');
   return kind.includes('property') && !kind.includes('propertyset');
 }
 
-export type OntologyTermSuggestion = LexiconCatalogTerm & {
+export type OntologyTermSuggestion = LexiconCatalogTermSummary & {
   ontology_id: string;
   ontology_label: string;
 };
@@ -159,7 +166,7 @@ export async function searchOntologyLibraryTerms(
 
   const responses = await Promise.allSettled(
     selected.map(async (entry) => {
-      const response = await apiClient.listOntologyCatalogTerms(
+      const response = await getLexiconCatalogByOntologyFamilyByCountryByVersionTerms(
         entry.ontology_family,
         entry.country,
         entry.version,
@@ -192,10 +199,18 @@ export async function searchOntologyLibraryTerms(
     .slice(0, 24);
 }
 
+/**
+ * The response of POST /lexicon/catalog/rule-term-validation with `issues` always a list: the API
+ * always sends it, but the spec marks it optional (it has a default).
+ */
+export type RuleTermValidationResult = LexiconRuleTermValidationResponse & {
+  issues: LexiconRuleTermValidationIssue[];
+};
+
 export async function validateRuleTermsAgainstOntologyLibrary(
   selectedIds: string[],
-  rule: RuleTermValidationRequest['rule'],
-): Promise<RuleTermValidationResponse> {
+  rule: RuleDraft,
+): Promise<RuleTermValidationResult> {
   const selectedOntologies = getOntologyLibrary()
     .filter((entry) => selectedIds.includes(entry.id))
     .map((entry) => ({
@@ -220,8 +235,9 @@ export async function validateRuleTermsAgainstOntologyLibrary(
     };
   }
 
-  return apiClient.validateRuleTerms({
+  const response = await postLexiconCatalogRuleTermValidation({
     selected_ontologies: selectedOntologies,
     rule,
   });
+  return { ...response, issues: response.issues ?? [] };
 }
