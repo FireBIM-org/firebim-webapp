@@ -24,6 +24,7 @@ import {
   formatRelativeTime,
 } from '../../../features/admin/format';
 import { isNotFound, useAdminUser, useSetUserActive } from '../../../features/admin/hooks';
+import { userActivationProblem } from '../../../features/admin/user-errors';
 import { parseUsersQuery, usersListHref } from '../../../features/admin/usersQuery';
 import { useRequireAdmin } from '../../../hooks/useRequireAdmin';
 
@@ -83,7 +84,12 @@ function ActiveToggle({ detail, isSelf }: { detail: AdminUserDetail; isSelf: boo
             `${updated.username} is now ${updated.is_active ? 'active' : 'deactivated'}`,
           );
         },
-        // Errors are toasted by the global MutationCache handler.
+        // An administrator's account and an unreachable Keycloak in plain words; other errors
+        // are toasted by the global MutationCache handler.
+        onError: (error) => {
+          const problem = userActivationProblem(error, detail.username);
+          if (problem) toast.error(problem);
+        },
         onSettled: () => setConfirming(false),
       },
     );

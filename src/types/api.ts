@@ -2055,7 +2055,11 @@ export interface paths {
     head?: never;
     /**
      * Update User
-     * @description Activate or deactivate a user. A deactivated user gets 400 "Inactive user" on every authenticated route.
+     * @description Activate or deactivate a user: the one offboarding action. A deactivated user gets 400 "Inactive user" on every
+     *     authenticated route, their personal service accounts are refused, and their Keycloak account is disabled, so they
+     *     cannot sign in or refresh tokens; re-activation enables it again. Keycloak is changed first, so a failure there
+     *     changes nothing. An administrator's Keycloak account is out of the API's reach: 409 ADMIN_ACCOUNT until a realm
+     *     administrator has removed them from the admin group in Keycloak.
      */
     patch: operations['update_user_admin_users__user_id__patch'];
     trace?: never;
@@ -2162,7 +2166,8 @@ export interface paths {
     put?: never;
     /**
      * Approve App
-     * @description Approve the app with these approval-tier scopes (each must be one the app asks for).
+     * @description Approve the app's submitted request with these approval-tier scopes: each must be one the app asks for and
+     *     justified in the request, and the request must be complete (terms, homepage, privacy policy, contacts).
      */
     post: operations['approve_app_admin_apps__app_id__approve_post'];
     delete?: never;
@@ -2392,8 +2397,10 @@ export interface paths {
     head?: never;
     /**
      * Update App
-     * @description Change an app. Asking for approval-tier scopes beyond those approved sends an approved app back to review;
-     *     until then it keeps the scopes it was approved for.
+     * @description Change an app. A change of where users are sent or what they are shown (name, logo, homepage, privacy policy,
+     *     redirect, post-logout or web origin URIs) makes a verified app unverified until it is reviewed again: the warning
+     *     and the user cap return and its approval-tier scopes stop. An approval-tier scope beyond those approved takes
+     *     effect only after an approval request and a review. Every change of a reviewed field changes review_version.
      */
     patch: operations['update_app_developer_apps__app_id__patch'];
     trace?: never;
@@ -2430,7 +2437,8 @@ export interface paths {
     put?: never;
     /**
      * Request Approval
-     * @description Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification.
+     * @description Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification, unless one was
+     *     given in an earlier request. An approved app asks again for approval-tier scopes added since.
      */
     post: operations['request_approval_developer_apps__app_id__approval_request_post'];
     delete?: never;
@@ -2836,6 +2844,8 @@ export interface components {
       status: 'unapproved' | 'pending' | 'approved' | 'rejected' | 'suspended';
       /** Verified */
       verified: boolean;
+      /** Review Version */
+      review_version: number;
       /** User Count */
       user_count: number;
       /** User Cap */
@@ -2876,6 +2886,8 @@ export interface components {
     };
     /** AppApproval */
     AppApproval: {
+      /** Review Version */
+      review_version: number;
       /** Scopes */
       scopes?: string[];
       /** Note */
@@ -2950,6 +2962,8 @@ export interface components {
       status: 'unapproved' | 'pending' | 'approved' | 'rejected' | 'suspended';
       /** Verified */
       verified: boolean;
+      /** Review Version */
+      review_version: number;
       /** User Count */
       user_count: number;
       /** User Cap */
@@ -2992,6 +3006,8 @@ export interface components {
     };
     /** AppRejection */
     AppRejection: {
+      /** Review Version */
+      review_version: number;
       /** Note */
       note: string;
     };
@@ -7950,8 +7966,192 @@ export interface components {
       /** Context */
       ctx?: Record<string, never>;
     };
+    /**
+     * ApiErrorCode
+     * @description Machine-readable error code of an `ApiError`. New codes may be added.
+     * @enum {string}
+     */
+    ApiErrorCode:
+      | 'ACCOUNT_NOT_LINKED'
+      | 'ADMIN_ACCOUNT'
+      | 'ADMIN_SCOPE_REQUIRED'
+      | 'ALREADY_APPROVED'
+      | 'APPROVAL_SCOPE'
+      | 'APP_SUSPENDED'
+      | 'APP_USER_CAP_REACHED'
+      | 'AUTH_SERVER_CONFLICT'
+      | 'AUTH_SERVER_FORBIDDEN'
+      | 'AUTH_SERVER_NOT_CONFIGURED'
+      | 'AUTH_SERVER_NOT_FOUND'
+      | 'AUTH_SERVER_REJECTED'
+      | 'AUTH_SERVER_UNAVAILABLE'
+      | 'CANNOT_DEACTIVATE_SELF'
+      | 'CLIENT_MISMATCH'
+      | 'CLIENT_SUSPENDED'
+      | 'CLIENT_TYPE_MISMATCH'
+      | 'CONFUSABLE_NAME'
+      | 'FIRST_PARTY_ONLY'
+      | 'FIRST_PARTY_SCOPE'
+      | 'FORBIDDEN'
+      | 'INACTIVE_USER'
+      | 'INCOMPLETE_REQUEST'
+      | 'INSUFFICIENT_SCOPE'
+      | 'INVALID_CLIENT_METADATA'
+      | 'INVALID_JWKS'
+      | 'JUSTIFICATION_MISSING'
+      | 'JUSTIFICATION_REQUIRED'
+      | 'LOOPBACK_REDIRECT'
+      | 'NOT_AN_APPROVAL_SCOPE'
+      | 'NOT_FOUND'
+      | 'NOT_ORG_ADMIN'
+      | 'NOT_ORG_MEMBER'
+      | 'NOT_PENDING'
+      | 'NOT_SUSPENDED'
+      | 'NO_ROUTED_DOMAIN'
+      | 'OWNER_INACTIVE'
+      | 'PAYLOAD_TOO_LARGE'
+      | 'PUBLIC_CLIENT'
+      | 'RATE_LIMITED'
+      | 'RECONCILE_FAILED'
+      | 'RECONCILE_IN_PROGRESS'
+      | 'SCOPE_NOT_REQUESTED'
+      | 'STALE_REVIEW'
+      | 'STEP_UP_REQUIRED'
+      | 'STORAGE_ACCOUNTING_UNAVAILABLE'
+      | 'STORAGE_LIMIT_EXCEEDED'
+      | 'UNAUTHORIZED'
+      | 'UNKNOWN_SCOPE'
+      | 'UNREGISTERED_CLIENT'
+      | 'UNREGISTERED_SERVICE_ACCOUNT'
+      | 'USER_QUOTA_EXCEEDED'
+      | 'USE_ACCOUNT_CONSOLE'
+      | 'WRONG_AUTH_METHOD';
+    /**
+     * ApiError
+     * @description Error body of the API. `code` is set on the errors listed in `ApiErrorCode`; some errors add fields of their own.
+     */
+    ApiError: {
+      /**
+       * Detail
+       * @description Human-readable message
+       */
+      detail: string;
+      code?: components['schemas']['ApiErrorCode'];
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * ValidationOrApiError
+     * @description A 422 body: FastAPI's validation error, or an `ApiError` with a string `detail`.
+     */
+    ValidationOrApiError:
+      | components['schemas']['HTTPValidationError']
+      | components['schemas']['ApiError'];
   };
-  responses: never;
+  responses: {
+    /** @description Missing, invalid or expired access token or DPoP proof (`UNAUTHORIZED`). Sign in again or renew the token. */
+    Unauthorized: {
+      headers: {
+        /** @description The challenge for the Bearer and DPoP schemes (RFC 6750, RFC 9449), with `error` set on the scheme the client used, for example `invalid_token`, `invalid_dpop_proof` or `insufficient_scope` */
+        'WWW-Authenticate': string;
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+    /** @description The token may not do this: a missing scope (`INSUFFICIENT_SCOPE`, with `WWW-Authenticate`), a suspended or unregistered client or service account, an inactive owner, the user cap of an unreviewed app (`APP_USER_CAP_REACHED`), or a code specific to the operation. */
+    Forbidden: {
+      headers: {
+        /** @description The challenge for the Bearer and DPoP schemes (RFC 6750, RFC 9449), with `error` set on the scheme the client used, for example `invalid_token`, `invalid_dpop_proof` or `insufficient_scope` */
+        'WWW-Authenticate'?: string;
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+    /** @description Not found (`NOT_FOUND` or `AUTH_SERVER_NOT_FOUND`) */
+    NotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+    /** @description `ACCOUNT_NOT_LINKED`: the sign-in is not linked to its FireBIM account, retrying does not help. Other codes are specific to the operation. */
+    Conflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+    /** @description Request body too large (`PAYLOAD_TOO_LARGE`) */
+    PayloadTooLarge: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+    /** @description Rate limit exceeded (`RATE_LIMITED`); retry after `Retry-After` seconds */
+    RateLimited: {
+      headers: {
+        /** @description Seconds to wait before trying again */
+        'Retry-After': number;
+        /** @description Requests allowed in the window */
+        'X-RateLimit-Limit'?: number;
+        /** @description Requests left in the window */
+        'X-RateLimit-Remaining'?: number;
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+    /** @description The request does not match the schema (`HTTPValidationError`, `detail` is a list), or the API refused its content (`ApiError`, `detail` is a string and `code` says why) */
+    ValidationOrApiError: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ValidationOrApiError'];
+      };
+    };
+    /** @description The authorization server refused the API's request (`AUTH_SERVER_FORBIDDEN`), or another upstream failed */
+    BadGateway: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+    /** @description Not done, retry later: the authorization server cannot be reached (`AUTH_SERVER_UNAVAILABLE`) or is not configured (`AUTH_SERVER_NOT_CONFIGURED`), or storage accounting is unavailable (`STORAGE_ACCOUNTING_UNAVAILABLE`). `Retry-After`, when set, says how long to wait. */
+    ServiceUnavailable: {
+      headers: {
+        /** @description Seconds to wait before trying again */
+        'Retry-After'?: number;
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+    /** @description Storage limit or user quota reached (`STORAGE_LIMIT_EXCEEDED`, `USER_QUOTA_EXCEEDED`); nothing was written */
+    InsufficientStorage: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ApiError'];
+      };
+    };
+  };
   parameters: never;
   requestBodies: never;
   headers: never;
@@ -7977,6 +8177,11 @@ export interface operations {
           'application/json': components['schemas']['User'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   build_info_build_info_get: {
@@ -8017,6 +8222,7 @@ export interface operations {
           'application/json': components['schemas']['GraphsHealthResponse'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_graphs_graphs_get: {
@@ -8037,6 +8243,11 @@ export interface operations {
           'application/json': components['schemas']['GraphListResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   publish_graph_graphs_publish_post: {
@@ -8061,6 +8272,10 @@ export interface operations {
           'application/json': components['schemas']['GraphPublishResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8070,6 +8285,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   answer_graph_graphs__graph_id__answers_post: {
@@ -8096,6 +8314,10 @@ export interface operations {
           'application/json': components['schemas']['GraphAnswersResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8105,6 +8327,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   fetch_graph_graphs__graph_id__get: {
@@ -8127,6 +8352,9 @@ export interface operations {
           'application/json': components['schemas']['GraphFetchResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8136,6 +8364,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   delete_graph_graphs__graph_id__delete: {
@@ -8158,6 +8388,9 @@ export interface operations {
           'application/json': components['schemas']['GraphDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8167,6 +8400,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   extract_graph_schema_graphs_extract_schema_post: {
@@ -8191,6 +8426,10 @@ export interface operations {
           'application/json': components['schemas']['GraphSchemaExtractResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8200,6 +8439,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_models_ifc_models_get: {
@@ -8220,6 +8462,11 @@ export interface operations {
           'application/json': components['schemas']['IfcModelSummary'][];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   upload_model_ifc_models_post: {
@@ -8244,6 +8491,10 @@ export interface operations {
           'application/json': components['schemas']['IfcModelUploadResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8253,6 +8504,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_model_ifc_models__id__get: {
@@ -8275,6 +8529,9 @@ export interface operations {
           'application/json': components['schemas']['IfcModelDetail'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8284,6 +8541,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   delete_model_ifc_models__id__delete: {
@@ -8304,6 +8563,9 @@ export interface operations {
         };
         content?: never;
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8313,6 +8575,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   download_model_ifc_models__id__download_get: {
@@ -8335,6 +8599,9 @@ export interface operations {
           'application/octet-stream': string;
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8344,6 +8611,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   upload_data_payload_ifc_models__id__data_payload_post: {
@@ -8370,6 +8639,10 @@ export interface operations {
           'application/json': components['schemas']['IfcDataPayloadResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8379,6 +8652,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_ids_files_ids_files_get: {
@@ -8399,6 +8675,11 @@ export interface operations {
           'application/json': components['schemas']['IdsFileSummary'][];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   upload_ids_ids_files_post: {
@@ -8423,6 +8704,10 @@ export interface operations {
           'application/json': components['schemas']['IdsFileUploadResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8432,6 +8717,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_ids_ids_files__id__get: {
@@ -8454,6 +8742,9 @@ export interface operations {
           'application/json': components['schemas']['IdsFileSummary'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8463,6 +8754,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   download_ids_ids_files__id__download_get: {
@@ -8485,6 +8778,9 @@ export interface operations {
           'application/xml': string;
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8494,6 +8790,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   lexicon_health_lexicon_health_get: {
@@ -8514,6 +8812,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconHealthResponse'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_catalog_terms_lexicon_catalog__ontology_family___country___version__terms_get: {
@@ -8555,6 +8854,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   get_catalog_term_lexicon_catalog__ontology_family___country___version__terms__term_id__get: {
@@ -8589,6 +8889,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   resolve_catalog_terms_lexicon_catalog_resolve_terms_post: {
@@ -8613,6 +8914,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconCatalogResolveResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8622,6 +8924,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   compare_catalog_terms_lexicon_catalog_compare_post: {
@@ -8646,6 +8949,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconCatalogCompareResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8655,6 +8959,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   score_catalog_similarity_lexicon_catalog_similarity_post: {
@@ -8679,6 +8984,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconCatalogSimilarityResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8688,6 +8994,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   score_catalog_similarity_matrix_lexicon_catalog_similarity_matrix_post: {
@@ -8712,6 +9019,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconCatalogSimilarityMatrixResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8721,6 +9029,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   score_rule_ontology_similarity_lexicon_catalog_rule_ontology_similarity_post: {
@@ -8745,6 +9054,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconRuleOntologySimilarityResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8754,6 +9064,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   validate_rule_terms_lexicon_catalog_rule_term_validation_post: {
@@ -8778,6 +9089,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconRuleTermValidationResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -8787,6 +9099,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_class_properties_lexicon_catalog__ontology_family___country___version__classes__term_id__properties_get: {
@@ -8821,6 +9134,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_class_property_sets_lexicon_catalog__ontology_family___country___version__classes__term_id__property_sets_get: {
@@ -8855,6 +9169,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_class_children_lexicon_catalog__ontology_family___country___version__classes__term_id__children_get: {
@@ -8889,6 +9204,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_class_parents_lexicon_catalog__ontology_family___country___version__classes__term_id__parents_get: {
@@ -8923,6 +9239,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_property_set_properties_lexicon_catalog__ontology_family___country___version__property_sets__term_id__properties_get: {
@@ -8957,6 +9274,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_property_classes_lexicon_catalog__ontology_family___country___version__properties__term_id__classes_get: {
@@ -8991,6 +9309,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_property_property_sets_lexicon_catalog__ontology_family___country___version__properties__term_id__property_sets_get: {
@@ -9025,6 +9344,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_related_properties_lexicon_catalog__ontology_family___country___version__properties__term_id__related_properties_get: {
@@ -9059,6 +9379,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   summarize_graph_evidence_lexicon_graphs_evidence_summary_post: {
@@ -9083,6 +9404,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconGraphEvidenceSummaryResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9092,6 +9414,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   validate_mapping_lexicon_mappings_validate_post: {
@@ -9116,6 +9439,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconMappingValidationResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9125,6 +9449,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   evaluate_mapping_lexicon_mappings_evaluate_post: {
@@ -9149,6 +9474,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconMappingEvaluateResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9158,6 +9487,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   list_mappings_lexicon_mappings_get: {
@@ -9178,6 +9510,11 @@ export interface operations {
           'application/json': components['schemas']['LexiconMappingListResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   create_mapping_lexicon_mappings_post: {
@@ -9202,6 +9539,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconMappingResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9211,6 +9552,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_mapping_lexicon_mappings__mapping_id__get: {
@@ -9233,6 +9577,9 @@ export interface operations {
           'application/json': components['schemas']['LexiconMappingResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9242,6 +9589,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   delete_mapping_lexicon_mappings__mapping_id__delete: {
@@ -9264,6 +9613,9 @@ export interface operations {
           'application/json': components['schemas']['LexiconMappingDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9273,6 +9625,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   create_handshake_lexicon_handshakes_post: {
@@ -9297,6 +9651,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconHandshakeResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9306,6 +9664,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_handshake_lexicon_handshakes__handshake_id__get: {
@@ -9328,6 +9689,9 @@ export interface operations {
           'application/json': components['schemas']['LexiconHandshakeResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9337,6 +9701,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   accept_handshake_payload_lexicon_handshakes__handshake_id__accept_post: {
@@ -9363,6 +9729,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconHandshakeResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9372,6 +9742,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_handshake_next_needed_lexicon_handshakes__handshake_id__next_needed_post: {
@@ -9394,6 +9767,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconNextNeededResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9403,6 +9780,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   reconstruct_handshake_graph_lexicon_handshakes__handshake_id__reconstruction_post: {
@@ -9429,6 +9809,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconReconstructionResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9438,6 +9822,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   check_handshake_conformity_lexicon_handshakes__handshake_id__conformity_post: {
@@ -9464,6 +9851,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconConformityCheckResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9473,6 +9864,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   derive_execution_profile_lexicon_profiles_derive_post: {
@@ -9497,6 +9891,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileDeriveResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9506,6 +9901,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   summarize_execution_profile_lexicon_profiles_summary_post: {
@@ -9530,6 +9926,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileSummaryResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9539,6 +9936,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_profiles_lexicon_profiles_get: {
@@ -9564,6 +9962,9 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileListResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9573,6 +9974,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   create_profile_lexicon_profiles_post: {
@@ -9634,6 +10037,13 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_profile_lexicon_profiles__profile_id__get: {
@@ -9656,6 +10066,9 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9665,6 +10078,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   update_profile_lexicon_profiles__profile_id__put: {
@@ -9706,6 +10121,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9715,6 +10134,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   delete_profile_lexicon_profiles__profile_id__delete: {
@@ -9737,6 +10159,9 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9746,6 +10171,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   profile_rules_coverage_lexicon_profiles__profile_id__rules_coverage_post: {
@@ -9772,6 +10199,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileRulesCoverageResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9781,6 +10212,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   profile_graph_coverage_lexicon_profiles__profile_id__graph_coverage_post: {
@@ -9807,6 +10241,10 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileGraphCoverageResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9816,6 +10254,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   profile_mapping_candidates_lexicon_profiles__profile_id__mappings_candidates_get: {
@@ -9838,6 +10279,9 @@ export interface operations {
           'application/json': components['schemas']['LexiconProfileMappingCandidatesResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9847,6 +10291,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   reconstruct_canonical_graph_lexicon_reconstruction_post: {
@@ -9871,6 +10317,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconReconstructionResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9880,6 +10327,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   check_lexicon_conformity_lexicon_conformity_check_post: {
@@ -9904,6 +10352,7 @@ export interface operations {
           'application/json': components['schemas']['LexiconConformityCheckResponse'];
         };
       };
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9913,6 +10362,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   ontologies_health_ontologies_health_get: {
@@ -9933,6 +10383,7 @@ export interface operations {
           'application/json': components['schemas']['OntologyHealthResponse'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_ontologies_ontologies_get: {
@@ -9953,6 +10404,7 @@ export interface operations {
           'application/json': components['schemas']['OntologyListResponse'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   publish_ontology_ontologies_publish_post: {
@@ -9977,6 +10429,10 @@ export interface operations {
           'application/json': components['schemas']['OntologyPublishResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -9986,6 +10442,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_sync_source_ontologies_sync_source_get: {
@@ -10006,6 +10465,7 @@ export interface operations {
           'application/json': components['schemas']['OntologySyncSourceResponse'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   preview_ontology_sync_ontologies_sync_preview_post: {
@@ -10030,6 +10490,10 @@ export interface operations {
           'application/json': components['schemas']['OntologySyncResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10039,6 +10503,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   sync_ontologies_ontologies_sync_post: {
@@ -10063,6 +10530,10 @@ export interface operations {
           'application/json': components['schemas']['OntologySyncResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10072,6 +10543,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   start_ontology_sync_job_ontologies_sync_jobs_post: {
@@ -10096,6 +10570,10 @@ export interface operations {
           'application/json': components['schemas']['OntologySyncJobResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10105,6 +10583,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_ontology_sync_job_ontologies_sync_jobs__job_id__get: {
@@ -10127,6 +10608,9 @@ export interface operations {
           'application/json': components['schemas']['OntologySyncJobResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10136,6 +10620,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   convert_dictionary_json_to_ttl_ontologies_conversions_dictionary_json_to_ttl_post: {
@@ -10160,6 +10646,10 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryConversionResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10169,6 +10659,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   list_dictionary_candidates_ontologies_candidates_dictionaries_get: {
@@ -10189,6 +10682,11 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryCandidateListResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   create_dictionary_candidate_ontologies_candidates_dictionaries_post: {
@@ -10213,6 +10711,10 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryCandidateResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10222,6 +10724,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_dictionary_candidate_ontologies_candidates_dictionaries__candidate_id__get: {
@@ -10244,6 +10749,9 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryCandidateResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10253,6 +10761,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   delete_dictionary_candidate_ontologies_candidates_dictionaries__candidate_id__delete: {
@@ -10275,6 +10785,9 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryCandidateDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10284,6 +10797,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   get_dictionary_candidate_summary_ontologies_candidates_dictionaries__candidate_id__summary_get: {
@@ -10306,6 +10821,9 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryCandidateSummaryResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10315,6 +10833,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   download_dictionary_candidate_json_ontologies_candidates_dictionaries__candidate_id__json_get: {
@@ -10339,6 +10859,9 @@ export interface operations {
           };
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10348,6 +10871,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   validate_dictionary_candidate_ontologies_candidates_dictionaries__candidate_id__validate_post: {
@@ -10370,6 +10895,10 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryValidationReport'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10379,6 +10908,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   convert_dictionary_candidate_ontologies_candidates_dictionaries__candidate_id__convert_post: {
@@ -10401,6 +10933,10 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryConversionResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10410,6 +10946,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   publish_dictionary_candidate_ontologies_candidates_dictionaries__candidate_id__publish_post: {
@@ -10436,6 +10975,10 @@ export interface operations {
           'application/json': components['schemas']['OntologyDictionaryConversionResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10445,6 +10988,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   fetch_ontology_version_ontologies__ontology_family___country__versions__version__get: {
@@ -10478,6 +11024,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   delete_ontology_version_ontologies__ontology_family___country__versions__version__delete: {
@@ -10502,6 +11049,9 @@ export interface operations {
           'application/json': components['schemas']['OntologyDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10511,6 +11061,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   get_ontology_summary_ontologies__ontology_family___country__get: {
@@ -10543,6 +11095,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_ontology_versions_ontologies__ontology_family___country__versions_get: {
@@ -10575,6 +11128,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   fetch_latest_ontology_version_ontologies__ontology_family___country__versions_latest_get: {
@@ -10607,6 +11161,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   fetch_stable_ontology_version_ontologies__ontology_family___country__versions_stable_get: {
@@ -10639,6 +11194,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   fetch_ontology_version_summary_ontologies__ontology_family___country__versions__version__summary_get: {
@@ -10672,6 +11228,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   fetch_ontology_ttl_ontologies__ontology_family___country__versions__version__ttl_get: {
@@ -10705,6 +11262,7 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   list_workspaces_rulebuilder_workspaces_get: {
@@ -10725,6 +11283,11 @@ export interface operations {
           'application/json': components['schemas']['RuleBuilderWorkspaceListResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   create_workspace_rulebuilder_workspaces_post: {
@@ -10749,6 +11312,10 @@ export interface operations {
           'application/json': components['schemas']['RuleBuilderWorkspaceResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10758,6 +11325,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   create_workspace_from_rule_rulebuilder_rules__rule_id__workspace_post: {
@@ -10784,6 +11354,10 @@ export interface operations {
           'application/json': components['schemas']['RuleBuilderWorkspaceResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10793,6 +11367,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_workspace_rulebuilder_workspaces__workspace_id__get: {
@@ -10815,6 +11392,9 @@ export interface operations {
           'application/json': components['schemas']['RuleBuilderWorkspaceResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10824,6 +11404,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   update_workspace_rulebuilder_workspaces__workspace_id__put: {
@@ -10850,6 +11432,10 @@ export interface operations {
           'application/json': components['schemas']['RuleBuilderWorkspaceResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10859,6 +11445,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   delete_workspace_rulebuilder_workspaces__workspace_id__delete: {
@@ -10881,6 +11470,9 @@ export interface operations {
           'application/json': components['schemas']['RuleBuilderWorkspaceDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10890,6 +11482,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   delete_workspaces_rulebuilder_workspaces_delete_batch_post: {
@@ -10914,6 +11508,10 @@ export interface operations {
           'application/json': components['schemas']['RuleBuilderWorkspaceBatchDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10923,6 +11521,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   export_workspace_rule_elements_rulebuilder_workspaces__workspace_id__export_rule_elements_post: {
@@ -10945,6 +11546,10 @@ export interface operations {
           'application/json': components['schemas']['RuleBuilderExportRuleElementsResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -10954,6 +11559,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   rules_health_rules_health_get: {
@@ -10974,6 +11582,7 @@ export interface operations {
           'application/json': components['schemas']['RulesHealthResponse'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   validate_rule_rules_validate_post: {
@@ -10998,6 +11607,10 @@ export interface operations {
           'application/json': components['schemas']['RuleValidateResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11007,6 +11620,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   compile_rule_rules_compile_post: {
@@ -11031,6 +11647,10 @@ export interface operations {
           'application/json': components['schemas']['RuleCompileResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11040,6 +11660,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   decompile_rule_rules_decompile_post: {
@@ -11064,6 +11687,10 @@ export interface operations {
           'application/json': components['schemas']['RuleDecompileResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11073,6 +11700,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   publish_rule_rules_publish_post: {
@@ -11097,6 +11727,10 @@ export interface operations {
           'application/json': components['schemas']['RulePublishResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11106,6 +11740,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   list_rules_rules_list_get: {
@@ -11126,6 +11763,11 @@ export interface operations {
           'application/json': components['schemas']['RuleListResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   fetch_rule_rules_fetch_post: {
@@ -11150,6 +11792,10 @@ export interface operations {
           'application/json': components['schemas']['RuleFetchResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11159,6 +11805,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   delete_rule_rules_delete_post: {
@@ -11183,6 +11832,10 @@ export interface operations {
           'application/json': components['schemas']['RuleDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11192,6 +11845,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   assemble_rule_rules_assemble_post: {
@@ -11216,6 +11872,10 @@ export interface operations {
           'application/json': components['schemas']['RuleAssembleResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11225,6 +11885,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   assemble_and_compile_rule_rules_assemble_compile_post: {
@@ -11249,6 +11912,10 @@ export interface operations {
           'application/json': components['schemas']['RuleAssembleCompileResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11258,6 +11925,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   derive_rule_element_rules_rule_elements_derive_post: {
@@ -11282,6 +11952,10 @@ export interface operations {
           'application/json': components['schemas']['RuleElementDeriveResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11291,6 +11965,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   list_rule_elements_rules_rule_elements_get: {
@@ -11311,6 +11988,11 @@ export interface operations {
           'application/json': components['schemas']['RuleElementListResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   publish_rule_element_rules_rule_elements_post: {
@@ -11335,6 +12017,10 @@ export interface operations {
           'application/json': components['schemas']['RuleElementPublishResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11344,6 +12030,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   fetch_rule_element_rules_rule_elements_fetch_post: {
@@ -11368,6 +12057,10 @@ export interface operations {
           'application/json': components['schemas']['RuleElementFetchResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11377,6 +12070,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   delete_rule_element_rules_rule_elements_delete_post: {
@@ -11401,6 +12097,10 @@ export interface operations {
           'application/json': components['schemas']['RuleElementDeleteResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11410,6 +12110,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   connect_rules_rules_connect_post: {
@@ -11434,6 +12137,10 @@ export interface operations {
           'application/json': components['schemas']['RuleConnectResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11443,6 +12150,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   disconnect_rules_rules_disconnect_post: {
@@ -11467,6 +12177,10 @@ export interface operations {
           'application/json': components['schemas']['RuleDisconnectResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11476,6 +12190,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   check_completeness_rules_check_completeness_post: {
@@ -11500,6 +12217,10 @@ export interface operations {
           'application/json': components['schemas']['RuleCompletenessResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11509,6 +12230,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   force_end_rules_force_end_post: {
@@ -11533,6 +12257,10 @@ export interface operations {
           'application/json': components['schemas']['RuleForceEndResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11542,6 +12270,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_rule_element_rules_rule_elements__element_id__get: {
@@ -11564,6 +12295,9 @@ export interface operations {
           'application/json': components['schemas']['RuleElementFetchResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11573,6 +12307,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   get_rule_rules__rule_id__get: {
@@ -11595,6 +12331,9 @@ export interface operations {
           'application/json': components['schemas']['RuleFetchResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11604,6 +12343,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   get_rule_terms_rules__rule_id__terms_get: {
@@ -11629,6 +12370,9 @@ export interface operations {
           'application/json': components['schemas']['RuleTermsResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11638,6 +12382,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   aggregate_rule_terms_rules_terms_aggregate_post: {
@@ -11662,6 +12408,10 @@ export interface operations {
           'application/json': components['schemas']['RuleTermsAggregateResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11671,6 +12421,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   get_rule_ttl_rules__rule_id__ttl_get: {
@@ -11702,6 +12455,9 @@ export interface operations {
           'text/turtle': unknown;
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11711,6 +12467,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   get_rule_ttl_json_rules__rule_id__ttl_json_get: {
@@ -11733,6 +12491,9 @@ export interface operations {
           'application/json': components['schemas']['RuleTtlResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11742,6 +12503,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   checks_health_checks_health_get: {
@@ -11762,6 +12525,7 @@ export interface operations {
           'application/json': components['schemas']['ChecksHealthResponse'];
         };
       };
+      429: components['responses']['RateLimited'];
     };
   };
   run_check_checks_run_post: {
@@ -11786,6 +12550,10 @@ export interface operations {
           'application/json': components['schemas']['CheckSimpleRunResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11795,6 +12563,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   run_check_vertical_checks_run_vertical_post: {
@@ -11819,6 +12590,10 @@ export interface operations {
           'application/json': components['schemas']['CheckSimpleRunResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11828,6 +12603,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   run_check_horisontal_checks_run_horisontal_post: {
@@ -11852,6 +12630,10 @@ export interface operations {
           'application/json': components['schemas']['CheckSimpleRunResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11861,6 +12643,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   run_check_diagnostic_checks_run_diagnostic_post: {
@@ -11885,6 +12670,10 @@ export interface operations {
           'application/json': components['schemas']['CheckDiagnosticResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11894,6 +12683,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   run_blind_check_checks_run_blind_post: {
@@ -11918,6 +12710,10 @@ export interface operations {
           'application/json': components['schemas']['BlindCheckRunResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11927,6 +12723,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   check_compatibility_checks_compatibility_post: {
@@ -11951,6 +12750,10 @@ export interface operations {
           'application/json': components['schemas']['CheckCompatibilityResponse'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -11960,6 +12763,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
+      507: components['responses']['InsufficientStorage'];
     };
   };
   livez_livez_get: {
@@ -12067,6 +12873,9 @@ export interface operations {
           'application/json': components['schemas']['AdminUserList'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -12076,6 +12885,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   get_user_admin_users__user_id__get: {
@@ -12098,6 +12909,9 @@ export interface operations {
           'application/json': components['schemas']['AdminUserDetail'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -12107,6 +12921,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   update_user_admin_users__user_id__patch: {
@@ -12133,6 +12949,10 @@ export interface operations {
           'application/json': components['schemas']['AdminUser'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -12142,6 +12962,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   overview_admin_overview_get: {
@@ -12162,6 +12984,11 @@ export interface operations {
           'application/json': components['schemas']['AdminOverview'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   storage_admin_storage_get: {
@@ -12185,6 +13012,9 @@ export interface operations {
           'application/json': components['schemas']['AdminStorage'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -12194,6 +13024,8 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   reconcile_admin_storage_reconcile_post: {
@@ -12214,20 +13046,29 @@ export interface operations {
           'application/json': components['schemas']['StorageSummary'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       /** @description Another reconcile is running */
       409: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
       };
+      413: components['responses']['PayloadTooLarge'];
+      429: components['responses']['RateLimited'];
       /** @description Reconcile failed */
       502: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
       };
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   system_admin_system_get: {
@@ -12248,6 +13089,11 @@ export interface operations {
           'application/json': components['schemas']['AdminSystem'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   list_apps_admin_apps_get: {
@@ -12270,6 +13116,10 @@ export interface operations {
           'application/json': components['schemas']['App'][];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -12279,6 +13129,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   approve_app_admin_apps__app_id__approve_post: {
@@ -12305,15 +13158,15 @@ export interface operations {
           'application/json': components['schemas']['App'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   reject_app_admin_apps__app_id__reject_post: {
@@ -12340,15 +13193,15 @@ export interface operations {
           'application/json': components['schemas']['App'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   suspend_app_admin_apps__app_id__suspend_post: {
@@ -12375,15 +13228,15 @@ export interface operations {
           'application/json': components['schemas']['App'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   unsuspend_app_admin_apps__app_id__unsuspend_post: {
@@ -12406,15 +13259,15 @@ export interface operations {
           'application/json': components['schemas']['App'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   suspend_service_account_admin_service_accounts__sa_id__suspend_post: {
@@ -12441,15 +13294,15 @@ export interface operations {
           'application/json': components['schemas']['ServiceAccount'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   unsuspend_service_account_admin_service_accounts__sa_id__unsuspend_post: {
@@ -12472,15 +13325,15 @@ export interface operations {
           'application/json': components['schemas']['ServiceAccount'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   grant_organization_admin_admin_organizations__org_id__admins__user_id__put: {
@@ -12502,15 +13355,15 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   revoke_organization_admin_admin_organizations__org_id__admins__user_id__delete: {
@@ -12532,15 +13385,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   onboard_existing_users_admin_organizations__org_id__onboarding_post: {
@@ -12567,15 +13419,15 @@ export interface operations {
           'application/json': components['schemas']['OnboardingResult'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   list_scopes_developer_scopes_get: {
@@ -12596,6 +13448,13 @@ export interface operations {
           'application/json': components['schemas']['Scope'][];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   list_organizations_developer_organizations_get: {
@@ -12616,6 +13475,13 @@ export interface operations {
           'application/json': components['schemas']['Organization'][];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   list_apps_developer_apps_get: {
@@ -12636,6 +13502,13 @@ export interface operations {
           'application/json': components['schemas']['App'][];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   create_app_developer_apps_post: {
@@ -12660,15 +13533,15 @@ export interface operations {
           'application/json': components['schemas']['AppCreated'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   get_app_developer_apps__app_id__get: {
@@ -12691,6 +13564,10 @@ export interface operations {
           'application/json': components['schemas']['App'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -12700,6 +13577,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   delete_app_developer_apps__app_id__delete: {
@@ -12720,15 +13600,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   update_app_developer_apps__app_id__patch: {
@@ -12755,15 +13634,15 @@ export interface operations {
           'application/json': components['schemas']['App'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   rotate_app_secret_developer_apps__app_id__secret_post: {
@@ -12786,15 +13665,15 @@ export interface operations {
           'application/json': components['schemas']['ClientSecret'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   request_approval_developer_apps__app_id__approval_request_post: {
@@ -12821,15 +13700,15 @@ export interface operations {
           'application/json': components['schemas']['App'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   list_service_accounts_developer_service_accounts_get: {
@@ -12850,6 +13729,13 @@ export interface operations {
           'application/json': components['schemas']['ServiceAccount'][];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   create_service_account_developer_service_accounts_post: {
@@ -12874,15 +13760,15 @@ export interface operations {
           'application/json': components['schemas']['ServiceAccountCreated'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   get_service_account_developer_service_accounts__sa_id__get: {
@@ -12905,6 +13791,10 @@ export interface operations {
           'application/json': components['schemas']['ServiceAccount'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
       /** @description Validation Error */
       422: {
         headers: {
@@ -12914,6 +13804,9 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   delete_service_account_developer_service_accounts__sa_id__delete: {
@@ -12934,15 +13827,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   replace_service_account_keys_developer_service_accounts__sa_id__keys_post: {
@@ -12969,15 +13861,15 @@ export interface operations {
           'application/json': components['schemas']['ServiceAccount'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   rotate_service_account_secret_developer_service_accounts__sa_id__secret_post: {
@@ -13000,15 +13892,15 @@ export interface operations {
           'application/json': components['schemas']['ClientSecret'];
         };
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      413: components['responses']['PayloadTooLarge'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   approved_demo_demo_approved_get: {
@@ -13029,6 +13921,11 @@ export interface operations {
           'application/json': components['schemas']['ApprovedDemo'];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   list_authorized_apps_users_me_authorized_apps_get: {
@@ -13049,6 +13946,13 @@ export interface operations {
           'application/json': components['schemas']['AuthorizedApp'][];
         };
       };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
   withdraw_authorization_users_me_authorized_apps__client_id__delete: {
@@ -13069,15 +13973,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      422: components['responses']['ValidationOrApiError'];
+      429: components['responses']['RateLimited'];
+      502: components['responses']['BadGateway'];
+      503: components['responses']['ServiceUnavailable'];
     };
   };
 }

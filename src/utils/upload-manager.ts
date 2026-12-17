@@ -1,18 +1,17 @@
 import { IfcParser } from '@ifc-lite/parser';
 
-import type { LexiconExecutionProfile } from '@/api/generated/model';
-
 import { postIfcModels, postIfcModelsByIdDataPayload } from '@/api/generated/ifc-models/ifc-models';
 import { getLexiconProfilesByProfileId } from '@/api/generated/lexicon/lexicon';
 
 import { whileUserWaits } from '../lib/auth';
-import { extractAndTransform } from './ifc-transformer';
+import { type EntityFilter, extractAndTransform } from './ifc-transformer';
 
 export interface UploadOptions {
   onProgress?: (progress: number) => void;
   onSuccess?: () => void;
-  onError?: (error: any) => void;
-  profile?: LexiconExecutionProfile | any;
+  onError?: (error: unknown) => void;
+  /** The classes and properties to keep; when absent, the profile `profileId` names is loaded. */
+  profile?: EntityFilter;
   profileId?: string;
 }
 

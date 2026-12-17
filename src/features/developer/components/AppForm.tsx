@@ -54,14 +54,11 @@ export const AppForm: React.FC<AppFormProps> = ({
           <input id={`${prefix}-name`} className={inputClass} {...register('name')} />
         </Field>
         {mode === 'create' ? (
-          <Field
-            label="Owner"
-            htmlFor={`${prefix}-owner`}
-            hint="An organization keeps the app when people leave it."
-          >
+          <Field label="Owner" htmlFor={`${prefix}-owner`}>
             <OwnerSelect
               id={`${prefix}-owner`}
               organizations={organizations}
+              hint="An organization keeps the app when people leave it."
               {...register('owner')}
             />
           </Field>

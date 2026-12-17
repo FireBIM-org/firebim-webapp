@@ -31,7 +31,14 @@ import type {
   CheckRunRequest,
   CheckSimpleRunResponse,
   ChecksHealthResponse,
+  ConflictResponse,
+  ForbiddenResponse,
   HTTPValidationError,
+  InsufficientStorageResponse,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
 } from '../model';
 
 import { apiRequest } from '../../http';
@@ -71,13 +78,13 @@ export const getGetChecksHealthQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getChecksHealth>>,
-    ErrorType<unknown>
+    ErrorType<RateLimitedResponse>
   >;
 };
 
 export const getGetChecksHealthQueryOptions = <
   TData = Awaited<ReturnType<typeof getChecksHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChecksHealth>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -97,12 +104,12 @@ export const getGetChecksHealthQueryOptions = <
 };
 
 export type GetChecksHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getChecksHealth>>>;
-export type GetChecksHealthQueryError = ErrorType<unknown>;
+export type GetChecksHealthQueryError = ErrorType<RateLimitedResponse>;
 
 /** @summary Checks Health */
 export function useGetChecksHealth<
   TData = Awaited<ReturnType<typeof getChecksHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChecksHealth>>, TError, TData>> &
@@ -123,7 +130,7 @@ export function useGetChecksHealth<
 /** @summary Checks Health */
 export function useGetChecksHealth<
   TData = Awaited<ReturnType<typeof getChecksHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChecksHealth>>, TError, TData>> &
@@ -144,7 +151,7 @@ export function useGetChecksHealth<
 /** @summary Checks Health */
 export function useGetChecksHealth<
   TData = Awaited<ReturnType<typeof getChecksHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChecksHealth>>, TError, TData>>;
@@ -157,7 +164,7 @@ export function useGetChecksHealth<
 /** @summary Checks Health */
 export function useGetChecksHealth<
   TData = Awaited<ReturnType<typeof getChecksHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getChecksHealth>>, TError, TData>>;
@@ -199,7 +206,16 @@ export const postChecksRun = (
 export const getPostChecksRunMutationKey = () => ['postChecksRun'] as const;
 
 export const getPostChecksRunMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -236,11 +252,32 @@ export const getPostChecksRunMutationOptions = <
 
 export type PostChecksRunMutationResult = NonNullable<Awaited<ReturnType<typeof postChecksRun>>>;
 export type PostChecksRunMutationBody = BodyType<CheckRunRequest>;
-export type PostChecksRunMutationError = ErrorType<HTTPValidationError>;
+export type PostChecksRunMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostChecksRunMutationVariables = { data: BodyType<CheckRunRequest> };
 
 /** @summary Run Check */
-export const usePostChecksRun = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostChecksRun = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postChecksRun>>,
@@ -282,7 +319,16 @@ export const postChecksRunVertical = (
 export const getPostChecksRunVerticalMutationKey = () => ['postChecksRunVertical'] as const;
 
 export const getPostChecksRunVerticalMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -321,12 +367,30 @@ export type PostChecksRunVerticalMutationResult = NonNullable<
   Awaited<ReturnType<typeof postChecksRunVertical>>
 >;
 export type PostChecksRunVerticalMutationBody = BodyType<CheckRunRequest>;
-export type PostChecksRunVerticalMutationError = ErrorType<HTTPValidationError>;
+export type PostChecksRunVerticalMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostChecksRunVerticalMutationVariables = { data: BodyType<CheckRunRequest> };
 
 /** @summary Run Check Vertical */
 export const usePostChecksRunVertical = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -370,7 +434,16 @@ export const postChecksRunHorisontal = (
 export const getPostChecksRunHorisontalMutationKey = () => ['postChecksRunHorisontal'] as const;
 
 export const getPostChecksRunHorisontalMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -409,12 +482,30 @@ export type PostChecksRunHorisontalMutationResult = NonNullable<
   Awaited<ReturnType<typeof postChecksRunHorisontal>>
 >;
 export type PostChecksRunHorisontalMutationBody = BodyType<CheckRunRequest>;
-export type PostChecksRunHorisontalMutationError = ErrorType<HTTPValidationError>;
+export type PostChecksRunHorisontalMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostChecksRunHorisontalMutationVariables = { data: BodyType<CheckRunRequest> };
 
 /** @summary Run Check Horisontal */
 export const usePostChecksRunHorisontal = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -458,7 +549,16 @@ export const postChecksRunDiagnostic = (
 export const getPostChecksRunDiagnosticMutationKey = () => ['postChecksRunDiagnostic'] as const;
 
 export const getPostChecksRunDiagnosticMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -497,12 +597,30 @@ export type PostChecksRunDiagnosticMutationResult = NonNullable<
   Awaited<ReturnType<typeof postChecksRunDiagnostic>>
 >;
 export type PostChecksRunDiagnosticMutationBody = BodyType<CheckRunRequest>;
-export type PostChecksRunDiagnosticMutationError = ErrorType<HTTPValidationError>;
+export type PostChecksRunDiagnosticMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostChecksRunDiagnosticMutationVariables = { data: BodyType<CheckRunRequest> };
 
 /** @summary Run Check Diagnostic */
 export const usePostChecksRunDiagnostic = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -546,7 +664,16 @@ export const postChecksRunBlind = (
 export const getPostChecksRunBlindMutationKey = () => ['postChecksRunBlind'] as const;
 
 export const getPostChecksRunBlindMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -585,11 +712,32 @@ export type PostChecksRunBlindMutationResult = NonNullable<
   Awaited<ReturnType<typeof postChecksRunBlind>>
 >;
 export type PostChecksRunBlindMutationBody = BodyType<BlindCheckRunRequest>;
-export type PostChecksRunBlindMutationError = ErrorType<HTTPValidationError>;
+export type PostChecksRunBlindMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostChecksRunBlindMutationVariables = { data: BodyType<BlindCheckRunRequest> };
 
 /** @summary Run Blind Check */
-export const usePostChecksRunBlind = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostChecksRunBlind = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postChecksRunBlind>>,
@@ -631,7 +779,16 @@ export const postChecksCompatibility = (
 export const getPostChecksCompatibilityMutationKey = () => ['postChecksCompatibility'] as const;
 
 export const getPostChecksCompatibilityMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -670,14 +827,32 @@ export type PostChecksCompatibilityMutationResult = NonNullable<
   Awaited<ReturnType<typeof postChecksCompatibility>>
 >;
 export type PostChecksCompatibilityMutationBody = BodyType<CheckCompatibilityRequest>;
-export type PostChecksCompatibilityMutationError = ErrorType<HTTPValidationError>;
+export type PostChecksCompatibilityMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostChecksCompatibilityMutationVariables = {
   data: BodyType<CheckCompatibilityRequest>;
 };
 
 /** @summary Check Compatibility */
 export const usePostChecksCompatibility = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {

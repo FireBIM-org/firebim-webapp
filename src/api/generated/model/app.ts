@@ -23,6 +23,7 @@ export interface App {
   approved_scopes: string[];
   status: AppStatus;
   verified: boolean;
+  review_version: number;
   user_count: number;
   user_cap: number | null;
   owner_type: AppOwnerType;
