@@ -331,6 +331,17 @@ describe('AuthSession.accountNotLinked', () => {
     expect(auth.isSignedIn()).toBe(true);
     expect(auth.hasEnded()).toBe(false);
   });
+
+  it('stops renewing the token', async () => {
+    const manager = fakeManager({ getUser: vi.fn(async () => user({ refresh_token: 'r1' })) });
+    const { auth } = session(manager);
+    await auth.restore();
+
+    auth.accountNotLinked();
+    manager.expire();
+
+    expect(manager.signinSilent).not.toHaveBeenCalled();
+  });
 });
 
 describe('AuthSession step-up', () => {
