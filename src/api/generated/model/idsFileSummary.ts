@@ -13,4 +13,5 @@ export interface IdsFileSummary {
   filename: string;
   created_at: string;
   updated_at?: string | null;
+  size_bytes?: number | null;
 }

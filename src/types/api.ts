@@ -4097,6 +4097,8 @@ export interface components {
       created_at: string;
       /** Updated At */
       updated_at?: string | null;
+      /** Size Bytes */
+      size_bytes?: number | null;
     };
     /**
      * IdsFileUploadResponse
@@ -4158,6 +4160,8 @@ export interface components {
       updated_at?: string | null;
       /** Status */
       status: string;
+      /** Size Bytes */
+      size_bytes?: number | null;
       /** Task Id */
       task_id?: string | null;
     };
@@ -4179,6 +4183,8 @@ export interface components {
       updated_at?: string | null;
       /** Status */
       status: string;
+      /** Size Bytes */
+      size_bytes?: number | null;
     };
     /**
      * IfcModelUploadResponse
@@ -9576,7 +9582,48 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          /**
+           * Ontology Family
+           * @default fbo
+           */
+          ontology_family?: string;
+          /** Country */
+          country: string;
+          /**
+           * Version
+           * @default latest
+           */
+          version?: string;
+          /** Selected Ontologies */
+          selected_ontologies?: components['schemas']['LexiconSelectedOntology'][];
+          canonical_target_ontology?: components['schemas']['LexiconSelectedOntology'] | null;
+          /** Rule Id */
+          rule_id?: string | null;
+          /** Rule Ids */
+          rule_ids?: string[];
+          rule?: components['schemas']['RuleDraft'] | null;
+          /** Rules */
+          rules?: components['schemas']['RuleDraft'][];
+          /**
+           * Graph Id
+           * @description Optional stored building graph: when given, the response also says which of the profile's requirements that graph can satisfy (graph_coverage), without saving the profile first
+           */
+          graph_id?: string | null;
+          /** Name */
+          name?: string | null;
+          /** Description */
+          description?: string | null;
+          /** Keywords */
+          keywords?: string[];
+          profile?: components['schemas']['LexiconExecutionProfile'] | null;
+          /** Rule Profiles */
+          rule_profiles?: components['schemas']['LexiconExecutionProfile'][];
+        };
+      };
+    };
     responses: {
       /** @description Successful Response */
       201: {
@@ -9629,7 +9676,26 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Name */
+          name?: string | null;
+          /** Description */
+          description?: string | null;
+          /** Keywords */
+          keywords?: string[] | null;
+          /** Selected Ontologies */
+          selected_ontologies?: components['schemas']['LexiconSelectedOntology'][] | null;
+          canonical_target_ontology?: components['schemas']['LexiconSelectedOntology'] | null;
+          /** Rule Ids */
+          rule_ids?: string[] | null;
+          profile?: components['schemas']['LexiconExecutionProfile'] | null;
+          /** Rule Profiles */
+          rule_profiles?: components['schemas']['LexiconExecutionProfile'][] | null;
+        };
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {

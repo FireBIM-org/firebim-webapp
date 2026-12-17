@@ -14,4 +14,5 @@ export interface IfcModelSummary {
   created_at: string;
   updated_at?: string | null;
   status: string;
+  size_bytes?: number | null;
 }

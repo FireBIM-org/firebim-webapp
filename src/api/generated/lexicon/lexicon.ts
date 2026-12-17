@@ -73,6 +73,8 @@ import type {
   LexiconRuleOntologySimilarityResponse,
   LexiconRuleTermValidationRequest,
   LexiconRuleTermValidationResponse,
+  PostLexiconProfilesBody,
+  PutLexiconProfilesByProfileIdBody,
 } from '../model';
 
 import { apiRequest } from '../../http';
@@ -5594,11 +5596,18 @@ export const usePostLexiconProfilesSummary = <
  * @summary Create Profile
  */
 export const postLexiconProfiles = (
+  postLexiconProfilesBody: BodyType<PostLexiconProfilesBody>,
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileResponse>(
-    { url: `/lexicon/profiles`, method: 'POST', signal },
+    {
+      url: `/lexicon/profiles`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: postLexiconProfilesBody,
+      signal,
+    },
     options,
   );
 };
@@ -5612,11 +5621,16 @@ export const getPostLexiconProfilesMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof postLexiconProfiles>>,
     TError,
-    void,
+    PostLexiconProfilesMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiRequest>;
-}): UseMutationOptions<Awaited<ReturnType<typeof postLexiconProfiles>>, TError, void, TContext> => {
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postLexiconProfiles>>,
+  TError,
+  PostLexiconProfilesMutationVariables,
+  TContext
+> => {
   const mutationKey = getPostLexiconProfilesMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
@@ -5626,9 +5640,11 @@ export const getPostLexiconProfilesMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postLexiconProfiles>>,
-    void
-  > = () => {
-    return postLexiconProfiles(requestOptions);
+    PostLexiconProfilesMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return postLexiconProfiles(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -5637,8 +5653,9 @@ export const getPostLexiconProfilesMutationOptions = <
 export type PostLexiconProfilesMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconProfiles>>
 >;
-
+export type PostLexiconProfilesMutationBody = BodyType<PostLexiconProfilesBody>;
 export type PostLexiconProfilesMutationError = ErrorType<unknown>;
+export type PostLexiconProfilesMutationVariables = { data: BodyType<PostLexiconProfilesBody> };
 
 /** @summary Create Profile */
 export const usePostLexiconProfiles = <TError = ErrorType<unknown>, TContext = unknown>(
@@ -5646,13 +5663,18 @@ export const usePostLexiconProfiles = <TError = ErrorType<unknown>, TContext = u
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postLexiconProfiles>>,
       TError,
-      void,
+      PostLexiconProfilesMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiRequest>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<Awaited<ReturnType<typeof postLexiconProfiles>>, TError, void, TContext> => {
+): UseMutationResult<
+  Awaited<ReturnType<typeof postLexiconProfiles>>,
+  TError,
+  PostLexiconProfilesMutationVariables,
+  TContext
+> => {
   return useMutation(getPostLexiconProfilesMutationOptions(options), queryClient);
 };
 /**
@@ -5942,11 +5964,18 @@ export function useGetLexiconProfilesByProfileId<
  */
 export const putLexiconProfilesByProfileId = (
   profileId: string,
+  putLexiconProfilesByProfileIdBody: BodyType<PutLexiconProfilesByProfileIdBody>,
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileResponse>(
-    { url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}`, method: 'PUT', signal },
+    {
+      url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: putLexiconProfilesByProfileIdBody,
+      signal,
+    },
     options,
   );
 };
@@ -5982,9 +6011,9 @@ export const getPutLexiconProfilesByProfileIdMutationOptions = <
     Awaited<ReturnType<typeof putLexiconProfilesByProfileId>>,
     PutLexiconProfilesByProfileIdMutationVariables
   > = (props) => {
-    const { profileId } = props ?? {};
+    const { profileId, data } = props ?? {};
 
-    return putLexiconProfilesByProfileId(profileId, requestOptions);
+    return putLexiconProfilesByProfileId(profileId, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -5993,9 +6022,12 @@ export const getPutLexiconProfilesByProfileIdMutationOptions = <
 export type PutLexiconProfilesByProfileIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof putLexiconProfilesByProfileId>>
 >;
-
+export type PutLexiconProfilesByProfileIdMutationBody = BodyType<PutLexiconProfilesByProfileIdBody>;
 export type PutLexiconProfilesByProfileIdMutationError = ErrorType<HTTPValidationError>;
-export type PutLexiconProfilesByProfileIdMutationVariables = { profileId: string };
+export type PutLexiconProfilesByProfileIdMutationVariables = {
+  profileId: string;
+  data: BodyType<PutLexiconProfilesByProfileIdBody>;
+};
 
 /** @summary Update Profile */
 export const usePutLexiconProfilesByProfileId = <

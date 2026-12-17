@@ -282,6 +282,8 @@ export * from './ontologyVersionMetadata';
 export * from './ontologyVersionSummaryResponse';
 export * from './organization';
 export * from './organizationOwner';
+export * from './postLexiconProfilesBody';
+export * from './putLexiconProfilesByProfileIdBody';
 export * from './ruleAssembleCompileResponse';
 export * from './ruleAssembleRequest';
 export * from './ruleAssembleResponse';
