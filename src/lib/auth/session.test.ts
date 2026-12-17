@@ -355,7 +355,7 @@ describe('AuthSession.companySignInRequired', () => {
     });
     const { auth } = session(manager, () => now);
     await auth.completeSignIn('https://app.example/auth/callback?code=c&state=s');
-    auth.noteApiAccepted();
+    auth.noteUserAccepted();
 
     now += 30_000;
     void auth.companySignInRequired(60, '/x');
@@ -363,7 +363,7 @@ describe('AuthSession.companySignInRequired', () => {
 
     const later = session(fakeManager({ signinCallback: manager.signinCallback }), () => now).auth;
     await later.completeSignIn('https://app.example/auth/callback?code=c2&state=s2');
-    later.noteApiAccepted();
+    later.noteUserAccepted();
     now += REDIRECT_COOLDOWN_MS + 1;
     void later.companySignInRequired(60, '/x');
     expect(later.blockedReason()).toBeNull();
@@ -374,7 +374,7 @@ describe('AuthSession.companySignInRequired', () => {
     const manager = fakeManager({ getUser: vi.fn(async () => user({ refresh_token: 'r1' })) });
     const { auth } = session(manager);
     await auth.restore();
-    auth.noteApiAccepted();
+    auth.noteUserAccepted();
     void auth.companySignInRequired(86400, '/x');
 
     manager.expire();

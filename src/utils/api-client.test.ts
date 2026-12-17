@@ -24,7 +24,7 @@ function fakeAuth(overrides: Partial<ApiAuth> = {}) {
     signInAgain: vi.fn(),
     stepUp: vi.fn(),
     accountNotLinked: vi.fn(),
-    noteApiAccepted: vi.fn(),
+    noteUserAccepted: vi.fn(),
     companySignInRequired: vi.fn(async () => ({ access_token: 'token-3' })),
     ...overrides,
   };
@@ -359,14 +359,27 @@ describe('ApiClient 401 REAUTH_REQUIRED', () => {
     expect(seen).toHaveLength(1);
   });
 
-  it('tells the auth module when the API accepted a request, not for public requests', async () => {
+  it('counts only GET /users/me as the API accepting the user, not any other success', async () => {
     const auth = fakeAuth();
     const { api } = client(auth, () => 200);
 
-    await api.http.get('/public', { skipAuth: true });
-    expect(auth.noteApiAccepted).not.toHaveBeenCalled();
-    await api.http.get('/ifc-models');
-    expect(auth.noteApiAccepted).toHaveBeenCalledTimes(1);
+    // A route that does not check the user (GET /ontologies) answers 200 even when the API
+    // would refuse the user's sign-in.
+    await api.http.get('/ontologies');
+    await api.http.get('/rules/health');
+    expect(auth.noteUserAccepted).not.toHaveBeenCalled();
+    await api.getCurrentUser();
+    expect(auth.noteUserAccepted).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count a refused GET /users/me', async () => {
+    const auth = fakeAuth({ companySignInRequired: vi.fn(() => new Promise(() => undefined)) });
+    const { api } = clientAnswering({ body: { code: 'REAUTH_REQUIRED', max_age: 60 } }, auth);
+
+    void api.getCurrentUser({ skipAuthRedirect: true });
+    await vi.waitFor(() => expect(auth.companySignInRequired).toHaveBeenCalled());
+
+    expect(auth.noteUserAccepted).not.toHaveBeenCalled();
   });
 });
 

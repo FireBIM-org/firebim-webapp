@@ -162,8 +162,11 @@ export class AuthSession {
   /** Set once the API's answers mean that no request of this page can succeed (block). */
   private blocked: BlockedReason | null = null;
   private blockedListeners = new Set<(reason: BlockedReason) => void>();
-  /** Whether the API has accepted a request of this page yet: until then the app is starting. */
-  private apiAccepted = false;
+  /**
+   * Whether the API has accepted this user in this page load (GET /users/me answered): until then
+   * the app is starting. A success of a route that does not check the user proves nothing.
+   */
+  private userAccepted = false;
   /** When this page last completed a sign-in that asked for a recent company sign-in. */
   private companySignInAt = Number.NEGATIVE_INFINITY;
 
@@ -228,9 +231,9 @@ export class AuthSession {
     this.block('account-not-linked');
   }
 
-  /** The API accepted a request of this page: from now on the page may hold the user's work. */
-  noteApiAccepted(): void {
-    this.apiAccepted = true;
+  /** The API answered GET /users/me: from now on the page may hold the user's work. */
+  noteUserAccepted(): void {
+    this.userAccepted = true;
   }
 
   /**
@@ -239,8 +242,8 @@ export class AuthSession {
    * `max_age` helps (it passes through the company's sign-in, without a page while the user is
    * still signed in there).
    *
-   * - While the app is starting (the API has accepted nothing of this page yet) there is nothing
-   *   to lose: a full-page sign-in, back to `returnTo`. The request never settles.
+   * - While the app is starting (the API has not accepted the user in this page load yet) there
+   *   is nothing to lose: a full-page sign-in, back to `returnTo`. The request never settles.
    * - On a page in use: the request waits, like after an ended session, while the dialog offers
    *   the sign-in in a new tab; it resolves with the new user, and the caller repeats it.
    * - Right after such a sign-in, another refusal means the company's sign-in did not help: the
@@ -254,7 +257,7 @@ export class AuthSession {
       this.block('company-sign-in-unconfirmed');
       return never;
     }
-    if (!this.apiAccepted) {
+    if (!this.userAccepted) {
       void this.signIn('company-sign-in', returnTo, { maxAge }).catch(() => undefined);
       return never;
     }

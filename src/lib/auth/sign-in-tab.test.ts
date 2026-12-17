@@ -372,7 +372,7 @@ async function livePage({ inUse = true } = {}) {
     }),
   );
   await session.restore();
-  if (inUse) session.noteApiAccepted();
+  if (inUse) session.noteUserAccepted();
   const blocked: string[] = [];
   session.onBlocked((reason) => blocked.push(reason));
   return { manager, session, stateStorage, blocked };

@@ -184,8 +184,8 @@ export interface ApiAuth {
   stepUp(returnTo: string): void;
   /** The API refused the sign-in as not linked to the FireBIM account: stop sending requests. */
   accountNotLinked(): void;
-  /** The API accepted a request: the page may hold the user's work from now on. */
-  noteApiAccepted(): void;
+  /** The API answered GET /users/me: the page may hold the user's work from now on. */
+  noteUserAccepted(): void;
   /**
    * The API wants a more recent sign-in through the user's company. Resolves with new tokens when
    * the request should be repeated; never settles when the page goes to sign in, or is blocked.
@@ -267,10 +267,7 @@ export class ApiClient {
     });
 
     this.axiosInstance.interceptors.response.use(
-      (response) => {
-        if (!response.config.skipAuth) this.auth()?.noteApiAccepted();
-        return response;
-      },
+      (response) => response,
       (error: unknown) => this.handleError(error),
     );
   }
@@ -346,6 +343,8 @@ export class ApiClient {
   // The API's view of the signed-in user, including admin role and admin-session flags.
   async getCurrentUser({ skipAuthRedirect = false } = {}): Promise<User> {
     const response = await this.axiosInstance.get('/users/me', { skipAuthRedirect });
+    // Proof that the API accepts this user (a route that does not check the user proves nothing).
+    this.auth()?.noteUserAccepted();
     return response.data;
   }
 
