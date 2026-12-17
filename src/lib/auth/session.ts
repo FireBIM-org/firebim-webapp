@@ -1,4 +1,4 @@
-import { ErrorResponse, User, type UserManager } from 'oidc-client-ts';
+import { ErrorResponse, OidcClient, User, type UserManager } from 'oidc-client-ts';
 
 import type { UserActivity } from './activity';
 import type { AuthConfig } from './config';
@@ -6,14 +6,13 @@ import type { AuthConfig } from './config';
 import {
   dpopTargetUri,
   hasScope,
-  isPopupResponse,
   isSigninState,
-  POPUP_URL_STATE,
   safeReturnTo,
   signinRedirectArgs,
   type SigninKind,
   type SigninState,
 } from './requests';
+import { listenForSignIn, SIGN_IN_TAB_URL_STATE, type SignInResult } from './sign-in-tab';
 
 /** The parts of oidc-client-ts's UserManager that the session uses (a seam for tests). */
 export type UserManagerLike = Pick<
@@ -22,8 +21,9 @@ export type UserManagerLike = Pick<
   | 'signinSilent'
   | 'signinRedirect'
   | 'signinCallback'
-  | 'signinPopup'
-  | 'signinPopupCallback'
+  | 'signinRedirectCallback'
+  | 'generateDPoPJkt'
+  | 'settings'
   | 'signoutRedirect'
   | 'removeUser'
   | 'dpopProof'
@@ -57,16 +57,34 @@ export const REDIRECT_COOLDOWN_MS = 60_000;
 
 /**
  * Tokens are renewed only while the user has used the tab within this time. Every renewal also
- * keeps the Keycloak session alive, which otherwise ends 30 minutes after its last use (the
- * realm's `ssoSessionIdleTimeout`). So the session of a tab nobody uses ends about 41 to 45
- * minutes after the last input (5-minute tokens, renewed a minute before expiry), not at the
- * 10-hour maximum, while someone watching a page that updates itself keeps getting updates for
- * this time plus the rest of the token's life.
+ * counts as use of the Keycloak session, so without this rule an open tab that nobody uses would
+ * keep its session alive up to the realm's maximum session length, and keep calling the API. With
+ * it, an unused tab stops renewing and polling after this time plus the rest of the token's life,
+ * and its session ends after the realm's idle limit (`ssoSessionIdleTimeout`) unless the user
+ * comes back. Someone watching a page that updates itself keeps getting updates meanwhile.
  */
 export const RENEW_WHILE_ACTIVE_MS = 15 * 60_000;
 
 export type AuthListener = (user: User | null) => void;
 export type SessionEndedListener = (ended: boolean) => void;
+export type SignInAgainFailedListener = (error: unknown) => void;
+
+/**
+ * How many prepared sign-in requests stay valid: the dialog prepares its two links ("Sign in
+ * again" and "Use another account") again from time to time, and a tab opened from the links of
+ * the last two rounds before must still be able to finish.
+ */
+const PREPARED_SIGN_INS_KEPT = 6;
+
+/**
+ * Who signed in before, for the sign-in after the session ended: Keycloak fills in the address
+ * (a password user only types the password) and can send a company user straight to their
+ * company's sign-in. The email address, else the username. Someone else signs in through a
+ * request without it (prepareSignInAgain with `anotherAccount`).
+ */
+function loginHint(user: User | null): string | undefined {
+  return user?.profile.email ?? user?.profile.preferred_username ?? undefined;
+}
 
 /** OAuth error codes that mean "not now, try later", not "no". */
 const TRANSIENT_ERRORS = new Set(['server_error', 'temporarily_unavailable']);
@@ -105,9 +123,17 @@ export class AuthSession {
   private callbacks = new Map<string, Promise<SigninState | null>>();
   private redirecting = false;
   private knownAdmin = false;
-  /** Set while a page that was signed in waits for the user to sign in again (signInInPopup). */
+  /** Set while a page that was signed in waits for the user to sign in again (prepareSignInAgain). */
   private ended: { promise: Promise<User>; resume: (user: User) => void } | null = null;
   private endedListeners = new Set<SessionEndedListener>();
+  /** oidc-client-ts's protocol client on the manager's settings, for prepareSignInAgain. */
+  private client: OidcClient | null = null;
+  /** The prepared sign-in requests (state id) still listened for, newest last. */
+  private prepared: Array<{ id: string; stop: () => void }> = [];
+  private signInAgainFailedListeners = new Set<SignInAgainFailedListener>();
+  /** Set once the API said this sign-in is not linked to the FireBIM account (accountNotLinked). */
+  private notLinked = false;
+  private notLinkedListeners = new Set<() => void>();
 
   constructor(
     private readonly manager: UserManagerLike,
@@ -115,14 +141,15 @@ export class AuthSession {
     private readonly deps: AuthSessionDeps,
   ) {
     manager.events.addUserLoaded((user) => {
-      // After the session ended, signInInPopup decides what the new user's tokens are for.
+      // After the session ended, completeSignInAgain decides what the new user's tokens are for.
       if (!this.ended) this.setUser(user);
     });
     manager.events.addUserUnloaded(() => {
       this.setUser(null);
     });
     manager.events.addAccessTokenExpiring(() => {
-      void this.refresh();
+      // A sign-in the API does not accept is not kept alive: its page sends no requests.
+      if (!this.notLinked) void this.refresh();
     });
   }
 
@@ -137,6 +164,29 @@ export class AuthSession {
   /** Whether the session of this signed-in page has ended and the user has to sign in again. */
   hasEnded(): boolean {
     return this.ended !== null;
+  }
+
+  /** Whether the API refused this sign-in as not linked to the FireBIM account with its username. */
+  isAccountNotLinked(): boolean {
+    return this.notLinked;
+  }
+
+  onAccountNotLinked(listener: () => void): () => void {
+    this.notLinkedListeners.add(listener);
+    return () => {
+      this.notLinkedListeners.delete(listener);
+    };
+  }
+
+  /**
+   * The API answered 409 ACCOUNT_NOT_LINKED: every request with this sign-in would get the same
+   * answer, so none is sent any more (authHeaders never resolves) until the page is loaded again,
+   * by which time an administrator may have linked the account.
+   */
+  accountNotLinked(): void {
+    if (this.notLinked) return;
+    this.notLinked = true;
+    for (const listener of this.notLinkedListeners) listener();
   }
 
   onSessionEnded(listener: SessionEndedListener): () => void {
@@ -227,7 +277,7 @@ export class AuthSession {
       // Offline, a timeout or a server error: keep the tokens (and the page) for the next try.
       if (!isRefusal(error)) return null;
       // A page that was signed in keeps its state: the requests wait until the user has signed
-      // in again (signInInPopup) and then go on with the new tokens.
+      // in again (prepareSignInAgain) and then go on with the new tokens.
       if (this.user) return this.waitForSignIn();
       // No session at the authorization server: signed out. Drop the dead tokens as well.
       await this.manager.removeUser().catch(() => undefined);
@@ -246,20 +296,92 @@ export class AuthSession {
   }
 
   /**
-   * After the session of this signed-in page ended: a new sign-in in a popup, so the page keeps
-   * its state. Call it from the click itself, or the browser blocks the popup. This page
-   * exchanges the code, with its own DPoP key. The same user: the waiting requests go on with the
-   * new tokens. Another user: the app loads afresh for them, without this page's state. Rejects
-   * when the popup could not open or was closed before the sign-in finished (popupErrorMessage).
+   * After the session of this signed-in page ended, for the dialog's "Sign in again" link: an
+   * authorization request prepared ahead (state, PKCE verifier and the DPoP key's thumbprint), so
+   * the link can be a plain link that opens Keycloak in a new tab. That tab's callback page hands
+   * the response back (sign-in-tab.ts) and this page completes the sign-in. Call it again to
+   * replace an old link; the last few prepared requests stay valid, older ones are dropped.
+   *
+   * The request names the previous user (`login_hint`), so Keycloak skips its address page; with
+   * `anotherAccount` it names nobody, for someone else to sign in (Keycloak's "Restart login"
+   * keeps the hint and cannot switch the account).
    */
-  async signInInPopup(): Promise<void> {
-    const ended = this.ended;
-    if (!ended) return;
-    const previous = this.user?.profile.sub;
-    const user = await this.manager.signinPopup({
-      url_state: POPUP_URL_STATE,
-      popupAbortOnClose: true,
+  async prepareSignInAgain({ anotherAccount = false } = {}): Promise<string> {
+    const { settings } = this.manager;
+    this.client ??= new OidcClient(settings, this.manager.metadataService);
+    const dpopJkt = settings.dpop?.bind_authorization_code
+      ? await this.manager.generateDPoPJkt(settings.dpop)
+      : undefined;
+    const request = await this.client.createSigninRequest({
+      request_type: 'si:r',
+      url_state: SIGN_IN_TAB_URL_STATE,
+      login_hint: anotherAccount ? undefined : loginHint(this.user),
+      dpopJkt,
     });
+    const id = request.state.id;
+    this.prepared.push({
+      id,
+      stop: listenForSignIn(id, (url, reply) => void this.completeSignInAgain(url, reply)),
+    });
+    const dropped = this.prepared.splice(
+      0,
+      Math.max(0, this.prepared.length - PREPARED_SIGN_INS_KEPT),
+    );
+    for (const old of dropped) this.forgetPrepared(old);
+    return request.url;
+  }
+
+  /** Who "Sign in again" signs in: the address (or username) sent as `login_hint`. */
+  previousAccount(): string | undefined {
+    return loginHint(this.user);
+  }
+
+  /** A sign-in through the link that did not complete (Keycloak's refusal, a failed exchange). */
+  onSignInAgainFailed(listener: SignInAgainFailedListener): () => void {
+    this.signInAgainFailedListeners.add(listener);
+    return () => {
+      this.signInAgainFailedListeners.delete(listener);
+    };
+  }
+
+  private forgetPrepared(prepared: { id: string; stop: () => void }): void {
+    prepared.stop();
+    void this.manager.settings.stateStore.remove(prepared.id).catch(() => undefined);
+  }
+
+  /**
+   * The response from the sign-in tab. The same user: the waiting requests go on with the new
+   * tokens. Another user: the app loads afresh for them, without this page's state. Either way,
+   * and on a failure, the tab hears the result (`reply`) before its channel closes.
+   */
+  private async completeSignInAgain(
+    url: string,
+    reply: (result: SignInResult) => void,
+  ): Promise<void> {
+    const ended = this.ended;
+    if (!ended) {
+      // Already signed in again through another link.
+      reply({ ok: true });
+      return;
+    }
+    const previous = this.user?.profile.sub;
+    let user: User;
+    try {
+      // The library's own completion of a redirect sign-in: reads and removes the request's state,
+      // exchanges the code with a DPoP proof and stores the tokens in memory.
+      user = await this.manager.signinRedirectCallback(url);
+    } catch (error) {
+      const code = (error as { error?: unknown } | null)?.error;
+      reply({
+        ok: false,
+        error: typeof code === 'string' ? code : undefined,
+        message: error instanceof Error ? error.message : '',
+      });
+      for (const listener of this.signInAgainFailedListeners) listener(error);
+      return;
+    }
+    reply({ ok: true });
+    for (const prepared of this.prepared.splice(0)) this.forgetPrepared(prepared);
     if (user.profile.sub !== previous) {
       this.deps.navigate(safeReturnTo(undefined));
       return;
@@ -279,6 +401,7 @@ export class AuthSession {
   async authHeaders(method: string, url: string, nonce?: string): Promise<Record<string, string>> {
     if (this.restoring) await this.restoring;
     if (this.ended) await this.ended.promise;
+    if (this.notLinked) await new Promise<never>(() => undefined);
     const user = this.user?.expired ? await this.refresh() : this.user;
     if (!user?.access_token) return {};
     const htu = dpopTargetUri(url, this.deps.location());
@@ -340,17 +463,13 @@ export class AuthSession {
 
   /**
    * Handles the redirect back from the authorization server (on the redirect URI). In the hidden
-   * iframe and in the popup this only hands the response to the page that started the sign-in,
-   * and resolves to null.
+   * iframe this only hands the response to the parent page and resolves to null. (A response for
+   * the sign-in tab goes to sign-in-tab.ts's handOver instead.)
    */
   completeSignIn(url: string): Promise<SigninState | null> {
     let pending = this.callbacks.get(url);
     if (!pending) {
       pending = (async () => {
-        if (isPopupResponse(url)) {
-          await this.manager.signinPopupCallback(url);
-          return null;
-        }
         const user = await this.manager.signinCallback(url);
         if (!user) return null;
         this.setUser(user);
