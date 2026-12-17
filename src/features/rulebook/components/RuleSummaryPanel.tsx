@@ -1,13 +1,15 @@
 import { Bars3Icon } from '@heroicons/react/24/outline';
 import { useEffect, useMemo, useState } from 'react';
 
-import type { CheckCompatibilityResponse, CheckRunResponse, RuleDefinition } from '../types';
+import type { CheckCompatibilityResponse } from '@/api/generated/model';
+
+import type { RuleDefinition } from '../types';
 
 import { getRuleOrNull, runCompatibilityCheck } from '../api';
 import { useRuleBookStore, type RuleBookStore } from '../store';
 
+/** What the Rule Runner keeps of a run (execution.ts): the run's compatibility result, if any. */
 type StepRawJson = {
-  check_run?: CheckRunResponse;
   compatibility?: CheckCompatibilityResponse | null;
 };
 

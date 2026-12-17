@@ -5,7 +5,9 @@ import {
 } from '@heroicons/react/24/outline';
 import { useCallback, useMemo, useState } from 'react';
 
-import type { BuildingGraphData, GraphAssertion, OpenQuestion } from '../types';
+import type { GraphAssertion } from '@/api/generated/model';
+
+import type { BuildingGraphData, OpenQuestion } from '../types';
 
 import { compactTerm } from '../../rulebuilder/components/RuleElementNode';
 import {
@@ -438,7 +440,7 @@ function QuestionRow({
             className={`${inputClass} w-full`}
           >
             <option value="">— choose —</option>
-            {question.options.map((option) => (
+            {(question.options ?? []).map((option) => (
               <option key={String(option)} value={String(option)}>
                 {String(option)}
               </option>

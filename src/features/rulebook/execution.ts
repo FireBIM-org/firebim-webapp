@@ -1,12 +1,14 @@
+import type {
+  CheckCompatibilityResponse,
+  CheckDiagnosticResponse,
+  CheckDiagnosticResponseSequenceEventsItem as DiagnosticSequenceEvent,
+  GraphAssertion,
+} from '@/api/generated/model';
 import type { RuleListItem } from '@/features/rules/types';
 
 import type {
   BuildingGraphData,
-  DerivedValue,
-  DiagnosticRunResponse,
-  DiagnosticSequenceEvent,
   ExecutionStep,
-  GraphAssertion,
   NodeEvaluationResult,
   OpenQuestion,
   RunSummary,
@@ -17,8 +19,8 @@ import type {
 import { getRuleOrNull, runDiagnosticCheck } from './api';
 
 type StepRawJson = {
-  diagnostic_run: DiagnosticRunResponse;
-  compatibility: DiagnosticRunResponse['compatibility'] | null;
+  diagnostic_run: CheckDiagnosticResponse;
+  compatibility: CheckDiagnosticResponse['compatibility'] | null;
   event?: DiagnosticSequenceEvent;
   step_display?: {
     event_type: string;
@@ -106,15 +108,26 @@ function buildDeriveNarration(input: {
   return `Derived ${property} = ${input.derived_value ?? 'null'}`;
 }
 
-function normalizeNodeResult(value: string | null | undefined): NodeEvaluationResult {
+function normalizeNodeResult(value: unknown): NodeEvaluationResult {
   if (value === 'True' || value === 'False' || value === 'Unknown') {
     return value;
   }
   return 'Untouched';
 }
 
-function localNameFromToken(token: string | null | undefined): string | null {
-  if (!token) return null;
+/**
+ * The compatibility result of a diagnostic run. The spec types it as a plain object; the API fills
+ * it from a CheckCompatibilityResponse, or leaves it empty when the run failed (app/api/checks.py).
+ */
+function runCompatibility(
+  run: CheckDiagnosticResponse,
+): Partial<CheckCompatibilityResponse> | null {
+  return (run.compatibility as Partial<CheckCompatibilityResponse> | undefined) ?? null;
+}
+
+/** The local name of an IRI; null for anything that is not a non-empty string (event fields are untyped). */
+function localNameFromToken(token: unknown): string | null {
+  if (typeof token !== 'string' || !token) return null;
 
   if (token.includes('#')) {
     return token.split('#').pop() ?? token;
@@ -126,10 +139,9 @@ function localNameFromToken(token: string | null | undefined): string | null {
 
 function extractTargetNodeIds(event: DiagnosticSequenceEvent): string[] {
   const ids = new Set<string>();
-  const record = event as Record<string, unknown>;
   const candidateValues = [
     event.target_node,
-    typeof record.sample_target === 'string' ? (record.sample_target as string) : null,
+    typeof event.sample_target === 'string' ? event.sample_target : null,
   ];
 
   for (const value of candidateValues) {
@@ -187,9 +199,9 @@ function buildStepDisplayInternal(input: {
     ? input.rule_elements_by_id.get(current_node_id)
     : undefined;
   const current_node_type = resolveNodeType(input.event, current_element);
-  const evidence =
+  const evidence: Record<string, unknown> =
     typeof input.event.evidence === 'object' && input.event.evidence !== null
-      ? input.event.evidence
+      ? (input.event.evidence as Record<string, unknown>)
       : {};
   const next_to_node_id =
     typeof input.next_event?.to_node_id === 'string'
@@ -399,16 +411,17 @@ function buildStepDisplayInternal(input: {
 }
 
 function buildConsoleLines(input: {
-  diagnostic_run: DiagnosticRunResponse;
+  diagnostic_run: CheckDiagnosticResponse;
   event?: DiagnosticSequenceEvent;
 }) {
-  const compatibility = input.diagnostic_run.compatibility ?? null;
+  const compatibility = runCompatibility(input.diagnostic_run);
   const missingTargetClasses = compatibility?.missing_target_classes ?? [];
   const missingProperties = compatibility?.missing_properties ?? [];
+  const { engine, summary } = input.diagnostic_run;
   const base = [
-    `${input.diagnostic_run.engine.engine} - solver=${input.diagnostic_run.solver} - inference=${input.diagnostic_run.engine.inference}`,
-    `Conforms: ${String(input.diagnostic_run.summary.conforms)}`,
-    `Targets: total=${input.diagnostic_run.summary.total_targets}, passed=${input.diagnostic_run.summary.passed}, failed=${input.diagnostic_run.summary.failed}, unknown=${input.diagnostic_run.summary.unknown}`,
+    `${engine?.engine} - solver=${input.diagnostic_run.solver} - inference=${engine?.inference}`,
+    `Conforms: ${String(summary?.conforms)}`,
+    `Targets: total=${summary?.total_targets}, passed=${summary?.passed}, failed=${summary?.failed}, unknown=${summary?.unknown}`,
     ...(compatibility
       ? [
           `Compatibility score: ${compatibility.compatibility_score}`,
@@ -472,10 +485,10 @@ function summarizeNodeResults(node_results: Record<string, NodeEvaluationResult>
 }
 
 function pickDerivedFields(
-  diagnostic_run: DiagnosticRunResponse,
+  diagnostic_run: CheckDiagnosticResponse,
 ): Pick<ExecutionStep, 'derived_values' | 'derived_graph_uri' | 'derived_persisted'> {
   return {
-    derived_values: (diagnostic_run.derived_values ?? []) as DerivedValue[],
+    derived_values: diagnostic_run.derived_values ?? [],
     derived_graph_uri: diagnostic_run.derived_graph_uri ?? null,
     derived_persisted: Boolean(diagnostic_run.derived_persisted),
   };
@@ -497,7 +510,7 @@ function buildStepFromEvent(input: {
   step_index: number;
   runner_item: RuleRunnerItem;
   library_item?: RuleListItem;
-  diagnostic_run: DiagnosticRunResponse;
+  diagnostic_run: CheckDiagnosticResponse;
   event: DiagnosticSequenceEvent;
   next_event?: DiagnosticSequenceEvent;
   cumulative_node_results: Record<string, NodeEvaluationResult>;
@@ -541,7 +554,7 @@ export function buildAggregateStep(input: {
   step_index: number;
   runner_item: RuleRunnerItem;
   library_item?: RuleListItem;
-  diagnostic_run: DiagnosticRunResponse;
+  diagnostic_run: CheckDiagnosticResponse;
 }): ExecutionStep {
   const node_results: Record<string, NodeEvaluationResult> = {};
 
@@ -575,7 +588,7 @@ function buildExecutionStepsFromDiagnosticRun(input: {
   starting_step_index: number;
   runner_item: RuleRunnerItem;
   library_item?: RuleListItem;
-  diagnostic_run: DiagnosticRunResponse;
+  diagnostic_run: CheckDiagnosticResponse;
   rule_definition?: RuleDefinition | null;
 }) {
   const steps: ExecutionStep[] = [];
@@ -675,19 +688,13 @@ function buildExecutionStepsFromDiagnosticRun(input: {
 }
 
 /** End elements of a run that link to another rule, with the targets that reached them. */
-export function collectRuleLinks(run: DiagnosticRunResponse): Array<{
+export function collectRuleLinks(run: CheckDiagnosticResponse): Array<{
   end_node_id: string;
   next_rule: string;
   target_nodes: string[];
 }> {
-  const end_nodes = (run.end_nodes ?? []) as Array<{
-    end_node_id: string;
-    next_rule?: string | null;
-  }>;
-  const targets = (run.targets ?? []) as Array<{
-    target_node: string;
-    terminal_node_id?: string | null;
-  }>;
+  const end_nodes = run.end_nodes ?? [];
+  const targets = run.targets ?? [];
   const links: Array<{ end_node_id: string; next_rule: string; target_nodes: string[] }> = [];
   for (const end_node of end_nodes) {
     const next_rule = (end_node.next_rule ?? '').trim();
@@ -792,6 +799,8 @@ export async function buildRuleRunnerExecutionTimeline(input: {
       compatibility: diagnostic_run.compatibility ?? null,
     });
 
+    const compatibility = runCompatibility(diagnostic_run);
+
     run_summaries.push({
       runner_item_id: runner_item.runner_item_id,
       rule_id: runner_item.rule_id,
@@ -805,9 +814,9 @@ export async function buildRuleRunnerExecutionTimeline(input: {
       passed: diagnostic_run.summary?.passed ?? 0,
       failed: diagnostic_run.summary?.failed ?? 0,
       unknown: diagnostic_run.summary?.unknown ?? 0,
-      target_classes_required: diagnostic_run.compatibility?.target_classes_required ?? [],
-      missing_target_classes: diagnostic_run.compatibility?.missing_target_classes ?? [],
-      missing_properties: diagnostic_run.compatibility?.missing_properties ?? [],
+      target_classes_required: compatibility?.target_classes_required ?? [],
+      missing_target_classes: compatibility?.missing_target_classes ?? [],
+      missing_properties: compatibility?.missing_properties ?? [],
       chained_from: runner_item.chained_from?.rule_id ?? null,
     });
 

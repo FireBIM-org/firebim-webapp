@@ -1,5 +1,5 @@
+import type { CheckDerivedValue, CheckQuestion } from '@/api/generated/model';
 import type { RuleElementType } from '@/features/rules/types';
-import type { components } from '@/types/api';
 
 export type RuleDefinition = {
   id: string;
@@ -98,39 +98,6 @@ export type BuildingGraphData = {
   ontology_catalog: Record<BuildingGraphTargetClass, BuildingGraphPropertyDefinition[]>;
 };
 
-export type GraphHealthResponse = {
-  status?: string;
-  graph_uri_example?: string;
-};
-
-/** A fact a person asserts about the building graph: `subject property value`. */
-export type GraphAssertion = {
-  subject: string;
-  property: string;
-  value: unknown;
-  datatype?: string | null;
-  replace?: boolean;
-};
-
-/** What a rule would need to know about one target to get past an Unknown (from the API). */
-export type CheckQuestion = {
-  target_node: string;
-  node_id: string;
-  node_type: 'decision' | 'derive' | string;
-  label?: string | null;
-  property_path: string;
-  operator?: string | null;
-  value?: unknown;
-  reason_code?: string | null;
-  message?: string | null;
-  kind: 'boolean' | 'choice' | 'number' | 'text' | string;
-  options: unknown[];
-  current_value?: unknown;
-  write_subject?: string | null;
-  write_property?: string | null;
-  problem?: string | null;
-};
-
 /** A question as the Rule Runner shows it: which run asked it. */
 export type OpenQuestion = CheckQuestion & {
   rule_id: string;
@@ -140,150 +107,14 @@ export type OpenQuestion = CheckQuestion & {
   key: string;
 };
 
-export type CheckRunOptions = {
-  solver?: 'standard' | 'horizontal' | 'vertical';
-  inference?: 'none' | 'rdfs' | 'owlrl' | 'both';
-  advanced?: boolean;
-  include_report_text?: boolean;
-  include_report_graph_ttl?: boolean;
-  include_targets?: boolean;
-  include_trace?: boolean;
-  debug?: boolean;
-  persist_derived?: boolean;
-  use_derived_from?: string[];
-  target_nodes?: string[];
-  schema?: string;
-  overrides?: GraphAssertion[];
-  include_questions?: boolean;
-};
-
-export type DerivedValue = components['schemas']['CheckDerivedValue'];
-
-export type CheckTargetTraceItem = {
-  step_index?: number;
-  source_shape?: string | null;
-  result_path?: string | null;
-  message?: string | null;
-  status?: string | null;
-};
-
-export type CheckTargetResult = {
-  target_node: string;
-  target_class?: string | null;
-  status: string;
-  message?: string | null;
-  terminal_node_id?: string | null;
-  trace?: CheckTargetTraceItem[];
-};
-
-export type CheckRunSummary = {
-  total_targets: number;
-  passed: number;
-  failed: number;
-  unknown: number;
-  conforms: boolean;
-};
-
-export type CheckRunEngineInfo = {
-  engine: string;
-  inference: string;
-  advanced: boolean;
-};
-
-export type CheckRunResponse = {
-  success: boolean;
-  error?: string | null;
-  message?: string | null;
-  fallback?: boolean;
-  rule_id: string;
-  graph_id: string;
-  summary: CheckRunSummary;
-  engine: CheckRunEngineInfo;
-  targets: CheckTargetResult[];
-  report_text?: string | null;
-  report_graph_ttl?: string | null;
-  debug?: Record<string, unknown>;
-  derived_values?: DerivedValue[];
-  derived_graph_uri?: string | null;
-  derived_persisted?: boolean;
-  questions?: CheckQuestion[];
-  end_nodes?: Array<{
-    end_node_id: string;
-    terminal_value?: string | null;
-    terminal_kind?: string | null;
-    label?: string | null;
-    output_text?: string | null;
-    next_rule?: string | null;
-    count?: number;
-  }>;
-};
-
-export type DiagnosticSequenceEvent = {
-  step_index?: number;
-  node_id?: string | null;
-  node_type?: string | null;
-  status?: string | null;
-  next_node_id?: string | null;
-  evidence?: Record<string, unknown> | null;
-  value?: unknown;
-  target_node?: string | null;
-  target_class?: string | null;
-  final_status?: string | null;
-  message?: string | null;
-  terminal_node_id?: string | null;
-  tracer?: unknown;
-  [key: string]: unknown;
-};
-
-export type DiagnosticTimingMap = Record<string, number | string | boolean | null>;
-
-export type DiagnosticRunResponse = CheckRunResponse & {
-  solver: 'standard' | 'horizontal' | 'vertical';
-  compatibility?: CheckCompatibilityResponse | null;
-  timings?: DiagnosticTimingMap;
-  sequence_events?: DiagnosticSequenceEvent[];
-  completed_chains?: Array<Record<string, unknown>>;
-  engine: CheckRunEngineInfo & {
-    diagnostics_enabled?: boolean;
-  };
-};
-
-export type CompatibilityMatch = {
-  value: string;
-  count?: number | null;
-};
-
-export type CompatibilityWarning = {
-  code: string;
-  message: string;
-};
-
-export type CheckCompatibilityResponse = {
-  success: boolean;
-  error?: string | null;
-  message?: string | null;
-  fallback?: boolean;
-  rule_id: string;
-  graph_id: string;
-  compatibility_score: number;
-  target_classes_required: string[];
-  properties_required: string[];
-  target_classes_found: CompatibilityMatch[];
-  properties_found: CompatibilityMatch[];
-  missing_target_classes: string[];
-  missing_properties: string[];
-  graph_classes_unused_by_rule: CompatibilityMatch[];
-  graph_properties_unused_by_rule: CompatibilityMatch[];
-  warnings: CompatibilityWarning[];
-};
-
 export type NodeEvaluationResult = 'True' | 'False' | 'Unknown' | 'Untouched';
 
 export type ExecutionStep = {
   step_index: number;
   rule_id: string;
   rule_label: string;
-  solver?: 'standard' | 'horizontal' | 'vertical';
+  /** The solver the API reports for the run */
+  solver?: string;
   target_class?: string | null;
   summary: {
     true_count: number;
@@ -294,7 +125,7 @@ export type ExecutionStep = {
   node_results: Record<string, NodeEvaluationResult>;
   console_lines: string[];
   active_node_ids?: string[];
-  derived_values?: DerivedValue[];
+  derived_values?: CheckDerivedValue[];
   derived_graph_uri?: string | null;
   derived_persisted?: boolean;
   raw_json?: unknown;
