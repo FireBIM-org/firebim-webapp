@@ -1,11 +1,17 @@
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { describe, expect, it } from 'vitest';
 
-import { httpStatus, withHttpErrorMessage } from './errors';
+import { getApiErrorInfo, isNonRetryableError } from '@/utils/api-errors';
 
-function httpError(status: number, data: unknown): AxiosError {
+import { ApiRequestError, httpStatus, withHttpErrorMessage } from './errors';
+
+function httpError(
+  status: number,
+  data: unknown,
+  headers: Record<string, string> = {},
+): AxiosError {
   const config = { headers: {} } as InternalAxiosRequestConfig;
-  const response = { status, data, config, headers: {} } as AxiosResponse;
+  const response = { status, data, config, headers } as AxiosResponse;
   return new AxiosError(`status ${status}`, String(status), config, null, response);
 }
 
@@ -30,6 +36,50 @@ describe('withHttpErrorMessage', () => {
         (status, body) => `${status}: ${body}`,
       ),
     ).rejects.toThrow('404: gone');
+  });
+
+  it('keeps the status, code, detail, body and Retry-After of the API error', async () => {
+    const body = { detail: 'Slow down', code: 'RATE_LIMITED', extra: 1 };
+    const error = await withHttpErrorMessage(
+      Promise.reject(httpError(429, body, { 'retry-after': '7' })),
+      (status) => `Rules failed: ${status}`,
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiRequestError);
+    expect(error).toBeInstanceOf(Error);
+    const apiError = error as ApiRequestError;
+    expect(apiError.message).toBe('Rules failed: 429');
+    expect(apiError.status).toBe(429);
+    expect(apiError.code).toBe('RATE_LIMITED');
+    expect(apiError.detail).toBe('Slow down');
+    expect(apiError.body).toEqual(body);
+    expect(apiError.retryAfterSeconds).toBe(7);
+    expect(httpStatus(apiError)).toBe(429);
+  });
+
+  it('is read like the axios error by getApiErrorInfo and isNonRetryableError', async () => {
+    const error = await withHttpErrorMessage(
+      Promise.reject(httpError(507, { detail: 'full', code: 'USER_QUOTA_EXCEEDED' })),
+      () => 'custom message without the body',
+    ).catch((caught: unknown) => caught);
+
+    expect(getApiErrorInfo(error)).toEqual({
+      status: 507,
+      code: 'USER_QUOTA_EXCEEDED',
+      detail: 'full',
+      retryAfterSeconds: undefined,
+    });
+    expect(isNonRetryableError(error)).toBe(true);
+  });
+
+  it("keeps a validation error's detail list", async () => {
+    const detail = [{ loc: ['body', 'name'], msg: 'Field required', type: 'missing' }];
+    const error = (await withHttpErrorMessage(Promise.reject(httpError(422, { detail }))).catch(
+      (caught: unknown) => caught,
+    )) as ApiRequestError;
+    expect(error.status).toBe(422);
+    expect(error.code).toBeUndefined();
+    expect(error.detail).toEqual(detail);
   });
 
   it('rethrows network errors unchanged', async () => {
