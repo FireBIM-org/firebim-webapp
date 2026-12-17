@@ -198,10 +198,12 @@ through `src/utils/api-client.ts`.
   the sign-in in a popup (`signinPopup`, same redirect URI); the page exchanges the code with its
   own DPoP key, the popup closes, and the waiting requests go on with the new tokens, so unsaved
   work is kept. If someone else signs in, the app loads afresh on the dashboard for them. If the
-  popup is blocked or closed, the dialog says so and offers it again. "Sign in in this tab" is
-  the full-page sign-in, which loses unsaved changes. The popup's response is marked in the
-  `state` parameter (`url_state`): the popup cannot read the request, which is kept in the
-  opener's `sessionStorage`, so the callback page there only hands the response to the opener.
+  popup is blocked or closed, the dialog says so and offers it again. For a browser that cannot
+  open the popup, a quiet "Sign in in this tab" link leads to a confirmation ("Unsaved changes
+  on this page will be lost", "Go back" or "Discard changes and sign in") and then to the
+  full-page sign-in. The popup's response is marked in the `state` parameter (`url_state`): the
+  popup cannot read the request, which is kept in the opener's `sessionStorage`, so the callback
+  page there only hands the response to the opener.
   A fresh visit without a session, an explicit sign-out and the admin step-up still use a
   full-page redirect. After a popup sign-in an administrator has ordinary tokens again and steps
   up with a redirect at the next admin request. The app must not send a

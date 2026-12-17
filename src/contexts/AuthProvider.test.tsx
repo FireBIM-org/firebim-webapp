@@ -187,11 +187,52 @@ describe('SessionEndedDialog', () => {
     expect(button(/in this tab/)).toBeDefined();
   });
 
-  it('can sign in in this tab instead, back to the same page', async () => {
+  it('offers signing in in this tab only as a quiet link', async () => {
     await act(async () => session.setEnded(true));
-    expect(dialog()?.textContent).toContain('unsaved changes on it are lost');
 
-    await click(button(/in this tab/));
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')];
+    expect(buttons.map((b) => b.textContent)).toEqual(['Sign in again', 'Sign in in this tab']);
+    expect(button(/in this tab/)?.className).toContain('underline');
+    expect(button(/in this tab/)?.className).not.toContain('bg-');
+  });
+
+  it('asks before signing in in this tab, and Go back returns to the first step', async () => {
+    await act(async () => session.setEnded(true));
+
+    await click(button(/^Sign in in this tab$/));
+
+    expect(session.signIn).not.toHaveBeenCalled();
+    const labelledBy = dialog()?.getAttribute('aria-labelledby') ?? '';
+    expect(document.getElementById(labelledBy)?.textContent).toBe('Sign in in this tab?');
+    expect(dialog()?.textContent).toContain('Unsaved changes on this page will be lost.');
+    expect(document.activeElement?.textContent).toBe('Go back');
+
+    await click(button(/^Go back$/));
+
+    expect(dialog()?.textContent).toContain('Your session has ended');
+    expect(document.activeElement?.textContent).toBe('Sign in again');
+    expect(work()?.textContent).toBe('3');
+  });
+
+  it('goes back from the confirmation on Escape', async () => {
+    await act(async () => session.setEnded(true));
+    await click(button(/^Sign in in this tab$/));
+
+    await act(async () => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+
+    expect(dialog()?.textContent).toContain('Your session has ended');
+    expect(session.signIn).not.toHaveBeenCalled();
+  });
+
+  it('signs in in this tab, back to the same page, once confirmed', async () => {
+    await act(async () => session.setEnded(true));
+    await click(button(/^Sign in in this tab$/));
+
+    await click(button(/^Discard changes and sign in$/));
 
     expect(session.signIn).toHaveBeenCalledWith('login', '/rulebuilder?x=1');
   });
