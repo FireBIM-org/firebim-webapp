@@ -54,6 +54,8 @@ not yet moved to the client. Never edit `openapi.json` or the generated files by
   `useGetIfcModelsByIdDownload()`. GET operations get query hooks, the others mutation hooks.
 - Every generated call goes through `src/api/http.ts`, which uses the shared Axios instance (token, DPoP proof,
   refresh on a 401). Per-call Axios options go in the last argument, e.g. `{ skipAuthRedirect: true }`.
+- The generated query keys start with the request path (`['/admin/users', params]`). To refresh everything under a
+  path after a change, use `queryClient.invalidateQueries(queriesUnder('/admin/'))` from `src/api/query.ts`.
 - Feature code that turns API data into UI or domain types stays in the feature. Don't write request or response
   types for API calls by hand; fix the spec in `firebim-api-server` instead.
 

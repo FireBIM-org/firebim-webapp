@@ -1,6 +1,6 @@
 import React from 'react';
 
-import type { StoragePrefixUsage } from '../api';
+import type { StoragePrefixUsage } from '@/api/generated/model';
 
 import { formatBytes, formatNumber } from '../format';
 import BarList from './BarList';

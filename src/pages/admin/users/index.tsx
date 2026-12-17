@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter, type NextRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
 
-import type { AdminUserSort } from '../../../features/admin/api';
+import type { GetAdminUsersSort as AdminUserSort } from '@/api/generated/model';
 
 import LoadingSpinner from '../../../components/LoadingSpinner';
 import AdminLayout, {
