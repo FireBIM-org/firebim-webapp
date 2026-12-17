@@ -107,12 +107,57 @@ function memoryDPoPStore(): DPoPStore {
   };
 }
 
-/** A browser tab with its own tokens from a sign-in to `keycloak` with `scope`. */
-async function openTab(keycloak: FakeKeycloak, scope = USER_SCOPE) {
-  const window = new EventTarget();
-  const document = Object.assign(new EventTarget(), {
+/**
+ * `window` and `document` as far as UserActivity uses them. Delivers events as the browser does
+ * for real input (`isTrusted`), which Node's own events cannot be.
+ */
+function fakeBrowser() {
+  type Name = 'window' | 'document';
+  const listeners: Array<{ name: Name; type: string; capture: boolean; listener: EventListener }> =
+    [];
+  const target = (name: Name) => ({
+    addEventListener: (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: AddEventListenerOptions | boolean,
+    ) => {
+      const capture = typeof options === 'object' ? !!options.capture : !!options;
+      listeners.push({ name, type, capture, listener: listener as EventListener });
+    },
+  });
+  const document = Object.assign(target('document'), {
     visibilityState: 'visible' as DocumentVisibilityState,
   });
+  /** `captureOnly`: an event on an element that does not bubble, seen here only on its way down. */
+  const fire = (name: Name, type: string, init: object, captureOnly = false) => {
+    const event = { type, isTrusted: true, ...init } as unknown as Event;
+    for (const entry of listeners) {
+      if (entry.name === name && entry.type === type && (entry.capture || !captureOnly)) {
+        entry.listener(event);
+      }
+    }
+  };
+  let position = 0;
+  return {
+    window: target('window'),
+    document,
+    /** Input in the window; a pointer move goes to a new position unless `init` says where. */
+    input: (type = 'pointermove', init: object = {}) => {
+      position += 1;
+      fire('window', type, { screenX: position, screenY: position, ...init });
+    },
+    /** A script moving the focus to an element. */
+    focusElement: () => fire('window', 'focus', {}, true),
+    setVisible: (visible: boolean) => {
+      document.visibilityState = visible ? 'visible' : 'hidden';
+      fire('document', 'visibilitychange', {});
+    },
+  };
+}
+
+/** A browser tab with its own tokens from a sign-in to `keycloak` with `scope`. */
+async function openTab(keycloak: FakeKeycloak, scope = USER_SCOPE) {
+  const browser = fakeBrowser();
   const manager = new UserManager(
     userManagerSettings(
       config,
@@ -143,7 +188,7 @@ async function openTab(keycloak: FakeKeycloak, scope = USER_SCOPE) {
     now: () => Date.now(),
     location: () => 'https://app.example/analysis/results',
     navigate,
-    activity: new UserActivity(window, document, () => Date.now()),
+    activity: new UserActivity(browser.window, browser.document, () => Date.now()),
   });
   const { expires_in, ...tokens } = keycloak.issue(scope);
   await manager.storeUser(
@@ -160,11 +205,8 @@ async function openTab(keycloak: FakeKeycloak, scope = USER_SCOPE) {
     silent,
     /** Every user the session switched to (new tokens, or null when signed out). */
     users,
-    input: (type = 'pointermove') => window.dispatchEvent(new Event(type)),
-    setVisible: (visible: boolean) => {
-      document.visibilityState = visible ? 'visible' : 'hidden';
-      document.dispatchEvent(new Event('visibilitychange'));
-    },
+    input: browser.input,
+    setVisible: browser.setVisible,
   };
 }
 
@@ -219,42 +261,71 @@ afterEach(() => {
 
 describe('UserActivity', () => {
   function tracker() {
-    const window = new EventTarget();
-    const document = Object.assign(new EventTarget(), {
-      visibilityState: 'visible' as DocumentVisibilityState,
-    });
-    const activity = new UserActivity(window, document, () => Date.now());
-    return { activity, window, document };
+    const browser = fakeBrowser();
+    const activity = new UserActivity(browser.window, browser.document, () => Date.now());
+    const idle = () => vi.advanceTimersByTime(RENEW_WHILE_ACTIVE_MS);
+    const active = () => activity.activeWithin(RENEW_WHILE_ACTIVE_MS);
+    return { activity, browser, idle, active };
   }
 
-  it('counts pointer, key, wheel and touch input and the tab becoming visible', () => {
-    for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) {
-      const { activity, window } = tracker();
-      vi.advanceTimersByTime(RENEW_WHILE_ACTIVE_MS);
-      expect(activity.activeWithin(RENEW_WHILE_ACTIVE_MS)).toBe(false);
-      window.dispatchEvent(new Event(type));
-      expect(activity.activeWithin(RENEW_WHILE_ACTIVE_MS)).toBe(true);
-    }
-    const { activity, document } = tracker();
-    vi.advanceTimersByTime(RENEW_WHILE_ACTIVE_MS);
-    document.dispatchEvent(new Event('visibilitychange'));
-    expect(activity.activeWithin(RENEW_WHILE_ACTIVE_MS)).toBe(true);
+  it.each([
+    'pointerdown',
+    'pointermove',
+    'keydown',
+    'wheel',
+    'touchstart',
+    'click',
+    'input',
+    'change',
+    'drop',
+    'paste',
+    'focus',
+  ])('counts %s', (type) => {
+    const { browser, idle, active } = tracker();
+    idle();
+    expect(active()).toBe(false);
+    browser.input(type);
+    expect(active()).toBe(true);
   });
 
-  it('does not count scrolling by the page itself or the tab being hidden', () => {
-    const { activity, window, document } = tracker();
-    vi.advanceTimersByTime(RENEW_WHILE_ACTIVE_MS);
-    window.dispatchEvent(new Event('scroll'));
-    document.visibilityState = 'hidden';
-    document.dispatchEvent(new Event('visibilitychange'));
-    expect(activity.activeWithin(RENEW_WHILE_ACTIVE_MS)).toBe(false);
+  it('counts the tab becoming visible, not it being hidden', () => {
+    const { browser, idle, active } = tracker();
+    idle();
+    browser.setVisible(false);
+    expect(active()).toBe(false);
+    browser.setVisible(true);
+    expect(active()).toBe(true);
+  });
+
+  it('does not count a pointer that rests while the page changes under it', () => {
+    const { browser, idle, active } = tracker();
+    browser.input('pointermove', { screenX: 400, screenY: 300 });
+    idle();
+    // The browser's own moves to update hover, as content scrolls or re-lays-out.
+    browser.input('pointermove', { screenX: 400, screenY: 300 });
+    browser.input('pointermove', { screenX: 400, screenY: 300 });
+    expect(active()).toBe(false);
+    browser.input('pointermove', { screenX: 401, screenY: 300 });
+    expect(active()).toBe(true);
+  });
+
+  it('does not count scrolling, element focus or events dispatched by scripts', () => {
+    const { browser, idle, active } = tracker();
+    idle();
+    browser.input('scroll');
+    browser.input('mouseover');
+    browser.focusElement();
+    browser.input('keydown', { isTrusted: false });
+    browser.input('click', { isTrusted: false });
+    browser.input('pointermove', { isTrusted: false });
+    expect(active()).toBe(false);
   });
 
   it('wakes everyone waiting for the next input once', async () => {
-    const { activity, window } = tracker();
+    const { activity, browser } = tracker();
     const first = activity.nextInput();
     expect(activity.nextInput()).toBe(first);
-    window.dispatchEvent(new Event('keydown'));
+    browser.input('keydown');
     await first;
     expect(activity.nextInput()).not.toBe(first);
   });
@@ -278,8 +349,14 @@ describe('background renewal', () => {
 
   it('stops 15 minutes after the last input: no token requests, no timers, no redirect', async () => {
     const tab = await openTab(keycloak);
+    const resting = { screenX: 400, screenY: 300 };
+    tab.input('pointermove', resting);
 
-    await elapse(3 * 60 * MINUTE);
+    // The page updates under the resting pointer; the browser's hover moves are not input.
+    for (let minute = 0; minute < 3 * 60; minute += 1) {
+      await elapse(MINUTE);
+      tab.input('pointermove', resting);
+    }
 
     // Renewed at 4, 8 and 12 minutes; the renewal due at 16 waits for the user.
     expect(keycloak.presented).toEqual(['refresh-1', 'refresh-2', 'refresh-3']);

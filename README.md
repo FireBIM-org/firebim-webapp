@@ -179,7 +179,9 @@ through `src/utils/api-client.ts`.
   within a minute is not started, so a token the API keeps refusing shows an error instead of a
   redirect loop. Each tab has its own tokens.
 * **Idle tabs:** tokens are renewed in the background only while the user has used the tab within
-  the last 15 minutes (pointer, keys, wheel, touch, or the tab becoming visible). Every renewal
+  the last 15 minutes (pointer, keys, wheel, touch, clicks, form input, a dropped file, paste, the
+  window getting focus or the tab becoming visible; not a pointer resting while the page changes
+  under it, scrolling, or events that scripts dispatch). Every renewal
   keeps the session at the authorization server alive, so without this an open tab would stay
   signed in until the session's 10-hour maximum. When nobody uses the tab, the renewal and the
   requests that need a new token wait for the next input; the page shows no error and does not
