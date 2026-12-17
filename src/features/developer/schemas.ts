@@ -260,14 +260,59 @@ export function approvalScopesOf(names: readonly string[], scopes: readonly Scop
   return names.filter((name) => approval.has(name));
 }
 
-/** Whether the developer can send (or resend) an approval request for the app now. */
+/**
+ * Whether the app needs an approval request from the developer now: it is unapproved or rejected
+ * (also after a change to its reviewed details), or it asks for an approval-required scope that is
+ * not approved and that no submitted request justifies. An approved app that adds such a scope
+ * stays approved with what was approved until a new request for the scope is reviewed.
+ */
 export function canRequestApproval(app: App, scopes: readonly Scope[]): boolean {
   if (app.status === 'unapproved' || app.status === 'rejected') return true;
-  // An approved app that asks for more approval-required scopes needs a new review.
-  if (app.status === 'approved') {
-    return approvalScopesOf(app.scopes, scopes).some((s) => !app.approved_scopes.includes(s));
+  if (app.status !== 'approved' && app.status !== 'pending') return false;
+  const unapproved = approvalScopesOf(app.scopes, scopes).filter(
+    (s) => !app.approved_scopes.includes(s),
+  );
+  if (app.status === 'approved') return unapproved.length > 0;
+  return unapproved.some((s) => !app.scope_justifications?.[s]?.trim());
+}
+
+const sameItems = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+
+/**
+ * What an edit changes of an approved app that sends it back to review (the API's reviewed
+ * fields): the app is then unapproved and unverified until an administrator approves a new
+ * request. The labels name the changes for the confirmation.
+ */
+export function materialChanges(app: App, update: ReturnType<typeof toAppUpdate>): string[] {
+  const changed: string[] = [];
+  const differs = (a: string | null | undefined, b: string | null | undefined) =>
+    (a ?? null) !== (b ?? null);
+  if (update.name !== app.name) changed.push('the name');
+  if (differs(update.logo_url, app.logo_url)) changed.push('the logo');
+  if (differs(update.homepage_url, app.homepage_url)) changed.push('the homepage');
+  if (differs(update.privacy_policy_url, app.privacy_policy_url)) {
+    changed.push('the privacy policy');
   }
-  return false;
+  if (!sameItems(update.redirect_uris ?? [], app.redirect_uris)) changed.push('the redirect URIs');
+  if (!sameItems(update.post_logout_redirect_uris ?? [], app.post_logout_redirect_uris)) {
+    changed.push('the post-logout redirect URIs');
+  }
+  if (!sameItems(update.web_origins ?? [], app.web_origins)) changed.push('the web origins');
+  return changed;
+}
+
+/**
+ * The http:// (loopback) redirect and post-logout URIs among `uris`. A confidential app with any
+ * of them cannot be approved: an approved confidential app uses HTTPS callbacks only.
+ */
+export function httpCallbacks(uris: {
+  redirect_uris?: readonly string[] | null;
+  post_logout_redirect_uris?: readonly string[] | null;
+}): string[] {
+  return [...(uris.redirect_uris ?? []), ...(uris.post_logout_redirect_uris ?? [])].filter((uri) =>
+    uri.toLowerCase().startsWith('http://'),
+  );
 }
 
 /** The approval request form; one justification per approval-required scope the app asks for. */

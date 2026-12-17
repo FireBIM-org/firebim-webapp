@@ -80,20 +80,43 @@ export const ScopePicker: React.FC<{
 };
 
 /** Who owns a client: the user, or an organization where the user is an organization admin. */
+/**
+ * The owner of a new app or service account: the user, or an organization they administer. The
+ * user's other organizations are listed too, disabled, with the reason in words (a native option
+ * cannot hold an icon), so a member who is not an organization admin sees why they are missing.
+ * The API refuses them as well. `hint` (what the choice means) gives way to the reason when an
+ * organization is locked, so the field shows one hint.
+ */
 export const OwnerSelect: React.FC<
   {
     organizations: readonly Organization[];
     id: string;
+    hint: string;
   } & React.SelectHTMLAttributes<HTMLSelectElement>
-> = ({ organizations, id, ...props }) => (
-  <select id={id} className={inputClass} {...props}>
-    <option value="user">Me (personal)</option>
-    {organizations
-      .filter((org) => org.is_org_admin)
-      .map((org) => (
-        <option key={org.id} value={`org:${org.id}`}>
-          {org.name}
-        </option>
-      ))}
-  </select>
-);
+> = ({ organizations, id, hint, ...props }) => {
+  const locked = organizations.some((org) => !org.is_org_admin);
+  const hintId = `${id}-hint`;
+  return (
+    <>
+      <select id={id} className={inputClass} aria-describedby={hintId} {...props}>
+        <option value="user">Me (personal)</option>
+        {organizations.map((org) =>
+          org.is_org_admin ? (
+            <option key={org.id} value={`org:${org.id}`}>
+              {org.name}
+            </option>
+          ) : (
+            <option key={org.id} value={`org:${org.id}`} disabled>
+              {`\u{1F512} ${org.name} (organization admins only)`}
+            </option>
+          ),
+        )}
+      </select>
+      <p id={hintId} className="mt-1 text-xs text-gray-500">
+        {locked
+          ? "Only an organization's admins can choose it as the owner. A FireBIM administrator can make you an organization admin."
+          : hint}
+      </p>
+    </>
+  );
+};

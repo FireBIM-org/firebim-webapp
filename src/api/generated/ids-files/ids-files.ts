@@ -24,9 +24,16 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ErrorType, BodyType } from '../../http';
 import type {
   BodyUploadIdsIdsFilesPost,
+  ConflictResponse,
+  ForbiddenResponse,
   HTTPValidationError,
   IdsFileSummary,
   IdsFileUploadResponse,
+  InsufficientStorageResponse,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
 } from '../model';
 
 import { apiRequest } from '../../http';
@@ -61,13 +68,25 @@ export const getGetIdsFilesQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getIdsFiles>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetIdsFilesQueryOptions = <
   TData = Awaited<ReturnType<typeof getIdsFiles>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdsFiles>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -87,7 +106,13 @@ export const getGetIdsFilesQueryOptions = <
 };
 
 export type GetIdsFilesQueryResult = NonNullable<Awaited<ReturnType<typeof getIdsFiles>>>;
-export type GetIdsFilesQueryError = ErrorType<unknown>;
+export type GetIdsFilesQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Get all IDS files belonging to the current user.
@@ -95,7 +120,13 @@ export type GetIdsFilesQueryError = ErrorType<unknown>;
  */
 export function useGetIdsFiles<
   TData = Awaited<ReturnType<typeof getIdsFiles>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdsFiles>>, TError, TData>> &
@@ -119,7 +150,13 @@ export function useGetIdsFiles<
  */
 export function useGetIdsFiles<
   TData = Awaited<ReturnType<typeof getIdsFiles>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdsFiles>>, TError, TData>> &
@@ -143,7 +180,13 @@ export function useGetIdsFiles<
  */
 export function useGetIdsFiles<
   TData = Awaited<ReturnType<typeof getIdsFiles>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdsFiles>>, TError, TData>>;
@@ -159,7 +202,13 @@ export function useGetIdsFiles<
  */
 export function useGetIdsFiles<
   TData = Awaited<ReturnType<typeof getIdsFiles>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdsFiles>>, TError, TData>>;
@@ -205,7 +254,16 @@ export const postIdsFiles = (
 export const getPostIdsFilesMutationKey = () => ['postIdsFiles'] as const;
 
 export const getPostIdsFilesMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -242,14 +300,35 @@ export const getPostIdsFilesMutationOptions = <
 
 export type PostIdsFilesMutationResult = NonNullable<Awaited<ReturnType<typeof postIdsFiles>>>;
 export type PostIdsFilesMutationBody = BodyType<BodyUploadIdsIdsFilesPost>;
-export type PostIdsFilesMutationError = ErrorType<HTTPValidationError>;
+export type PostIdsFilesMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostIdsFilesMutationVariables = { data: BodyType<BodyUploadIdsIdsFilesPost> };
 
 /**
  * Upload an IDS file (XML-based) and save to S3.
  * @summary Upload Ids
  */
-export const usePostIdsFiles = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostIdsFiles = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postIdsFiles>>,
@@ -288,13 +367,27 @@ export const getGetIdsFilesByIdQueryKey = (id: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getIdsFilesById>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetIdsFilesByIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getIdsFilesById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -320,7 +413,14 @@ export const getGetIdsFilesByIdQueryOptions = <
 };
 
 export type GetIdsFilesByIdQueryResult = NonNullable<Awaited<ReturnType<typeof getIdsFilesById>>>;
-export type GetIdsFilesByIdQueryError = ErrorType<HTTPValidationError>;
+export type GetIdsFilesByIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Get metadata for an IDS file by its ID.
@@ -328,7 +428,14 @@ export type GetIdsFilesByIdQueryError = ErrorType<HTTPValidationError>;
  */
 export function useGetIdsFilesById<
   TData = Awaited<ReturnType<typeof getIdsFilesById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options: {
@@ -353,7 +460,14 @@ export function useGetIdsFilesById<
  */
 export function useGetIdsFilesById<
   TData = Awaited<ReturnType<typeof getIdsFilesById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -378,7 +492,14 @@ export function useGetIdsFilesById<
  */
 export function useGetIdsFilesById<
   TData = Awaited<ReturnType<typeof getIdsFilesById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -395,7 +516,14 @@ export function useGetIdsFilesById<
  */
 export function useGetIdsFilesById<
   TData = Awaited<ReturnType<typeof getIdsFilesById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -440,13 +568,27 @@ export const getGetIdsFilesByIdDownloadQueryKey = (id: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getIdsFilesByIdDownload>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetIdsFilesByIdDownloadQueryOptions = <
   TData = Awaited<ReturnType<typeof getIdsFilesByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -477,7 +619,14 @@ export const getGetIdsFilesByIdDownloadQueryOptions = <
 export type GetIdsFilesByIdDownloadQueryResult = NonNullable<
   Awaited<ReturnType<typeof getIdsFilesByIdDownload>>
 >;
-export type GetIdsFilesByIdDownloadQueryError = ErrorType<HTTPValidationError>;
+export type GetIdsFilesByIdDownloadQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Download an IDS file by its ID.
@@ -485,7 +634,14 @@ export type GetIdsFilesByIdDownloadQueryError = ErrorType<HTTPValidationError>;
  */
 export function useGetIdsFilesByIdDownload<
   TData = Awaited<ReturnType<typeof getIdsFilesByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options: {
@@ -512,7 +668,14 @@ export function useGetIdsFilesByIdDownload<
  */
 export function useGetIdsFilesByIdDownload<
   TData = Awaited<ReturnType<typeof getIdsFilesByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -539,7 +702,14 @@ export function useGetIdsFilesByIdDownload<
  */
 export function useGetIdsFilesByIdDownload<
   TData = Awaited<ReturnType<typeof getIdsFilesByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -558,7 +728,14 @@ export function useGetIdsFilesByIdDownload<
  */
 export function useGetIdsFilesByIdDownload<
   TData = Awaited<ReturnType<typeof getIdsFilesByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {

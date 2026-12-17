@@ -6,6 +6,7 @@
  */
 
 export interface AppApproval {
+  review_version: number;
   /** @maxItems 32 */
   scopes?: string[];
   note?: string | null;

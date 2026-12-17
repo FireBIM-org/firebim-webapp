@@ -24,4 +24,18 @@ describe('Layout', () => {
     expect(html).toContain('data-testid="analytics"');
     expect(html).toContain('content');
   });
+
+  it('shows sign-in buttons and navigation by default', () => {
+    const html = renderToStaticMarkup(<Layout>content</Layout>);
+    expect(html).toContain('>Login<');
+    expect(html).toContain('>Register<');
+  });
+
+  it('shows only the logo with logoOnly', () => {
+    const html = renderToStaticMarkup(<Layout logoOnly>content</Layout>);
+    expect(html).toContain('>FireBIM<');
+    expect(html).not.toContain('>Login<');
+    expect(html).not.toContain('>Register<');
+    expect(html).toContain('content');
+  });
 });
