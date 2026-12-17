@@ -196,9 +196,11 @@ through `src/utils/api-client.ts`.
   hidden iframe are both refused), the page stays as it is, its API requests wait, and a dialog
   (`src/components/SessionEndedDialog.tsx`) asks the user to sign in again in a new tab. "Sign in
   again" is a plain link (`target="_blank"`) to an authorization request the page prepared ahead
-  (`AuthSession.prepareSignInAgain`, with the previous user's address as `login_hint`), so no
-  browser blocks it; the page prepares it again when it is older than ten minutes and keeps the
-  last three valid. Keycloak returns the new tab to `/auth/callback`; that page sees the request's
+  (`AuthSession.prepareSignInAgain`, with the previous user's address as `login_hint`, which the
+  dialog shows), so no browser blocks it. Keycloak then skips its address page, and its "Restart
+  login" keeps the hint, so a quiet second link, "Use another account", opens the same kind of
+  request without a hint for someone else. The page prepares both again when they are older than
+  ten minutes and keeps the last three rounds valid. Keycloak returns the new tab to `/auth/callback`; that page sees the request's
   mark in the `state` parameter (`url_state` `tab`) and hands the response URL back over a
   `BroadcastChannel` named after the request (`src/lib/auth/sign-in-tab.ts`). The original page
   completes the sign-in with oidc-client-ts's `signinRedirectCallback` (its own state, PKCE

@@ -20,19 +20,31 @@ const linkClass =
  * its requests wait, until the user has signed in again. "Sign in again" is a plain link that
  * opens Keycloak in a new tab (a link the user clicks is never blocked); its address is an
  * authorization request this page prepared and completes itself when the tab hands back the
- * response. The dialog cannot be dismissed: the page would not work without a session.
+ * response. "Use another account" is the same without naming the previous user to Keycloak, whose
+ * sign-in page cannot switch accounts once named. The dialog cannot be dismissed: the page would
+ * not work without a session.
  */
 export default function SessionEndedDialog({ session }: { session: AuthSession }) {
-  const [link, setLink] = useState<{ url: string; preparedAt: number } | null>(null);
+  const [link, setLink] = useState<{
+    url: string;
+    anotherAccountUrl: string;
+    preparedAt: number;
+  } | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
 
+  const previousAccount = session.previousAccount();
+
+  // Both links: the previous user (named to Keycloak), and anyone (named to nobody).
   const prepare = useCallback(() => {
-    session.prepareSignInAgain().then(
-      (url) => {
+    Promise.all([
+      session.prepareSignInAgain(),
+      session.prepareSignInAgain({ anotherAccount: true }),
+    ]).then(
+      ([url, anotherAccountUrl]) => {
         setUnreachable(false);
-        setLink({ url, preparedAt: Date.now() });
+        setLink({ url, anotherAccountUrl, preparedAt: Date.now() });
       },
       () => setUnreachable(true),
     );
@@ -88,6 +100,12 @@ export default function SessionEndedDialog({ session }: { session: AuthSession }
                 <Description className="mt-2 text-sm text-gray-500">
                   Sign in again in a new tab. Your work on this page is kept.
                 </Description>
+                {previousAccount && (
+                  <p className="mt-1 text-sm text-gray-500">
+                    You were signed in as{' '}
+                    <span className="font-medium text-gray-700">{previousAccount}</span>.
+                  </p>
+                )}
                 {unreachable && (
                   <p role="alert" className="mt-2 text-sm text-red-700">
                     FireBIM cannot reach the sign-in service right now.
@@ -100,20 +118,31 @@ export default function SessionEndedDialog({ session }: { session: AuthSession }
                 )}
               </div>
             </div>
-            <div className="mt-5 sm:mt-4 sm:flex sm:justify-end">
+            <div className="mt-5 flex flex-col items-center gap-3 sm:mt-4 sm:items-end">
               {link ? (
-                // rel="opener" only lets the new tab close itself afterwards; the response comes
-                // back over a BroadcastChannel, also from a tab opened with a middle click.
-                <a
-                  ref={linkRef}
-                  href={link.url}
-                  target="_blank"
-                  rel="opener"
-                  data-autofocus
-                  className={linkClass}
-                >
-                  Sign in again
-                </a>
+                <>
+                  {/* rel="opener" only lets the new tab close itself afterwards; the response
+                      comes back over a BroadcastChannel, also from a tab opened with a middle
+                      click. */}
+                  <a
+                    ref={linkRef}
+                    href={link.url}
+                    target="_blank"
+                    rel="opener"
+                    data-autofocus
+                    className={linkClass}
+                  >
+                    Sign in again
+                  </a>
+                  <a
+                    href={link.anotherAccountUrl}
+                    target="_blank"
+                    rel="opener"
+                    className="text-xs text-gray-500 underline hover:text-gray-700"
+                  >
+                    Use another account
+                  </a>
+                </>
               ) : unreachable ? (
                 <button type="button" data-autofocus onClick={prepare} className={linkClass}>
                   Try again

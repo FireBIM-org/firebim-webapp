@@ -262,16 +262,37 @@ describe('a signed-in page whose session ends', () => {
 
   it('keeps the last links valid when it prepares a new one, and drops older ones', async () => {
     const { session, request, stateStorage } = await endedPage();
+    // Four rounds of the dialog's two links.
     const links: string[] = [];
-    for (let i = 0; i < 4; i += 1) links.push(await session.prepareSignInAgain());
+    for (let round = 0; round < 4; round += 1) {
+      links.push(await session.prepareSignInAgain());
+      links.push(await session.prepareSignInAgain({ anotherAccount: true }));
+    }
 
-    // Three requests kept; the first one's state is gone and nobody answers for it.
-    expect(stateStorage.length).toBe(3);
+    // The last three rounds are kept; the first round's state is gone and nobody answers for it.
+    expect(stateStorage.length).toBe(6);
     expect(await handOver(callbackFor(links[0]), 50)).toBe(false);
-    // A tab opened from an earlier link that is still kept completes the sign-in.
-    expect(await handOver(callbackFor(links[1]))).toBe(true);
+    expect(await handOver(callbackFor(links[1]), 50)).toBe(false);
+    // A tab opened from a link of an earlier round that is still kept completes the sign-in.
+    expect(await handOver(callbackFor(links[2]))).toBe(true);
     expect((await request).Authorization).toBe('DPoP access-new');
     expect(stateStorage.length).toBe(0);
+  });
+
+  it('prepares a link for another account that names nobody to Keycloak', async () => {
+    const { session, request } = await endedPage();
+    const link = new URL(await session.prepareSignInAgain({ anotherAccount: true }));
+
+    expect(link.searchParams.get('login_hint')).toBeNull();
+    expect(link.searchParams.get('state')).toMatch(new RegExp(`;${SIGN_IN_TAB_URL_STATE}$`));
+    expect(link.searchParams.get('dpop_jkt')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(session.previousAccount()).toBe('anna@acme.test');
+
+    // Someone else signs in through it: the app loads afresh for them.
+    signedInSubject = 'u2';
+    expect(await handOver(callbackFor(link.href))).toBe(true);
+    await vi.waitFor(() => expect(navigations).toEqual(['/dashboard']));
+    expect(await pending(request)).toBe(true);
   });
 
   it('loads the app afresh when someone else signs in, without releasing the page', async () => {

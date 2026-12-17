@@ -70,15 +70,17 @@ export type SessionEndedListener = (ended: boolean) => void;
 export type SignInAgainFailedListener = (error: unknown) => void;
 
 /**
- * How many prepared "Sign in again" requests stay valid: the link is prepared again from time to
- * time, and a tab opened from an earlier one must still be able to finish.
+ * How many prepared sign-in requests stay valid: the dialog prepares its two links ("Sign in
+ * again" and "Use another account") again from time to time, and a tab opened from the links of
+ * the last two rounds before must still be able to finish.
  */
-const PREPARED_SIGN_INS_KEPT = 3;
+const PREPARED_SIGN_INS_KEPT = 6;
 
 /**
  * Who signed in before, for the sign-in after the session ended: Keycloak fills in the address
  * (a password user only types the password) and can send a company user straight to their
- * company's sign-in. The email address, else the username. Someone else can still sign in.
+ * company's sign-in. The email address, else the username. Someone else signs in through a
+ * request without it (prepareSignInAgain with `anotherAccount`).
  */
 function loginHint(user: User | null): string | undefined {
   return user?.profile.email ?? user?.profile.preferred_username ?? undefined;
@@ -298,8 +300,12 @@ export class AuthSession {
    * the link can be a plain link that opens Keycloak in a new tab. That tab's callback page hands
    * the response back (sign-in-tab.ts) and this page completes the sign-in. Call it again to
    * replace an old link; the last few prepared requests stay valid, older ones are dropped.
+   *
+   * The request names the previous user (`login_hint`), so Keycloak skips its address page; with
+   * `anotherAccount` it names nobody, for someone else to sign in (Keycloak's "Restart login"
+   * keeps the hint and cannot switch the account).
    */
-  async prepareSignInAgain(): Promise<string> {
+  async prepareSignInAgain({ anotherAccount = false } = {}): Promise<string> {
     const { settings } = this.manager;
     this.client ??= new OidcClient(settings, this.manager.metadataService);
     const dpopJkt = settings.dpop?.bind_authorization_code
@@ -308,7 +314,7 @@ export class AuthSession {
     const request = await this.client.createSigninRequest({
       request_type: 'si:r',
       url_state: SIGN_IN_TAB_URL_STATE,
-      login_hint: loginHint(this.user),
+      login_hint: anotherAccount ? undefined : loginHint(this.user),
       dpopJkt,
     });
     const id = request.state.id;
@@ -322,6 +328,11 @@ export class AuthSession {
     );
     for (const old of dropped) this.forgetPrepared(old);
     return request.url;
+  }
+
+  /** Who "Sign in again" signs in: the address (or username) sent as `login_hint`. */
+  previousAccount(): string | undefined {
+    return loginHint(this.user);
   }
 
   /** A sign-in through the link that did not complete (Keycloak's refusal, a failed exchange). */

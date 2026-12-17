@@ -35,10 +35,13 @@ class FakeSession {
   private notLinkedListeners = new Set<() => void>();
   private failedListeners = new Set<(error: unknown) => void>();
   links = 0;
-  prepareSignInAgain = vi.fn(async () => {
+  /** Each prepared link: `s<n>`, with `hint=1` for the previous user's and `hint=0` for anyone's. */
+  prepareSignInAgain = vi.fn(async ({ anotherAccount = false } = {}) => {
     this.links += 1;
-    return `https://auth.example/realms/firebim/auth?state=s${this.links}%3Btab`;
+    const hint = anotherAccount ? 0 : 1;
+    return `https://auth.example/realms/firebim/auth?hint=${hint}&state=s${this.links}%3Btab`;
   });
+  previousAccount = () => 'anna@acme.test';
   onSignInAgainFailed(listener: (error: unknown) => void) {
     this.failedListeners.add(listener);
     return () => void this.failedListeners.delete(listener);
@@ -117,7 +120,10 @@ async function render() {
 
 const work = () => document.querySelector<HTMLButtonElement>('[data-testid="work"]');
 const dialog = () => document.querySelector('[role="dialog"]');
-const signInLink = () => document.querySelector<HTMLAnchorElement>('[role="dialog"] a');
+const links = () => [...document.querySelectorAll<HTMLAnchorElement>('[role="dialog"] a')];
+const signInLink = () => links().find((a) => a.textContent === 'Sign in again') ?? null;
+const anotherAccountLink = () =>
+  links().find((a) => a.textContent === 'Use another account') ?? null;
 const button = (label: RegExp) =>
   [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((b) =>
     label.test(b.textContent ?? ''),
@@ -166,16 +172,25 @@ describe('SessionEndedDialog', () => {
     expect(dialog()).not.toBeNull();
   });
 
-  it('offers one plain link that opens the prepared sign-in in a new tab', async () => {
+  it('offers plain links that open the prepared sign-ins in a new tab', async () => {
     await act(async () => session.setEnded(true));
 
     const link = signInLink();
-    expect(link?.textContent).toBe('Sign in again');
     expect(link?.getAttribute('href')).toBe(
-      'https://auth.example/realms/firebim/auth?state=s1%3Btab',
+      'https://auth.example/realms/firebim/auth?hint=1&state=s1%3Btab',
     );
     expect(link?.getAttribute('target')).toBe('_blank');
     expect(link?.getAttribute('rel')).toBe('opener');
+    expect(dialog()?.textContent).toContain('You were signed in as anna@acme.test.');
+    // For someone else: the same, without naming the previous user to Keycloak, and quiet.
+    const another = anotherAccountLink();
+    expect(another?.getAttribute('href')).toBe(
+      'https://auth.example/realms/firebim/auth?hint=0&state=s2%3Btab',
+    );
+    expect(another?.getAttribute('target')).toBe('_blank');
+    expect(another?.getAttribute('rel')).toBe('opener');
+    expect(another?.className).toContain('underline');
+    expect(links().map((a) => a.textContent)).toEqual(['Sign in again', 'Use another account']);
     expect(dialog()?.querySelectorAll('button')).toHaveLength(0);
     expect(dialog()?.textContent).not.toContain('in this tab');
   });
@@ -213,12 +228,12 @@ describe('SessionEndedDialog', () => {
 
     clock.mockReturnValue(now + LINK_MAX_AGE_MS - 1000);
     await act(async () => document.dispatchEvent(new Event('visibilitychange')));
-    expect(session.prepareSignInAgain).toHaveBeenCalledTimes(1);
+    expect(session.prepareSignInAgain).toHaveBeenCalledTimes(2);
 
     clock.mockReturnValue(now + LINK_MAX_AGE_MS + 1000);
     await act(async () => document.dispatchEvent(new Event('visibilitychange')));
-    expect(session.prepareSignInAgain).toHaveBeenCalledTimes(2);
-    expect(signInLink()?.getAttribute('href')).toContain('state=s2');
+    expect(session.prepareSignInAgain).toHaveBeenCalledTimes(4);
+    expect(signInLink()?.getAttribute('href')).toContain('hint=1&state=s3');
     clock.mockRestore();
   });
 
@@ -226,12 +241,12 @@ describe('SessionEndedDialog', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     try {
       await act(async () => session.setEnded(true));
-      expect(session.prepareSignInAgain).toHaveBeenCalledTimes(1);
+      expect(session.prepareSignInAgain).toHaveBeenCalledTimes(2);
 
       await act(async () => vi.advanceTimersByTime(LINK_MAX_AGE_MS));
 
-      expect(session.prepareSignInAgain).toHaveBeenCalledTimes(2);
-      expect(signInLink()?.getAttribute('href')).toContain('state=s2');
+      expect(session.prepareSignInAgain).toHaveBeenCalledTimes(4);
+      expect(signInLink()?.getAttribute('href')).toContain('hint=1&state=s3');
     } finally {
       vi.useRealTimers();
     }
@@ -245,7 +260,7 @@ describe('SessionEndedDialog', () => {
     expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(
       'The sign-in was cancelled or refused.',
     );
-    expect(signInLink()?.getAttribute('href')).toContain('state=s2');
+    expect(signInLink()?.getAttribute('href')).toContain('hint=1&state=s3');
   });
 
   it('says so when the sign-in service cannot be reached, and tries again on request', async () => {
