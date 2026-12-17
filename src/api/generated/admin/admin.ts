@@ -30,18 +30,28 @@ import type {
   AdminUserDetail,
   AdminUserList,
   AdminUserUpdate,
+  ApiError,
   App,
   AppApproval,
   AppRejection,
+  BadGatewayResponse,
+  ConflictResponse,
+  ForbiddenResponse,
   GetAdminAppsParams,
   GetAdminStorageParams,
   GetAdminUsersParams,
   HTTPValidationError,
+  NotFoundResponse,
   OnboardingRequest,
   OnboardingResult,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
   ServiceAccount,
+  ServiceUnavailableResponse,
   StorageSummary,
   SuspensionNote,
+  UnauthorizedResponse,
+  ValidationOrApiErrorResponse,
 } from '../model';
 
 import { apiRequest } from '../../http';
@@ -79,13 +89,27 @@ export const getGetAdminUsersQueryKey = (params?: GetAdminUsersParams) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getAdminUsers>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetAdminUsersQueryOptions = <
   TData = Awaited<ReturnType<typeof getAdminUsers>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminUsersParams,
   options?: {
@@ -108,12 +132,26 @@ export const getGetAdminUsersQueryOptions = <
 };
 
 export type GetAdminUsersQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminUsers>>>;
-export type GetAdminUsersQueryError = ErrorType<HTTPValidationError>;
+export type GetAdminUsersQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary List Users */
 export function useGetAdminUsers<
   TData = Awaited<ReturnType<typeof getAdminUsers>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params: undefined | GetAdminUsersParams,
   options: {
@@ -135,7 +173,14 @@ export function useGetAdminUsers<
 /** @summary List Users */
 export function useGetAdminUsers<
   TData = Awaited<ReturnType<typeof getAdminUsers>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminUsersParams,
   options?: {
@@ -157,7 +202,14 @@ export function useGetAdminUsers<
 /** @summary List Users */
 export function useGetAdminUsers<
   TData = Awaited<ReturnType<typeof getAdminUsers>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminUsersParams,
   options?: {
@@ -171,7 +223,14 @@ export function useGetAdminUsers<
 /** @summary List Users */
 export function useGetAdminUsers<
   TData = Awaited<ReturnType<typeof getAdminUsers>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminUsersParams,
   options?: {
@@ -210,13 +269,27 @@ export const getGetAdminUsersByUserIdQueryKey = (userId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getAdminUsersByUserId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetAdminUsersByUserIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getAdminUsersByUserId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   userId: string,
   options?: {
@@ -246,12 +319,26 @@ export const getGetAdminUsersByUserIdQueryOptions = <
 export type GetAdminUsersByUserIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getAdminUsersByUserId>>
 >;
-export type GetAdminUsersByUserIdQueryError = ErrorType<HTTPValidationError>;
+export type GetAdminUsersByUserIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get User */
 export function useGetAdminUsersByUserId<
   TData = Awaited<ReturnType<typeof getAdminUsersByUserId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   userId: string,
   options: {
@@ -275,7 +362,14 @@ export function useGetAdminUsersByUserId<
 /** @summary Get User */
 export function useGetAdminUsersByUserId<
   TData = Awaited<ReturnType<typeof getAdminUsersByUserId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   userId: string,
   options?: {
@@ -299,7 +393,14 @@ export function useGetAdminUsersByUserId<
 /** @summary Get User */
 export function useGetAdminUsersByUserId<
   TData = Awaited<ReturnType<typeof getAdminUsersByUserId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   userId: string,
   options?: {
@@ -315,7 +416,14 @@ export function useGetAdminUsersByUserId<
 /** @summary Get User */
 export function useGetAdminUsersByUserId<
   TData = Awaited<ReturnType<typeof getAdminUsersByUserId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   userId: string,
   options?: {
@@ -338,7 +446,11 @@ export function useGetAdminUsersByUserId<
 }
 
 /**
- * Activate or deactivate a user. A deactivated user gets 400 "Inactive user" on every authenticated route.
+ * Activate or deactivate a user: the one offboarding action. A deactivated user gets 400 "Inactive user" on every
+ * authenticated route, their personal service accounts are refused, and their Keycloak account is disabled, so they
+ * cannot sign in or refresh tokens; re-activation enables it again. Keycloak is changed first, so a failure there
+ * changes nothing. An administrator's Keycloak account is out of the API's reach: 409 ADMIN_ACCOUNT until a realm
+ * administrator has removed them from the admin group in Keycloak.
  * @summary Update User
  */
 export const patchAdminUsersByUserId = (
@@ -362,7 +474,15 @@ export const patchAdminUsersByUserId = (
 export const getPatchAdminUsersByUserIdMutationKey = () => ['patchAdminUsersByUserId'] as const;
 
 export const getPatchAdminUsersByUserIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -401,18 +521,38 @@ export type PatchAdminUsersByUserIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof patchAdminUsersByUserId>>
 >;
 export type PatchAdminUsersByUserIdMutationBody = BodyType<AdminUserUpdate>;
-export type PatchAdminUsersByUserIdMutationError = ErrorType<HTTPValidationError>;
+export type PatchAdminUsersByUserIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 export type PatchAdminUsersByUserIdMutationVariables = {
   userId: string;
   data: BodyType<AdminUserUpdate>;
 };
 
 /**
- * Activate or deactivate a user. A deactivated user gets 400 "Inactive user" on every authenticated route.
+ * Activate or deactivate a user: the one offboarding action. A deactivated user gets 400 "Inactive user" on every
+ * authenticated route, their personal service accounts are refused, and their Keycloak account is disabled, so they
+ * cannot sign in or refresh tokens; re-activation enables it again. Keycloak is changed first, so a failure there
+ * changes nothing. An administrator's Keycloak account is out of the API's reach: 409 ADMIN_ACCOUNT until a realm
+ * administrator has removed them from the admin group in Keycloak.
  * @summary Update User
  */
 export const usePatchAdminUsersByUserId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -448,13 +588,25 @@ export const getGetAdminOverviewQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getAdminOverview>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetAdminOverviewQueryOptions = <
   TData = Awaited<ReturnType<typeof getAdminOverview>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOverview>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -474,12 +626,24 @@ export const getGetAdminOverviewQueryOptions = <
 };
 
 export type GetAdminOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOverview>>>;
-export type GetAdminOverviewQueryError = ErrorType<unknown>;
+export type GetAdminOverviewQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Overview */
 export function useGetAdminOverview<
   TData = Awaited<ReturnType<typeof getAdminOverview>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOverview>>, TError, TData>> &
@@ -500,7 +664,13 @@ export function useGetAdminOverview<
 /** @summary Overview */
 export function useGetAdminOverview<
   TData = Awaited<ReturnType<typeof getAdminOverview>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOverview>>, TError, TData>> &
@@ -521,7 +691,13 @@ export function useGetAdminOverview<
 /** @summary Overview */
 export function useGetAdminOverview<
   TData = Awaited<ReturnType<typeof getAdminOverview>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOverview>>, TError, TData>>;
@@ -534,7 +710,13 @@ export function useGetAdminOverview<
 /** @summary Overview */
 export function useGetAdminOverview<
   TData = Awaited<ReturnType<typeof getAdminOverview>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminOverview>>, TError, TData>>;
@@ -572,13 +754,27 @@ export const getGetAdminStorageQueryKey = (params?: GetAdminStorageParams) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getAdminStorage>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetAdminStorageQueryOptions = <
   TData = Awaited<ReturnType<typeof getAdminStorage>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminStorageParams,
   options?: {
@@ -601,12 +797,26 @@ export const getGetAdminStorageQueryOptions = <
 };
 
 export type GetAdminStorageQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminStorage>>>;
-export type GetAdminStorageQueryError = ErrorType<HTTPValidationError>;
+export type GetAdminStorageQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Storage */
 export function useGetAdminStorage<
   TData = Awaited<ReturnType<typeof getAdminStorage>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params: undefined | GetAdminStorageParams,
   options: {
@@ -628,7 +838,14 @@ export function useGetAdminStorage<
 /** @summary Storage */
 export function useGetAdminStorage<
   TData = Awaited<ReturnType<typeof getAdminStorage>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminStorageParams,
   options?: {
@@ -650,7 +867,14 @@ export function useGetAdminStorage<
 /** @summary Storage */
 export function useGetAdminStorage<
   TData = Awaited<ReturnType<typeof getAdminStorage>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminStorageParams,
   options?: {
@@ -664,7 +888,14 @@ export function useGetAdminStorage<
 /** @summary Storage */
 export function useGetAdminStorage<
   TData = Awaited<ReturnType<typeof getAdminStorage>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminStorageParams,
   options?: {
@@ -701,7 +932,14 @@ export const postAdminStorageReconcile = (
 export const getPostAdminStorageReconcileMutationKey = () => ['postAdminStorageReconcile'] as const;
 
 export const getPostAdminStorageReconcileMutationOptions = <
-  TError = ErrorType<void>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ApiError
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -738,13 +976,30 @@ export type PostAdminStorageReconcileMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminStorageReconcile>>
 >;
 
-export type PostAdminStorageReconcileMutationError = ErrorType<void>;
+export type PostAdminStorageReconcileMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ApiError
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Recompute the storage counters from a bucket listing now (rate limited as an expensive route).
  * @summary Reconcile
  */
-export const usePostAdminStorageReconcile = <TError = ErrorType<void>, TContext = unknown>(
+export const usePostAdminStorageReconcile = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ApiError
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postAdminStorageReconcile>>,
@@ -778,13 +1033,25 @@ export const getGetAdminSystemQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getAdminSystem>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetAdminSystemQueryOptions = <
   TData = Awaited<ReturnType<typeof getAdminSystem>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSystem>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -804,12 +1071,24 @@ export const getGetAdminSystemQueryOptions = <
 };
 
 export type GetAdminSystemQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSystem>>>;
-export type GetAdminSystemQueryError = ErrorType<unknown>;
+export type GetAdminSystemQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary System */
 export function useGetAdminSystem<
   TData = Awaited<ReturnType<typeof getAdminSystem>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSystem>>, TError, TData>> &
@@ -830,7 +1109,13 @@ export function useGetAdminSystem<
 /** @summary System */
 export function useGetAdminSystem<
   TData = Awaited<ReturnType<typeof getAdminSystem>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSystem>>, TError, TData>> &
@@ -851,7 +1136,13 @@ export function useGetAdminSystem<
 /** @summary System */
 export function useGetAdminSystem<
   TData = Awaited<ReturnType<typeof getAdminSystem>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSystem>>, TError, TData>>;
@@ -864,7 +1155,13 @@ export function useGetAdminSystem<
 /** @summary System */
 export function useGetAdminSystem<
   TData = Awaited<ReturnType<typeof getAdminSystem>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSystem>>, TError, TData>>;
@@ -900,13 +1197,31 @@ export const getGetAdminAppsQueryKey = (params?: GetAdminAppsParams) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getAdminApps>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | NotFoundResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | BadGatewayResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetAdminAppsQueryOptions = <
   TData = Awaited<ReturnType<typeof getAdminApps>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminAppsParams,
   options?: {
@@ -929,7 +1244,16 @@ export const getGetAdminAppsQueryOptions = <
 };
 
 export type GetAdminAppsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminApps>>>;
-export type GetAdminAppsQueryError = ErrorType<HTTPValidationError>;
+export type GetAdminAppsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Every registered app, oldest first; ``status=pending`` is the review queue.
@@ -937,7 +1261,16 @@ export type GetAdminAppsQueryError = ErrorType<HTTPValidationError>;
  */
 export function useGetAdminApps<
   TData = Awaited<ReturnType<typeof getAdminApps>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params: undefined | GetAdminAppsParams,
   options: {
@@ -962,7 +1295,16 @@ export function useGetAdminApps<
  */
 export function useGetAdminApps<
   TData = Awaited<ReturnType<typeof getAdminApps>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminAppsParams,
   options?: {
@@ -987,7 +1329,16 @@ export function useGetAdminApps<
  */
 export function useGetAdminApps<
   TData = Awaited<ReturnType<typeof getAdminApps>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminAppsParams,
   options?: {
@@ -1004,7 +1355,16 @@ export function useGetAdminApps<
  */
 export function useGetAdminApps<
   TData = Awaited<ReturnType<typeof getAdminApps>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetAdminAppsParams,
   options?: {
@@ -1025,7 +1385,8 @@ export function useGetAdminApps<
 }
 
 /**
- * Approve the app with these approval-tier scopes (each must be one the app asks for).
+ * Approve the app's submitted request with these approval-tier scopes: each must be one the app asks for and
+ * justified in the request, and the request must be complete (terms, homepage, privacy policy, contacts).
  * @summary Approve App
  */
 export const postAdminAppsByAppIdApprove = (
@@ -1050,7 +1411,17 @@ export const getPostAdminAppsByAppIdApproveMutationKey = () =>
   ['postAdminAppsByAppIdApprove'] as const;
 
 export const getPostAdminAppsByAppIdApproveMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1089,18 +1460,39 @@ export type PostAdminAppsByAppIdApproveMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminAppsByAppIdApprove>>
 >;
 export type PostAdminAppsByAppIdApproveMutationBody = BodyType<AppApproval>;
-export type PostAdminAppsByAppIdApproveMutationError = ErrorType<HTTPValidationError>;
+export type PostAdminAppsByAppIdApproveMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostAdminAppsByAppIdApproveMutationVariables = {
   appId: string;
   data: BodyType<AppApproval>;
 };
 
 /**
- * Approve the app with these approval-tier scopes (each must be one the app asks for).
+ * Approve the app's submitted request with these approval-tier scopes: each must be one the app asks for and
+ * justified in the request, and the request must be complete (terms, homepage, privacy policy, contacts).
  * @summary Approve App
  */
 export const usePostAdminAppsByAppIdApprove = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1148,7 +1540,17 @@ export const getPostAdminAppsByAppIdRejectMutationKey = () =>
   ['postAdminAppsByAppIdReject'] as const;
 
 export const getPostAdminAppsByAppIdRejectMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1187,7 +1589,17 @@ export type PostAdminAppsByAppIdRejectMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminAppsByAppIdReject>>
 >;
 export type PostAdminAppsByAppIdRejectMutationBody = BodyType<AppRejection>;
-export type PostAdminAppsByAppIdRejectMutationError = ErrorType<HTTPValidationError>;
+export type PostAdminAppsByAppIdRejectMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostAdminAppsByAppIdRejectMutationVariables = {
   appId: string;
   data: BodyType<AppRejection>;
@@ -1199,7 +1611,17 @@ export type PostAdminAppsByAppIdRejectMutationVariables = {
  * @summary Reject App
  */
 export const usePostAdminAppsByAppIdReject = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1246,7 +1668,17 @@ export const getPostAdminAppsByAppIdSuspendMutationKey = () =>
   ['postAdminAppsByAppIdSuspend'] as const;
 
 export const getPostAdminAppsByAppIdSuspendMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1285,7 +1717,17 @@ export type PostAdminAppsByAppIdSuspendMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminAppsByAppIdSuspend>>
 >;
 export type PostAdminAppsByAppIdSuspendMutationBody = BodyType<SuspensionNote | null> | undefined;
-export type PostAdminAppsByAppIdSuspendMutationError = ErrorType<HTTPValidationError>;
+export type PostAdminAppsByAppIdSuspendMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostAdminAppsByAppIdSuspendMutationVariables = {
   appId: string;
   data?: BodyType<SuspensionNote | null>;
@@ -1296,7 +1738,17 @@ export type PostAdminAppsByAppIdSuspendMutationVariables = {
  * @summary Suspend App
  */
 export const usePostAdminAppsByAppIdSuspend = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1335,7 +1787,17 @@ export const getPostAdminAppsByAppIdUnsuspendMutationKey = () =>
   ['postAdminAppsByAppIdUnsuspend'] as const;
 
 export const getPostAdminAppsByAppIdUnsuspendMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1374,12 +1836,32 @@ export type PostAdminAppsByAppIdUnsuspendMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminAppsByAppIdUnsuspend>>
 >;
 
-export type PostAdminAppsByAppIdUnsuspendMutationError = ErrorType<HTTPValidationError>;
+export type PostAdminAppsByAppIdUnsuspendMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostAdminAppsByAppIdUnsuspendMutationVariables = { appId: string };
 
 /** @summary Unsuspend App */
 export const usePostAdminAppsByAppIdUnsuspend = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1426,7 +1908,17 @@ export const getPostAdminServiceAccountsBySaIdSuspendMutationKey = () =>
   ['postAdminServiceAccountsBySaIdSuspend'] as const;
 
 export const getPostAdminServiceAccountsBySaIdSuspendMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1467,7 +1959,17 @@ export type PostAdminServiceAccountsBySaIdSuspendMutationResult = NonNullable<
 export type PostAdminServiceAccountsBySaIdSuspendMutationBody =
   | BodyType<SuspensionNote | null>
   | undefined;
-export type PostAdminServiceAccountsBySaIdSuspendMutationError = ErrorType<HTTPValidationError>;
+export type PostAdminServiceAccountsBySaIdSuspendMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostAdminServiceAccountsBySaIdSuspendMutationVariables = {
   saId: string;
   data?: BodyType<SuspensionNote | null>;
@@ -1478,7 +1980,17 @@ export type PostAdminServiceAccountsBySaIdSuspendMutationVariables = {
  * @summary Suspend Service Account
  */
 export const usePostAdminServiceAccountsBySaIdSuspend = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1521,7 +2033,17 @@ export const getPostAdminServiceAccountsBySaIdUnsuspendMutationKey = () =>
   ['postAdminServiceAccountsBySaIdUnsuspend'] as const;
 
 export const getPostAdminServiceAccountsBySaIdUnsuspendMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1560,12 +2082,32 @@ export type PostAdminServiceAccountsBySaIdUnsuspendMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminServiceAccountsBySaIdUnsuspend>>
 >;
 
-export type PostAdminServiceAccountsBySaIdUnsuspendMutationError = ErrorType<HTTPValidationError>;
+export type PostAdminServiceAccountsBySaIdUnsuspendMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostAdminServiceAccountsBySaIdUnsuspendMutationVariables = { saId: string };
 
 /** @summary Unsuspend Service Account */
 export const usePostAdminServiceAccountsBySaIdUnsuspend = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1613,7 +2155,17 @@ export const getPutAdminOrganizationsByOrgIdAdminsByUserIdMutationKey = () =>
   ['putAdminOrganizationsByOrgIdAdminsByUserId'] as const;
 
 export const getPutAdminOrganizationsByOrgIdAdminsByUserIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1652,8 +2204,17 @@ export type PutAdminOrganizationsByOrgIdAdminsByUserIdMutationResult = NonNullab
   Awaited<ReturnType<typeof putAdminOrganizationsByOrgIdAdminsByUserId>>
 >;
 
-export type PutAdminOrganizationsByOrgIdAdminsByUserIdMutationError =
-  ErrorType<HTTPValidationError>;
+export type PutAdminOrganizationsByOrgIdAdminsByUserIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PutAdminOrganizationsByOrgIdAdminsByUserIdMutationVariables = {
   orgId: string;
   userId: string;
@@ -1664,7 +2225,17 @@ export type PutAdminOrganizationsByOrgIdAdminsByUserIdMutationVariables = {
  * @summary Grant Organization Admin
  */
 export const usePutAdminOrganizationsByOrgIdAdminsByUserId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1711,7 +2282,16 @@ export const getDeleteAdminOrganizationsByOrgIdAdminsByUserIdMutationKey = () =>
   ['deleteAdminOrganizationsByOrgIdAdminsByUserId'] as const;
 
 export const getDeleteAdminOrganizationsByOrgIdAdminsByUserIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1750,8 +2330,16 @@ export type DeleteAdminOrganizationsByOrgIdAdminsByUserIdMutationResult = NonNul
   Awaited<ReturnType<typeof deleteAdminOrganizationsByOrgIdAdminsByUserId>>
 >;
 
-export type DeleteAdminOrganizationsByOrgIdAdminsByUserIdMutationError =
-  ErrorType<HTTPValidationError>;
+export type DeleteAdminOrganizationsByOrgIdAdminsByUserIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteAdminOrganizationsByOrgIdAdminsByUserIdMutationVariables = {
   orgId: string;
   userId: string;
@@ -1759,7 +2347,16 @@ export type DeleteAdminOrganizationsByOrgIdAdminsByUserIdMutationVariables = {
 
 /** @summary Revoke Organization Admin */
 export const useDeleteAdminOrganizationsByOrgIdAdminsByUserId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1809,7 +2406,17 @@ export const getPostAdminOrganizationsByOrgIdOnboardingMutationKey = () =>
   ['postAdminOrganizationsByOrgIdOnboarding'] as const;
 
 export const getPostAdminOrganizationsByOrgIdOnboardingMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1848,7 +2455,17 @@ export type PostAdminOrganizationsByOrgIdOnboardingMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminOrganizationsByOrgIdOnboarding>>
 >;
 export type PostAdminOrganizationsByOrgIdOnboardingMutationBody = BodyType<OnboardingRequest>;
-export type PostAdminOrganizationsByOrgIdOnboardingMutationError = ErrorType<HTTPValidationError>;
+export type PostAdminOrganizationsByOrgIdOnboardingMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | ValidationOrApiErrorResponse
+  | RateLimitedResponse
+  | BadGatewayResponse
+  | ServiceUnavailableResponse
+>;
 export type PostAdminOrganizationsByOrgIdOnboardingMutationVariables = {
   orgId: string;
   data: BodyType<OnboardingRequest>;
@@ -1859,7 +2476,17 @@ export type PostAdminOrganizationsByOrgIdOnboardingMutationVariables = {
  * @summary Onboard Existing Users
  */
 export const usePostAdminOrganizationsByOrgIdOnboarding = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | ValidationOrApiErrorResponse
+    | RateLimitedResponse
+    | BadGatewayResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
