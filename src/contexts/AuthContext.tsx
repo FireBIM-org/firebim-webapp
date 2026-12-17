@@ -12,6 +12,7 @@ import React, {
 } from 'react';
 
 import { getUsersMe } from '../api/generated/authentication/authentication';
+import AccountNotLinked from '../components/AccountNotLinked';
 import SessionEndedDialog from '../components/SessionEndedDialog';
 import { currentPath, getAuthSession } from '../lib/auth';
 
@@ -91,15 +92,20 @@ export const AuthProvider: React.FC<{
   // The session of this signed-in page ended: the user stays (so the page stays as it was) and
   // signs in again in a dialog over it.
   const [sessionEnded, setSessionEnded] = useState(() => session?.hasEnded() ?? false);
+  // The API refused the sign-in as not linked to the FireBIM account: a page explains it in place
+  // of the app.
+  const [notLinked, setNotLinked] = useState(() => session?.isAccountNotLinked() ?? false);
 
   useEffect(() => {
     if (!session) return;
     const unsubscribe = session.subscribe(setOidcUser);
     const unsubscribeEnded = session.onSessionEnded(setSessionEnded);
+    const unsubscribeNotLinked = session.onAccountNotLinked(() => setNotLinked(true));
     if (!skipRestore) void session.restore().finally(() => setRestored(true));
     return () => {
       unsubscribe();
       unsubscribeEnded();
+      unsubscribeNotLinked();
     };
   }, [session, skipRestore]);
   const isLoading = !skipRestore && !restored;
@@ -170,7 +176,7 @@ export const AuthProvider: React.FC<{
         logout,
       }}
     >
-      {children}
+      {notLinked ? <AccountNotLinked address={email || username} onSignOut={logout} /> : children}
       {session && sessionEnded && <SessionEndedDialog session={session} />}
     </AuthContext.Provider>
   );

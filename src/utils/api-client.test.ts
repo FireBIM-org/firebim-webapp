@@ -23,6 +23,7 @@ function fakeAuth(overrides: Partial<ApiAuth> = {}) {
     isSignedIn: vi.fn(() => true),
     signInAgain: vi.fn(),
     stepUp: vi.fn(),
+    accountNotLinked: vi.fn(),
     ...overrides,
   };
   return auth;
@@ -257,4 +258,39 @@ describe('ApiClient 403 handling', () => {
       expect(auth.refresh).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('ApiClient 409 ACCOUNT_NOT_LINKED', () => {
+  function clientAnswering(code: string) {
+    const auth = fakeAuth();
+    const api = new ApiClient(
+      () => auth,
+      () => '/dashboard',
+    );
+    api.http.defaults.adapter = (config) => respond(config, 409, { code, detail: 'x' });
+    return { api, auth };
+  }
+
+  it('tells the auth module once per answer and leaves the request unsettled', async () => {
+    const { api, auth } = clientAnswering('ACCOUNT_NOT_LINKED');
+    let settled = false;
+
+    void api.http.get('/users/me', { skipAuthRedirect: true }).finally(() => (settled = true));
+    await vi.waitFor(() => expect(auth.accountNotLinked).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    // No error reaches the page, so no toast and no retry.
+    expect(settled).toBe(false);
+    expect(auth.refresh).not.toHaveBeenCalled();
+    expect(auth.signInAgain).not.toHaveBeenCalled();
+  });
+
+  it('passes any other 409 to the page as before', async () => {
+    const { api, auth } = clientAnswering('CONFLICT');
+
+    const error = await api.http.post('/ifc-models', {}).catch((e: unknown) => e);
+
+    expect((error as AxiosError).response?.status).toBe(409);
+    expect(auth.accountNotLinked).not.toHaveBeenCalled();
+  });
 });

@@ -6,6 +6,7 @@
  */
 
 export interface AppRejection {
+  review_version: number;
   /**
    * @minLength 1
    * @maxLength 2000

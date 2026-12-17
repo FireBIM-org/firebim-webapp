@@ -3,6 +3,8 @@ import { useRouter } from 'next/router';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 
+import { ANALYSIS_AVAILABLE, AnalysisUnavailableNotice } from '@/features/analysis/availability';
+
 import BackLink from '../../components/BackLink';
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
@@ -104,7 +106,7 @@ export default function AnalysisResults() {
   const { data: checkResult } = useQuery({
     queryKey: ['async-check-result', checkId],
     queryFn: () => apiClient.getAsyncCheckResult(checkId as string),
-    enabled: !!user && !!checkId,
+    enabled: ANALYSIS_AVAILABLE && !!user && !!checkId,
     refetchInterval: 2000,
     refetchIntervalInBackground: true,
   });
@@ -134,7 +136,7 @@ export default function AnalysisResults() {
       }
     };
 
-    if (user && !authLoading) {
+    if (ANALYSIS_AVAILABLE && user && !authLoading) {
       fetchSyncResult();
     }
   }, [user, checkId, modelId, idsId, authLoading]);
@@ -172,6 +174,19 @@ export default function AnalysisResults() {
       <Layout title="Loading... | FireBIM">
         <div className="flex h-64 items-center justify-center">
           <LoadingSpinner />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!ANALYSIS_AVAILABLE) {
+    return (
+      <Layout title="Analysis Results | FireBIM">
+        <div className="py-6">
+          <AnalysisUnavailableNotice />
+          <div className="mt-4">
+            <BackLink href="/analysis">&larr; Back to Analysis</BackLink>
+          </div>
         </div>
       </Layout>
     );

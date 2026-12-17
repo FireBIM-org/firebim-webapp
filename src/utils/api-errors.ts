@@ -64,6 +64,10 @@ function readHeader(headers: unknown, name: string): unknown {
  * clients into one shape. Returns null when the error carries no API information.
  */
 export function getApiErrorInfo(error: unknown): ApiErrorInfo | null {
+  // An error made from an axios error (ApiRequestError in api/errors.ts) keeps it as its cause.
+  if (error instanceof Error && !isAxiosError(error) && isAxiosError(error.cause)) {
+    return getApiErrorInfo(error.cause);
+  }
   if (isAxiosError(error)) {
     const response = error.response;
     if (!response) return null;

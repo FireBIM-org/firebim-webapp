@@ -19,7 +19,14 @@ import type {
 import { useQuery } from '@tanstack/react-query';
 
 import type { ErrorType } from '../../http';
-import type { ApprovedDemo } from '../model';
+import type {
+  ApprovedDemo,
+  ConflictResponse,
+  ForbiddenResponse,
+  RateLimitedResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
+} from '../model';
 
 import { apiRequest } from '../../http';
 
@@ -56,13 +63,25 @@ export const getGetDemoApprovedQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getDemoApproved>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetDemoApprovedQueryOptions = <
   TData = Awaited<ReturnType<typeof getDemoApproved>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemoApproved>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -82,7 +101,13 @@ export const getGetDemoApprovedQueryOptions = <
 };
 
 export type GetDemoApprovedQueryResult = NonNullable<Awaited<ReturnType<typeof getDemoApproved>>>;
-export type GetDemoApprovedQueryError = ErrorType<unknown>;
+export type GetDemoApprovedQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Answers only tokens with the approval-tier scope demo:approved; others get 403 INSUFFICIENT_SCOPE.
@@ -90,7 +115,13 @@ export type GetDemoApprovedQueryError = ErrorType<unknown>;
  */
 export function useGetDemoApproved<
   TData = Awaited<ReturnType<typeof getDemoApproved>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemoApproved>>, TError, TData>> &
@@ -114,7 +145,13 @@ export function useGetDemoApproved<
  */
 export function useGetDemoApproved<
   TData = Awaited<ReturnType<typeof getDemoApproved>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemoApproved>>, TError, TData>> &
@@ -138,7 +175,13 @@ export function useGetDemoApproved<
  */
 export function useGetDemoApproved<
   TData = Awaited<ReturnType<typeof getDemoApproved>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemoApproved>>, TError, TData>>;
@@ -154,7 +197,13 @@ export function useGetDemoApproved<
  */
 export function useGetDemoApproved<
   TData = Awaited<ReturnType<typeof getDemoApproved>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemoApproved>>, TError, TData>>;

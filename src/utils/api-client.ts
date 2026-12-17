@@ -58,7 +58,12 @@ export interface ApiAuth {
   signInAgain(returnTo: string): void;
   /** The admin step-up sign-in, for admins only and not again right after one. */
   stepUp(returnTo: string): void;
+  /** The API refused the sign-in as not linked to the FireBIM account: stop sending requests. */
+  accountNotLinked(): void;
 }
+
+/** 409: the sign-in is valid, but the FireBIM account with its username belongs to another one. */
+const ACCOUNT_NOT_LINKED = 'ACCOUNT_NOT_LINKED';
 
 function headerValue(headers: unknown, name: string): string | undefined {
   if (!headers || typeof headers !== 'object') return undefined;
@@ -112,6 +117,7 @@ export class ApiClient {
     const auth = config.skipAuth ? null : this.auth();
     if (!auth) throw error;
     const { status, headers, data } = error.response;
+    const code = (data as { code?: unknown } | undefined)?.code;
 
     if (status === 401) {
       // The API asks for a server-provided nonce in the proof (RFC 9449 section 9).
@@ -127,9 +133,13 @@ export class ApiClient {
         if (auth.isSignedIn()) throw error;
       }
       if (!config.skipAuthRedirect) auth.signInAgain(this.returnTo());
+    } else if (status === 409 && code === ACCOUNT_NOT_LINKED) {
+      // The page is replaced by an explanation (AccountNotLinked); this request, like every
+      // later one, never settles, so nothing behind it shows an error or retries.
+      auth.accountNotLinked();
+      return new Promise<never>(() => undefined);
     } else if (status === 403 && !config.skipAuthRedirect) {
       // Other 403s, e.g. INSUFFICIENT_SCOPE, are final: a new sign-in would not change them.
-      const code = (data as { code?: unknown } | undefined)?.code;
       if (typeof code === 'string' && STEP_UP_CODES.has(code)) auth.stepUp(this.returnTo());
     }
     throw error;
@@ -140,7 +150,9 @@ export class ApiClient {
     return this.axiosInstance;
   }
 
-  // Analysis endpoints
+  // Analysis endpoints. The API removed all three (firebim-api-server #64) and the analysis pages
+  // don't call them while features/analysis/availability.tsx says so; kept for when the pages are
+  // connected to an operation the API offers (firebim-webapp #191).
   async asyncCheckModelWithIds(modelId: string, idsId: string): Promise<AsyncCheckResponse> {
     const response = await this.axiosInstance.post('/async/check-model-with-ids', null, {
       params: { model_id: modelId, ids_id: idsId },

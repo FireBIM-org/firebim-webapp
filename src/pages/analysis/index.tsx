@@ -4,11 +4,13 @@ import { toast } from 'react-toastify';
 
 import { useGetIdsFiles } from '@/api/generated/ids-files/ids-files';
 import { useGetIfcModels } from '@/api/generated/ifc-models/ifc-models';
+import { ANALYSIS_AVAILABLE, AnalysisUnavailableNotice } from '@/features/analysis/availability';
 
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
-// POST /async/check-model-with-ids is not in the API (openapi.json), so it has no generated call.
+// The analysis calls are not in the API (openapi.json), so they have no generated call; see
+// features/analysis/availability.tsx.
 import apiClient from '../../utils/api-client';
 
 export default function Analysis() {
@@ -41,6 +43,7 @@ export default function Analysis() {
   });
 
   const startAnalysis = async () => {
+    if (!ANALYSIS_AVAILABLE) return;
     if (!selectedModelId || !selectedIdsId) {
       toast.error('Please select both an IFC model and an IDS file');
       return;
@@ -81,6 +84,12 @@ export default function Analysis() {
         <h1 className="text-2xl font-semibold text-gray-900">Model Analysis</h1>
         <p className="mt-1 text-sm text-gray-500">Analyze IFC models against IDS specifications</p>
       </div>
+
+      {!ANALYSIS_AVAILABLE && (
+        <div className="mb-5">
+          <AnalysisUnavailableNotice />
+        </div>
+      )}
 
       <div className="mt-5 md:mt-0">
         <div className="shadow sm:rounded-md">
@@ -177,9 +186,9 @@ export default function Analysis() {
             <button
               type="button"
               onClick={startAnalysis}
-              disabled={isProcessing || !selectedModelId || !selectedIdsId}
+              disabled={!ANALYSIS_AVAILABLE || isProcessing || !selectedModelId || !selectedIdsId}
               className={`inline-flex justify-center rounded-md border border-transparent bg-orange-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-orange-700 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:outline-none ${
-                isProcessing || !selectedModelId || !selectedIdsId
+                !ANALYSIS_AVAILABLE || isProcessing || !selectedModelId || !selectedIdsId
                   ? 'cursor-not-allowed opacity-70'
                   : ''
               }`}
