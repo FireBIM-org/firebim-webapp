@@ -268,7 +268,9 @@ lives in `src/features/admin/`.
 `/developer` lists the signed-in user's third-party apps (OAuth clients) and registers new ones: client
 type, exact redirect URIs, web origins, post-logout redirect URIs, device flow, scopes from
 `GET /developer/scopes` (first-party scopes are never offered; approval-required ones are marked), and an
-owner (the user or an organization they administer). A confidential app's client secret is shown once.
+owner (the user or an organization they administer; the user's other organizations are listed disabled,
+marked "organization admins only", with a hint that a FireBIM administrator can make them an organization
+admin). A confidential app's client secret is shown once.
 `/developer/apps/[id]` shows the status, user count and cap, edits or deletes the app and sends the approval
 request (a justification per approval-required scope, homepage, privacy policy, support and security
 contacts, the API terms). `/developer/service-accounts` creates client-credentials clients with a secret
