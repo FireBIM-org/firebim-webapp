@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'react-toastify';
 
-import { listRules } from '@/features/rulebook/api';
+import { listRules } from '@/features/rules/api';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { components } from '@/types/api';
 import { getUploadErrorMessage } from '@/utils/api-errors';

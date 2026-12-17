@@ -21,7 +21,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { RuleListItem, RuleRunnerItem } from '@/features/rulebook/types';
+import type { RuleRunnerItem } from '@/features/rulebook/types';
+import type { RuleListItem } from '@/features/rules/types';
 
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -31,9 +32,9 @@ import {
   refreshOntologyLibrary,
   rememberUserOntology,
 } from '@/features/ontologies/library';
-import { getRulesHealth, listRules } from '@/features/rulebook/api';
 import RuleBookLibraryPanel from '@/features/rulebook/components/RuleBookLibraryPanel';
 import { useRuleBookStore, type RuleBookStore } from '@/features/rulebook/store';
+import { getRulesHealth, listRules } from '@/features/rules/api';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import apiClient from '@/utils/api-client';
 import { getLimitErrorMessage } from '@/utils/api-errors';
