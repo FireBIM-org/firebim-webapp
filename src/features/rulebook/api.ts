@@ -18,6 +18,7 @@ import type {
   RulePublishResponse,
 } from '@/api/generated/model';
 
+import { httpErrorWithMessage, responseText, withHttpErrorMessage } from '@/api/errors';
 import {
   postChecksCompatibility,
   postChecksRun,
@@ -32,7 +33,6 @@ import {
 } from '@/api/generated/graphs/graphs';
 import { getRulesByRuleId, postRulesDelete, postRulesPublish } from '@/api/generated/rules/rules';
 import { getRuleIdFromGraphUri } from '@/features/rules/api';
-import { errorBodyText, responseText } from '@/utils/api-client';
 
 import type {
   BuildingGraphData,
@@ -68,27 +68,6 @@ type DeleteRuleInput = {
 
 /** A stored graph as the rule book lists it: the API's item, with the graph id taken from its URI. */
 export type StoredBuildingGraph = GraphListItem & { graph_id: string };
-
-/**
- * The error a failed call throws: for an HTTP error status, an Error whose message is the response
- * body as text (what getApiErrorInfo parses and the panels show), as the fetch-style client threw.
- * Other errors, such as network errors, are passed on unchanged.
- */
-function bodyError(error: unknown): unknown {
-  if (isAxiosError(error) && error.response) {
-    return new Error(errorBodyText(error.response.data, error.response.status));
-  }
-  return error;
-}
-
-/** Awaits a generated call, turning an HTTP error status into a body error (bodyError). */
-async function withBodyError<T>(request: Promise<T>): Promise<T> {
-  try {
-    return await request;
-  } catch (error) {
-    throw bodyError(error);
-  }
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -411,7 +390,7 @@ export async function getRule(rule_id: string): Promise<RuleDefinition> {
     return cached;
   }
 
-  const response = await withBodyError(getRulesByRuleId(rule_id));
+  const response = await withHttpErrorMessage(getRulesByRuleId(rule_id));
   const normalized = normalizeRuleDefinition(response);
   ruleDefinitionCache.set(rule_id, normalized);
   missingRuleDefinitionCache.delete(rule_id);
@@ -436,7 +415,7 @@ export async function getRuleOrNull(rule_id: string): Promise<RuleDefinition | n
       missingRuleDefinitionCache.add(rule_id);
       return null;
     }
-    throw bodyError(error);
+    throw httpErrorWithMessage(error);
   }
 
   const normalized = normalizeRuleDefinition(response);
@@ -467,7 +446,7 @@ export async function deleteRule(
 }
 
 export async function publishRuleJson(input: unknown): Promise<RulePublishResponse> {
-  return withBodyError(postRulesPublish(normalizeRulePublishPayload(input)));
+  return withHttpErrorMessage(postRulesPublish(normalizeRulePublishPayload(input)));
 }
 
 /** Write answers into the answered copy of a graph (`<graph_id>--answered`; created on the first call). */
@@ -476,7 +455,7 @@ export async function answerBuildingGraph(input: {
   assertions: GraphAssertion[];
   answered_graph_id?: string | null;
 }): Promise<GraphAnswersResponse> {
-  return withBodyError(
+  return withHttpErrorMessage(
     postGraphsByGraphIdAnswers(input.graph_id, {
       assertions: input.assertions,
       ...(input.answered_graph_id ? { answered_graph_id: input.answered_graph_id } : {}),
@@ -485,19 +464,19 @@ export async function answerBuildingGraph(input: {
 }
 
 export async function getGraphsHealth(): Promise<GraphsHealthResponse> {
-  return withBodyError(getGraphsHealthRequest());
+  return withHttpErrorMessage(getGraphsHealthRequest());
 }
 
 export async function publishBuildingGraphJson(input: unknown): Promise<GraphPublishResponse> {
-  return withBodyError(postGraphsPublish(normalizeGraphPublishPayload(input)));
+  return withHttpErrorMessage(postGraphsPublish(normalizeGraphPublishPayload(input)));
 }
 
 export async function listStoredBuildingGraphs(): Promise<StoredBuildingGraph[]> {
-  return normalizeGraphListItems(await withBodyError(getGraphs()));
+  return normalizeGraphListItems(await withHttpErrorMessage(getGraphs()));
 }
 
 export async function fetchStoredBuildingGraphRaw(graph_id: string): Promise<GraphFetchResponse> {
-  return withBodyError(getGraphsByGraphId(graph_id));
+  return withHttpErrorMessage(getGraphsByGraphId(graph_id));
 }
 
 export async function runBackendCheck(input: {
@@ -505,7 +484,7 @@ export async function runBackendCheck(input: {
   graph_id: string;
   options?: CheckRunOptions;
 }): Promise<CheckSimpleRunResponse> {
-  return withBodyError(
+  return withHttpErrorMessage(
     postChecksRun({
       rule_id: input.rule_id,
       graph_id: input.graph_id,
@@ -521,7 +500,7 @@ export async function runCompatibilityCheck(input: {
   rule_id: string;
   graph_id: string;
 }): Promise<CheckCompatibilityResponse> {
-  return withBodyError(
+  return withHttpErrorMessage(
     postChecksCompatibility({
       rule_id: input.rule_id,
       graph_id: input.graph_id,
@@ -534,7 +513,7 @@ export async function runDiagnosticCheck(input: {
   graph_id: string;
   options?: CheckRunOptions;
 }): Promise<CheckDiagnosticResponse> {
-  return withBodyError(
+  return withHttpErrorMessage(
     postChecksRunDiagnostic({
       rule_id: input.rule_id,
       graph_id: input.graph_id,

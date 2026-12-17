@@ -39,6 +39,7 @@ import type {
 import type { RuleRunnerItem } from '@/features/rulebook/types';
 import type { RuleListItem } from '@/features/rules/types';
 
+import { httpStatus, withHttpErrorMessage } from '@/api/errors';
 import {
   deleteLexiconProfilesByProfileId,
   postLexiconCatalogRuleOntologySimilarity,
@@ -412,24 +413,6 @@ const fallbackStandards: StandardSummary[] = [
     property_set_count: 0,
   },
 ];
-
-/**
- * A generated API call whose HTTP error status becomes an Error with `message(status)`, as the
- * page reported it before; other errors (network, timeout, abort) are passed on.
- */
-async function failOnStatus<T>(request: Promise<T>, message: (status: number) => string) {
-  try {
-    return await request;
-  } catch (error) {
-    if (isAxiosError(error) && error.response) throw new Error(message(error.response.status));
-    throw error;
-  }
-}
-
-/** The HTTP status of a failed generated call, or null for a network error, timeout or abort. */
-function errorStatus(error: unknown): number | null {
-  return isAxiosError(error) && error.response ? error.response.status : null;
-}
 
 function coerceLexiconWorkflowSnapshot(input: unknown): LexiconWorkflowSnapshot | null {
   const raw = input as Partial<LexiconWorkflowSnapshot> | null;
@@ -845,7 +828,7 @@ async function loadOntologyStandard(
   source: StandardSource,
   timeoutMs = 15000,
 ): Promise<StandardSummary> {
-  const overview: OntologySummaryResponse = await failOnStatus(
+  const overview: OntologySummaryResponse = await withHttpErrorMessage(
     getOntologiesByOntologyFamilyByCountry(source.ontology_family, source.country, {
       timeout: timeoutMs,
     }),
@@ -863,7 +846,7 @@ async function loadOntologyStandard(
     return normalizeStandardSummary(summary, source);
   } catch (error) {
     // Without a summary (an error status), show the standard from its overview.
-    if (errorStatus(error) === null) throw error;
+    if (httpStatus(error) === null) throw error;
     return normalizeStandardSummary({ ...overview, version, status: 'available' }, source);
   }
 }
@@ -1587,7 +1570,7 @@ async function fetchRuleOntologyCandidates(
   const selectedRuleIds = uniqueValues(ruleIds);
   if (selectedRuleIds.length === 0) return [];
 
-  const similarity = await failOnStatus(
+  const similarity = await withHttpErrorMessage(
     postLexiconCatalogRuleOntologySimilarity({
       rule_ids: selectedRuleIds,
       selected_ontologies: standards.map((standard) => ({
@@ -1868,7 +1851,7 @@ function InspectResponsePanel({
       try {
         const individualResponses = await Promise.all(
           ruleIds.map(async (ruleId) => {
-            const terms = await failOnStatus(
+            const terms = await withHttpErrorMessage(
               getRulesByRuleIdTerms(ruleId),
               (status) => `Rule terms failed for ${ruleId}: ${status}`,
             );
@@ -1885,7 +1868,7 @@ function InspectResponsePanel({
             aggregate = await postRulesTermsAggregate({ rule_ids: ruleIds, compact_terms: false });
           } catch (error) {
             // On an error status, keep the terms built from the per-rule responses.
-            if (errorStatus(error) === null) throw error;
+            if (httpStatus(error) === null) throw error;
           }
         }
 
@@ -2008,7 +1991,7 @@ function InspectResponsePanel({
     setCandidatesError(null);
 
     try {
-      const response = await failOnStatus(
+      const response = await withHttpErrorMessage(
         postLexiconProfilesByProfileIdRulesCoverage(profileId, { rule_ids: ruleIds }),
         (status) => `Rule support check failed: ${status}`,
       );
@@ -3050,7 +3033,7 @@ export default function LexiconPage() {
       setAutosaveError(null);
 
       try {
-        const data = await failOnStatus(
+        const data = await withHttpErrorMessage(
           putLexiconProfilesByProfileId(activeDraftProfileId, payload, undefined, signal),
           (status) =>
             status === 401

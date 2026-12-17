@@ -23,6 +23,8 @@ import type {
 import type { RuleData } from '@/features/rulebuilder/editorStore';
 import type { RuleElementType } from '@/features/rules/types';
 
+import { withHttpErrorMessage } from '@/api/errors';
+import { responseText } from '@/api/errors';
 import {
   getRulesRuleElements,
   getRulesRuleElementsByElementId,
@@ -33,8 +35,6 @@ import {
   postRulesRuleElementsDelete,
   postRulesValidate,
 } from '@/api/generated/rules/rules';
-import { withHttpErrorMessage } from '@/features/rules/httpError';
-import { responseText } from '@/utils/api-client';
 
 export type RuleBranch = 'true_path' | 'false_path' | 'unknown_path';
 
