@@ -319,7 +319,8 @@ described in the words the consent screen used. Withdrawing access
 asks for confirmation and calls `DELETE /users/me/authorized-apps/{client_id}`. The API may not change
 administrator accounts and answers them 403 `USE_ACCOUNT_CONSOLE`; the page then explains that they withdraw it
 themselves in Keycloak's account console and links to it (`<issuer>/account/applications`). The menu also links to
-Keycloak's account console (`<issuer>/account`) for the password and two-factor sign-in.
+Keycloak's account console (`<issuer>/account`) for the password and two-factor sign-in. Both links add
+`?referrer=<client id>`, so the console shows a "Back to FireBIM" link to the client's home URL.
 
 ## Ontologies page (registry sync)
 
