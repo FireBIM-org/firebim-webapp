@@ -35,9 +35,8 @@ export function register() {
     serviceName: process.env.OTEL_SERVICE_NAME || 'firebim-webapp',
     instrumentationConfig: {
       fetch: {
-        // The API proxy creates its own client span and injects traceparent itself.
-        // The generic fetch instrumentation clones every response body to measure it,
-        // which would buffer large streamed downloads in memory.
+        // The server calls the API only for /api/health and the build info, which would add a
+        // span to every health probe. The browser calls the API directly.
         ignoreUrls: ignorePrefix ? [ignorePrefix] : [],
       },
     },

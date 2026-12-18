@@ -95,6 +95,18 @@ describe('getLimitErrorMessage', () => {
     expect(getLimitErrorMessage(axiosError(503, { detail: 'maintenance' }))).toBeNull();
   });
 
+  it('maps 503 AUTH_SERVER_UNAVAILABLE, with its Retry-After', () => {
+    const unavailable = (headers: Record<string, string> = {}) =>
+      axiosError(503, { code: 'AUTH_SERVER_UNAVAILABLE', detail: 'x' }, headers);
+    expect(getApiErrorMessage(unavailable({ 'retry-after': '5' }))).toBe(
+      'FireBIM cannot check your sign-in right now — try again in 5 s',
+    );
+    expect(getApiErrorMessage(unavailable())).toBe(
+      'FireBIM cannot check your sign-in right now — please try again in a moment',
+    );
+    expect(shouldRetryQuery(0, unavailable())).toBe(true);
+  });
+
   it('maps the JSON error text thrown by the fetch-based clients', () => {
     const error = new Error(JSON.stringify({ code: 'STORAGE_LIMIT_EXCEEDED', detail: 'full' }));
     expect(getLimitErrorMessage(error)).toBe('Storage limit reached — contact support');

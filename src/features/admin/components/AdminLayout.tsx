@@ -2,6 +2,7 @@ import React, { ReactNode } from 'react';
 
 import Layout from '../../../components/Layout';
 import LoadingSpinner from '../../../components/LoadingSpinner';
+import { useAuth } from '../../../contexts/AuthContext';
 import AdminNav from './AdminNav';
 
 interface AdminLayoutProps {
@@ -29,12 +30,32 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ title, description, actions, 
 
 export default AdminLayout;
 
-/** What admin pages render until the user is known to be an admin: no admin chrome, no data. */
-export const AdminLoading: React.FC = () => (
-  <Layout title="Loading... | FireBIM">
-    <LoadingSpinner />
-  </Layout>
-);
+/**
+ * What admin pages render until the user is known to be an admin with an admin session: no admin
+ * chrome, no data. If a step-up sign-in just came back without the admin session (no second
+ * factor, or the API still refuses the token), it says so instead of starting another one.
+ */
+export const AdminLoading: React.FC = () => {
+  const { user, isAdmin, isAdminLoading, adminSession, stepUp } = useAuth();
+  const stepUpPending = !!user && isAdmin && !isAdminLoading && !adminSession;
+  return (
+    <Layout title="Loading... | FireBIM">
+      <LoadingSpinner />
+      {stepUpPending && (
+        <div className="mx-auto max-w-md text-center text-sm text-gray-600">
+          <p>Admin pages need a sign-in with your second factor.</p>
+          <button
+            type="button"
+            onClick={() => void stepUp(undefined, { force: true })}
+            className="mt-3 rounded-md bg-orange-600 px-3 py-2 text-sm font-medium text-white hover:bg-orange-700"
+          >
+            Verify and continue
+          </button>
+        </div>
+      )}
+    </Layout>
+  );
+};
 
 /** A white card section with a heading, used throughout the admin pages. */
 export const AdminSection: React.FC<{

@@ -19,14 +19,12 @@ import {
   RectangleGroupIcon,
   SparklesIcon,
 } from '@heroicons/react/24/outline';
-import { signIn } from 'next-auth/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { RuleListItem, RuleRunnerItem } from '@/features/rulebook/types';
 
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { env } from '@/config/env';
 import {
   getOntologyLibrary,
   OFFICIAL_FIREBIM_ONTOLOGY_INDEX,
@@ -465,14 +463,7 @@ const fallbackStandards: StandardSummary[] = [
 ];
 
 async function fetchWithTimeout(url: string, timeoutMs = 4500) {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    return await fetch(url, { signal: controller.signal });
-  } finally {
-    window.clearTimeout(timeout);
-  }
+  return apiClient.requestRaw<unknown>({ url, timeout: timeoutMs });
 }
 
 function coerceLexiconWorkflowSnapshot(input: unknown): LexiconWorkflowSnapshot | null {
@@ -602,7 +593,8 @@ function rememberRecentAutosaveProfile(profile: RecentAutosaveProfile) {
 async function deleteAutosaveProfiles(profileIds: string[]) {
   for (const profileId of profileIds) {
     try {
-      await fetch(`${env.apiBaseUrl}/lexicon/profiles/${encodeURIComponent(profileId)}`, {
+      await apiClient.requestRaw<unknown>({
+        url: `/lexicon/profiles/${encodeURIComponent(profileId)}`,
         method: 'DELETE',
       });
     } catch {
@@ -892,7 +884,7 @@ async function loadOntologyStandard(
   timeoutMs = 15000,
 ): Promise<StandardSummary> {
   const overviewResponse = await fetchWithTimeout(
-    `${env.apiBaseUrl}/ontologies/${source.ontology_family}/${source.country}`,
+    `/ontologies/${source.ontology_family}/${source.country}`,
     timeoutMs,
   );
 
@@ -900,10 +892,10 @@ async function loadOntologyStandard(
     throw new Error(`Could not load ${source.ontology_family}/${source.country}`);
   }
 
-  const overview = (await overviewResponse.json()) as Record<string, unknown>;
+  const overview = overviewResponse.data as Record<string, unknown>;
   const version = String(overview.default_version ?? overview.latest_version ?? 'latest');
   const summaryResponse = await fetchWithTimeout(
-    `${env.apiBaseUrl}/ontologies/${source.ontology_family}/${source.country}/versions/${version}/summary`,
+    `/ontologies/${source.ontology_family}/${source.country}/versions/${version}/summary`,
     timeoutMs,
   );
 
@@ -911,7 +903,7 @@ async function loadOntologyStandard(
     return normalizeStandardSummary({ ...overview, version, status: 'available' }, source);
   }
 
-  return normalizeStandardSummary(await summaryResponse.json(), source);
+  return normalizeStandardSummary(summaryResponse.data, source);
 }
 
 function StatusBadge({ status }: { status: CoverageState }) {
@@ -1630,10 +1622,10 @@ async function fetchRuleOntologyCandidates(
   const selectedRuleIds = uniqueValues(ruleIds);
   if (selectedRuleIds.length === 0) return [];
 
-  const response = await fetch(`${env.apiBaseUrl}/lexicon/catalog/rule-ontology-similarity`, {
+  const response = await apiClient.requestRaw<unknown>({
+    url: '/lexicon/catalog/rule-ontology-similarity',
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+    data: {
       rule_ids: selectedRuleIds,
       selected_ontologies: standards.map((standard) => ({
         ontology_family: standard.ontology_family,
@@ -1642,14 +1634,14 @@ async function fetchRuleOntologyCandidates(
       })),
       limit_per_term: limit,
       compact_terms: false,
-    }),
+    },
   });
 
   if (!response.ok) {
     throw new Error(`Rule ontology similarity failed: ${response.status}`);
   }
 
-  const similarity = (await response.json()) as RuleOntologySimilarityResponse;
+  const similarity = response.data as RuleOntologySimilarityResponse;
   const wantedTerms = terms.length > 0 ? terms : [];
   const candidates: CoverageCandidate[] = [];
 
@@ -1918,27 +1910,27 @@ function InspectResponsePanel({
       try {
         const individualResponses = await Promise.all(
           ruleIds.map(async (ruleId) => {
-            const response = await fetch(
-              `${env.apiBaseUrl}/rules/${encodeURIComponent(ruleId)}/terms`,
-            );
+            const response = await apiClient.requestRaw<unknown>({
+              url: `/rules/${encodeURIComponent(ruleId)}/terms`,
+            });
             if (!response.ok) {
               throw new Error(`Rule terms failed for ${ruleId}: ${response.status}`);
             }
-            return [ruleId, (await response.json()) as RuleTermsResponse] as const;
+            return [ruleId, response.data as RuleTermsResponse] as const;
           }),
         );
         const perRuleMap = Object.fromEntries(individualResponses);
         let aggregate = synthesizeAggregateTerms(individualResponses.map(([, terms]) => terms));
 
         if (ruleIds.length > 1) {
-          const aggregateResponse = await fetch(`${env.apiBaseUrl}/rules/terms/aggregate`, {
+          const aggregateResponse = await apiClient.requestRaw<unknown>({
+            url: '/rules/terms/aggregate',
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ rule_ids: ruleIds, compact_terms: false }),
+            data: { rule_ids: ruleIds, compact_terms: false },
           });
 
           if (aggregateResponse.ok) {
-            aggregate = (await aggregateResponse.json()) as RuleTermsAggregateResponse;
+            aggregate = aggregateResponse.data as RuleTermsAggregateResponse;
           }
         }
 
@@ -2061,20 +2053,17 @@ function InspectResponsePanel({
     setCandidatesError(null);
 
     try {
-      const response = await fetch(
-        `${env.apiBaseUrl}/lexicon/profiles/${encodeURIComponent(profileId)}/rules/coverage`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rule_ids: ruleIds }),
-        },
-      );
+      const response = await apiClient.requestRaw<unknown>({
+        url: `/lexicon/profiles/${encodeURIComponent(profileId)}/rules/coverage`,
+        method: 'POST',
+        data: { rule_ids: ruleIds },
+      });
 
       if (!response.ok) {
         throw new Error(`Rule support check failed: ${response.status}`);
       }
 
-      setCoverage((await response.json()) as ProfileRulesCoverageResponse);
+      setCoverage(response.data as ProfileRulesCoverageResponse);
     } catch (error) {
       setCoverage(null);
       setCoverageError(error instanceof Error ? error.message : 'Rule support check failed');
@@ -3110,15 +3099,12 @@ export default function LexiconPage() {
       setAutosaveError(null);
 
       try {
-        const response = await fetch(
-          `${env.apiBaseUrl}/lexicon/profiles/${encodeURIComponent(activeDraftProfileId)}`,
-          {
-            method,
-            headers: { 'Content-Type': 'application/json' },
-            body: requestBody,
-            signal,
-          },
-        );
+        const response = await apiClient.requestRaw<unknown>({
+          url: `/lexicon/profiles/${encodeURIComponent(activeDraftProfileId)}`,
+          method,
+          data: requestBody,
+          signal,
+        });
         const durationMs = Math.round(performance.now() - requestStartedAt);
 
         setAutosaveMetrics({
@@ -3132,16 +3118,14 @@ export default function LexiconPage() {
 
         if (!response.ok) {
           if (response.status === 401) {
-            void signIn('authentik', {
-              callbackUrl: window.location.pathname + window.location.search,
-            });
+            // The API client has already tried a token refresh and sent the user to sign in.
             throw new Error('Sign in required to autosave this profile.');
           }
 
           throw new Error(`Profile autosave failed: ${response.status}`);
         }
 
-        const data = (await response.json()) as {
+        const data = response.data as {
           profile_record?: { id?: string };
         };
         const nextProfileId = data.profile_record?.id ?? activeDraftProfileId;
@@ -3246,10 +3230,10 @@ export default function LexiconPage() {
       const createPayload = buildProfileCreatePayload();
       const createBody = JSON.stringify(createPayload);
       const createStartedAt = performance.now();
-      const createResponse = await fetch(`${env.apiBaseUrl}/lexicon/profiles`, {
+      const createResponse = await apiClient.requestRaw<unknown>({
+        url: '/lexicon/profiles',
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: createBody,
+        data: createBody,
       });
 
       setAutosaveMetrics({
@@ -3265,7 +3249,7 @@ export default function LexiconPage() {
         let detail = '';
 
         try {
-          const errorBody = (await createResponse.json()) as { detail?: unknown };
+          const errorBody = createResponse.data as { detail?: unknown };
           detail =
             typeof errorBody.detail === 'string'
               ? `: ${errorBody.detail}`
@@ -3277,16 +3261,14 @@ export default function LexiconPage() {
         }
 
         if (createResponse.status === 401) {
-          void signIn('authentik', {
-            callbackUrl: window.location.pathname + window.location.search,
-          });
+          // The API client has already tried a token refresh and sent the user to sign in.
           throw new Error('Sign in required to create this profile.');
         }
 
         throw new Error(`Profile create failed: ${createResponse.status}${detail}`);
       }
 
-      const created = (await createResponse.json()) as {
+      const created = createResponse.data as {
         profile_record?: {
           id?: string;
           ontology_family?: string;

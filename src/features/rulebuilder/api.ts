@@ -1,47 +1,9 @@
-import axios, { AxiosInstance } from 'axios';
-
 import type { components } from '@/types/api';
 
-import { env } from '@/config/env';
+import apiClient, { responseText, type RawResponse } from '@/utils/api-client';
 
-const API_HOST = process.env.NEXT_PUBLIC_API_HOST ?? '';
-
-let isSigningIn = false;
-
-function createProxyAxios(): AxiosInstance {
-  const instance = axios.create({
-    baseURL: API_HOST,
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
-
-  if (typeof window !== 'undefined') {
-    instance.interceptors.response.use(
-      (response) => response,
-      async (error) => {
-        const isProxy401 =
-          error.response?.status === 401 &&
-          (error.config?.url as string | undefined)?.startsWith('/api/proxy/');
-
-        if (isProxy401 && !isSigningIn) {
-          isSigningIn = true;
-          try {
-            const { signIn } = await import('next-auth/react');
-            await signIn('authentik');
-          } catch {
-            isSigningIn = false;
-          }
-        }
-        return Promise.reject(error);
-      },
-    );
-  }
-
-  return instance;
-}
-
-const proxyAxios = createProxyAxios();
+/** The shared API client's axios instance: auth headers, refresh on 401. */
+const http = apiClient.http;
 
 export type RuleHealthResponse = {
   status?: string;
@@ -165,20 +127,18 @@ export async function deleteRuleElement(
     throw new Error('Delete rule element failed: missing element_id');
   }
 
-  const res = await fetch(`${env.apiBaseUrl}/rules/rule-elements/delete`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/rule-elements/delete',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ element_id: elementId }),
+    data: { element_id: elementId },
   });
 
   if (!res.ok) {
-    const text = await res.text();
+    const text = responseText(res.data);
     throw new Error(`Delete rule element failed: ${res.status} ${text}`);
   }
 
-  return res.json();
+  return res.data as DeleteRuleElementResponse;
 }
 
 export type DetailedRuleElementListItem = {
@@ -619,21 +579,31 @@ function normalizeRuleElement(input: unknown): RuleElementJson {
   };
 }
 
-async function parseJsonResponse<T>(response: Response): Promise<T> {
+/** The body of a successful response; otherwise an Error carrying the response body as text. */
+function parseJsonResponse<T>(response: RawResponse<unknown>): T {
   if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || `HTTP ${response.status}`);
+    throw new Error(responseText(response.data) || `HTTP ${response.status}`);
   }
 
-  return response.json() as Promise<T>;
+  return response.data as T;
 }
 
+/** A list the API sends either as an array or wrapped in an object (older and newer versions). */
+type ListBody =
+  | unknown[]
+  | {
+      items?: unknown[];
+      rules?: unknown[];
+      rule_elements?: unknown[];
+      graph_uris?: string[];
+    };
+
 export async function getRulesHealth(): Promise<RuleHealthResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/health`);
+  const res = await apiClient.requestRaw<unknown>({ url: '/rules/health' });
   if (!res.ok) {
     throw new Error(`Rules health failed: ${res.status}`);
   }
-  return res.json();
+  return res.data as RuleHealthResponse;
 }
 
 export async function connectRuleElementBranch(
@@ -642,15 +612,13 @@ export async function connectRuleElementBranch(
   const apiBranch: ApiRuleBranch =
     payload.branch === 'true_path' ? 'true' : payload.branch === 'false_path' ? 'false' : 'unknown';
 
-  const res = await fetch(`${env.apiBaseUrl}/rules/connect`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/connect',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    data: {
       ...payload,
       branch: apiBranch,
-    }),
+    },
   });
 
   const data = await parseJsonResponse<Record<string, unknown>>(res);
@@ -666,36 +634,30 @@ export async function connectRuleElementBranch(
 export async function checkRuleCompleteness(
   payload: CheckRuleCompletenessRequest,
 ): Promise<CheckRuleCompletenessResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/check-completeness`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/check-completeness',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
+    data: payload,
   });
 
   return parseJsonResponse<CheckRuleCompletenessResponse>(res);
 }
 
 export async function validateRule(payload: ValidateRuleRequest): Promise<RuleValidateResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/validate`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/validate',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
+    data: payload,
   });
 
   return parseJsonResponse<RuleValidateResponse>(res);
 }
 
 export async function publishRule(payload: PublishRuleRequest): Promise<PublishRuleResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/publish`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/publish',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
+    data: payload,
   });
 
   return parseJsonResponse<PublishRuleResponse>(res);
@@ -704,8 +666,8 @@ export async function publishRule(payload: PublishRuleRequest): Promise<PublishR
 export async function createRuleBuilderWorkspace(
   payload: RuleBuilderWorkspacePayload,
 ): Promise<CreateRuleBuilderWorkspaceResponse> {
-  const response = await proxyAxios.post<CreateRuleBuilderWorkspaceResponse>(
-    `${env.apiBaseUrl}/rulebuilder/workspaces`,
+  const response = await http.post<CreateRuleBuilderWorkspaceResponse>(
+    '/rulebuilder/workspaces',
     payload,
   );
   return response.data;
@@ -715,25 +677,23 @@ export async function updateRuleBuilderWorkspace(
   workspaceId: string,
   payload: RuleBuilderWorkspacePayload,
 ): Promise<UpdateRuleBuilderWorkspaceResponse> {
-  const response = await proxyAxios.put<UpdateRuleBuilderWorkspaceResponse>(
-    `${env.apiBaseUrl}/rulebuilder/workspaces/${workspaceId}`,
+  const response = await http.put<UpdateRuleBuilderWorkspaceResponse>(
+    `/rulebuilder/workspaces/${workspaceId}`,
     payload,
   );
   return response.data;
 }
 
 export async function listRuleBuilderWorkspaces(): Promise<ListRuleBuilderWorkspacesResponse> {
-  const response = await proxyAxios.get<ListRuleBuilderWorkspacesResponse>(
-    `${env.apiBaseUrl}/rulebuilder/workspaces`,
-  );
+  const response = await http.get<ListRuleBuilderWorkspacesResponse>('/rulebuilder/workspaces');
   return response.data;
 }
 
 export async function getRuleBuilderWorkspace(
   workspaceId: string,
 ): Promise<GetRuleBuilderWorkspaceResponse> {
-  const response = await proxyAxios.get<GetRuleBuilderWorkspaceResponse>(
-    `${env.apiBaseUrl}/rulebuilder/workspaces/${workspaceId}`,
+  const response = await http.get<GetRuleBuilderWorkspaceResponse>(
+    `/rulebuilder/workspaces/${workspaceId}`,
   );
   return response.data;
 }
@@ -741,8 +701,8 @@ export async function getRuleBuilderWorkspace(
 export async function convertRuleToRuleBuilderWorkspace(
   ruleId: string,
 ): Promise<ConvertRuleToWorkspaceResponse> {
-  const response = await proxyAxios.post<ConvertRuleToWorkspaceResponse>(
-    `${env.apiBaseUrl}/rulebuilder/rules/${encodeURIComponent(ruleId)}/workspace`,
+  const response = await http.post<ConvertRuleToWorkspaceResponse>(
+    `/rulebuilder/rules/${encodeURIComponent(ruleId)}/workspace`,
     {},
   );
   return response.data;
@@ -751,8 +711,8 @@ export async function convertRuleToRuleBuilderWorkspace(
 export async function deleteRuleBuilderWorkspace(
   workspaceId: string,
 ): Promise<DeleteRuleBuilderWorkspaceResponse> {
-  const response = await proxyAxios.delete<DeleteRuleBuilderWorkspaceResponse>(
-    `${env.apiBaseUrl}/rulebuilder/workspaces/${workspaceId}`,
+  const response = await http.delete<DeleteRuleBuilderWorkspaceResponse>(
+    `/rulebuilder/workspaces/${workspaceId}`,
   );
   return response.data;
 }
@@ -760,8 +720,8 @@ export async function deleteRuleBuilderWorkspace(
 export async function deleteRuleBuilderWorkspacesBatch(
   workspaceIds: string[],
 ): Promise<DeleteRuleBuilderWorkspacesBatchResponse> {
-  const response = await proxyAxios.post<DeleteRuleBuilderWorkspacesBatchResponse>(
-    `${env.apiBaseUrl}/rulebuilder/workspaces/delete-batch`,
+  const response = await http.post<DeleteRuleBuilderWorkspacesBatchResponse>(
+    '/rulebuilder/workspaces/delete-batch',
     { workspace_ids: workspaceIds },
   );
   return response.data;
@@ -770,22 +730,22 @@ export async function deleteRuleBuilderWorkspacesBatch(
 export async function exportRuleBuilderWorkspaceRuleElements(
   workspaceId: string,
 ): Promise<ExportRuleBuilderWorkspaceRuleElementsResponse> {
-  const response = await proxyAxios.post<ExportRuleBuilderWorkspaceRuleElementsResponse>(
-    `${env.apiBaseUrl}/rulebuilder/workspaces/${workspaceId}/export-rule-elements`,
+  const response = await http.post<ExportRuleBuilderWorkspaceRuleElementsResponse>(
+    `/rulebuilder/workspaces/${workspaceId}/export-rule-elements`,
     {},
   );
   return response.data;
 }
 
 export async function listRules(): Promise<RuleListItem[]> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/list`);
+  const res = await apiClient.requestRaw<unknown>({ url: '/rules/list' });
 
   if (!res.ok) {
-    const text = await res.text();
+    const text = responseText(res.data);
     throw new Error(`List rules failed: ${res.status} ${text}`);
   }
 
-  const data = await res.json();
+  const data = res.data as ListBody;
 
   const items = Array.isArray(data)
     ? data
@@ -826,18 +786,18 @@ export async function listRules(): Promise<RuleListItem[]> {
 }
 
 export async function listRuleElements(): Promise<RuleElementListItem[]> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/rule-elements`);
+  const res = await apiClient.requestRaw<unknown>({ url: '/rules/rule-elements' });
 
   if (!res.ok) {
     console.error(`List rule elements failed: ${res.status}`);
     return [];
   }
 
-  const data = await res.json();
+  const data = res.data as ListBody;
 
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.items)) return data.items;
-  if (Array.isArray(data?.rule_elements)) return data.rule_elements;
+  if (Array.isArray(data)) return data as RuleElementListItem[];
+  if (Array.isArray(data?.items)) return data.items as RuleElementListItem[];
+  if (Array.isArray(data?.rule_elements)) return data.rule_elements as RuleElementListItem[];
 
   if (Array.isArray(data?.graph_uris)) {
     return data.graph_uris.map((graphUri: string) => {
@@ -856,7 +816,7 @@ export async function listRuleElements(): Promise<RuleElementListItem[]> {
 }
 
 export async function getRuleElement(id: string): Promise<{ rule_element: RuleElementJson }> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/rule-elements/${id}`);
+  const res = await apiClient.requestRaw<unknown>({ url: `/rules/rule-elements/${id}` });
   const data = await parseJsonResponse<Record<string, unknown>>(res);
 
   const rawRuleElement = data?.rule_element ?? data;
@@ -873,18 +833,18 @@ export async function getRuleElement(id: string): Promise<{ rule_element: RuleEl
 export async function getRuleElementOrNull(
   id: string,
 ): Promise<{ rule_element: RuleElementJson } | null> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/rule-elements/${id}`);
+  const res = await apiClient.requestRaw<unknown>({ url: `/rules/rule-elements/${id}` });
 
   if (res.status === 404) {
     return null;
   }
 
   if (!res.ok) {
-    const text = await res.text();
+    const text = responseText(res.data);
     throw new Error(`Get rule element failed: ${res.status} ${text}`);
   }
 
-  const data = await res.json();
+  const data = res.data as { rule_element?: unknown; graph_uri?: string | null } | null;
   const rawRuleElement = data?.rule_element ?? data;
   const normalized = normalizeRuleElement(rawRuleElement);
 
@@ -946,12 +906,10 @@ export async function listRuleElementsDetailed(): Promise<DetailedRuleElementLis
 export async function publishRuleElement(
   payload: RuleElementJson,
 ): Promise<PublishRuleElementResponse> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/rule-elements`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/rule-elements',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
+    data: payload,
   });
 
   return parseJsonResponse<PublishRuleElementResponse>(res);
@@ -964,12 +922,10 @@ export async function deriveRuleElement(payload: {
   overrides?: Record<string, unknown>;
   source_graph_uri?: string | null;
 }): Promise<{ rule_element: RuleElementJson }> {
-  const res = await fetch(`${env.apiBaseUrl}/rules/rule-elements/derive`, {
+  const res = await apiClient.requestRaw<unknown>({
+    url: '/rules/rule-elements/derive',
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
+    data: payload,
   });
 
   const data = await parseJsonResponse<unknown>(res);

@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import { configValue } from '../../config/env';
 import {
   type HealthReport,
   NOT_CONFIGURED,
@@ -10,31 +11,33 @@ import {
 
 /**
  * Aggregate health of the webapp's dependencies, for humans, blackbox probes and dashboards.
- * Not used by Kubernetes probes: they use /api/livez, so a slow API or an Authentik outage
+ * Not used by Kubernetes probes: they use /api/livez, so a slow API or an authorization server outage
  * never restarts the webapp.
  */
 
 const API_BACKEND = (process.env.API_BACKEND_URL || 'http://localhost:8000').replace(/\/+$/, '');
-const AUTHENTIK_ISSUER_URL = (
-  process.env.AUTHENTIK_INTERNAL_ISSUER_URL?.trim() ||
-  process.env.AUTHENTIK_ISSUER_URL?.trim() ||
+// The issuer's discovery document, fetched from inside the cluster when OIDC_INTERNAL_URL is set
+// (the public issuer URL may not be reachable from the pod).
+const OIDC_ISSUER_URL = (
+  process.env.OIDC_INTERNAL_URL?.trim() ||
+  configValue(process.env.NEXT_PUBLIC_OIDC_ISSUER) ||
   ''
 ).replace(/\/+$/, '');
 const CONFIG = resolveHealthConfig(process.env);
 
 export default async function handler(_req: NextApiRequest, res: NextApiResponse<HealthReport>) {
   // Run upstream checks concurrently to avoid additive timeouts
-  const [api, authentik] = await Promise.all([
+  const [api, authServer] = await Promise.all([
     runHealthCheck(`${API_BACKEND}/health`, CONFIG.apiTimeoutMs),
-    AUTHENTIK_ISSUER_URL
+    OIDC_ISSUER_URL
       ? runHealthCheck(
-          `${AUTHENTIK_ISSUER_URL}/.well-known/openid-configuration`,
-          CONFIG.authentikTimeoutMs,
+          `${OIDC_ISSUER_URL}/.well-known/openid-configuration`,
+          CONFIG.authServerTimeoutMs,
         )
       : NOT_CONFIGURED,
   ]);
 
-  const { httpStatus, report } = aggregateHealth({ api, authentik });
+  const { httpStatus, report } = aggregateHealth({ api, auth_server: authServer });
   res.setHeader('Cache-Control', 'no-store');
   res.status(httpStatus).json(report);
 }

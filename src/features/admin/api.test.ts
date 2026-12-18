@@ -11,7 +11,7 @@ function stubHttp() {
 }
 
 describe('createAdminApi', () => {
-  it('lists users through the proxy with the given parameters', async () => {
+  it('lists users with the given parameters', async () => {
     const { http, respond } = stubHttp();
     const result = await createAdminApi(http).listUsers({
       search: ' anna ',
@@ -21,7 +21,7 @@ describe('createAdminApi', () => {
       order: 'asc',
     });
     expect(result).toEqual({ ok: true });
-    expect(respond).toHaveBeenCalledWith('/api/proxy/admin/users', {
+    expect(respond).toHaveBeenCalledWith('/admin/users', {
       params: { search: 'anna', limit: 25, offset: 50, sort: 'username', order: 'asc' },
     });
   });
@@ -29,16 +29,16 @@ describe('createAdminApi', () => {
   it('drops a blank search', async () => {
     const { http, respond } = stubHttp();
     await createAdminApi(http).listUsers({ search: '  ', limit: 10 });
-    expect(respond).toHaveBeenCalledWith('/api/proxy/admin/users', { params: { limit: 10 } });
+    expect(respond).toHaveBeenCalledWith('/admin/users', { params: { limit: 10 } });
   });
 
   it('encodes user ids in the path', async () => {
     const { http, respond } = stubHttp();
     const api = createAdminApi(http);
     await api.getUser('a/b');
-    expect(respond).toHaveBeenLastCalledWith('/api/proxy/admin/users/a%2Fb');
+    expect(respond).toHaveBeenLastCalledWith('/admin/users/a%2Fb');
     await api.updateUser('a/b', { is_active: false });
-    expect(respond).toHaveBeenLastCalledWith('/api/proxy/admin/users/a%2Fb', {
+    expect(respond).toHaveBeenLastCalledWith('/admin/users/a%2Fb', {
       is_active: false,
     });
   });
@@ -47,13 +47,13 @@ describe('createAdminApi', () => {
     const { http, respond } = stubHttp();
     const api = createAdminApi(http);
     await api.getOverview();
-    expect(respond).toHaveBeenLastCalledWith('/api/proxy/admin/overview');
+    expect(respond).toHaveBeenLastCalledWith('/admin/overview');
     await api.getStorage(5);
-    expect(respond).toHaveBeenLastCalledWith('/api/proxy/admin/storage', { params: { top: 5 } });
+    expect(respond).toHaveBeenLastCalledWith('/admin/storage', { params: { top: 5 } });
     await api.reconcileStorage();
-    expect(respond).toHaveBeenLastCalledWith('/api/proxy/admin/storage/reconcile');
+    expect(respond).toHaveBeenLastCalledWith('/admin/storage/reconcile');
     await api.getSystem();
-    expect(respond).toHaveBeenLastCalledWith('/api/proxy/admin/system');
+    expect(respond).toHaveBeenLastCalledWith('/admin/system');
   });
 });
 

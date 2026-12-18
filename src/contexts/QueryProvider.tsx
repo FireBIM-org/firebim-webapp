@@ -21,7 +21,10 @@ const queryClient = new QueryClient({
     },
   }),
   mutationCache: new MutationCache({
-    onError: showErrorToast,
+    onError: (error, _variables, _context, mutation) => {
+      if (isErrorToastSuppressed(error, mutation.meta)) return;
+      showErrorToast(error);
+    },
   }),
   defaultOptions: {
     queries: {

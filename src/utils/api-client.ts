@@ -1,17 +1,27 @@
-import axios, { AxiosInstance } from 'axios';
+import axios, { isAxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios';
 
+import { env } from '../config/env';
+import { currentPath, getAuthSession } from '../lib/auth';
 import { components } from '../types/api';
-
-const API_HOST = process.env.NEXT_PUBLIC_API_HOST ?? '';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
-    /** Don't redirect to the login on a 401 (background lookups that may fail quietly). */
+    /** Don't redirect to a sign-in on a 401/403 (background lookups that may fail quietly). */
     skipAuthRedirect?: boolean;
+    /** Send no token (public endpoints). */
+    skipAuth?: boolean;
+    /** Internal: set on the repeat after a token refresh, so a request is repeated once. */
+    authRetried?: boolean;
+    /** Internal: the API's DPoP-Nonce for the repeated request. */
+    dpopNonce?: string;
   }
 }
 
-// Define User type based on the API schema
+/**
+ * GET /users/me. `is_admin`: the user has the admin role (cosmetic, the API enforces it).
+ * `admin_session`: the current token passes the API's admin check (admin scope and second
+ * factor). `scopes`: the scopes the API sees on the token.
+ */
 export type User = components['schemas']['User'];
 
 // Ontology registry sync (public firebim.org registry -> this API's ontology store)
@@ -158,66 +168,162 @@ export interface IFCModelData {
   }[];
 }
 
-// Module-level guard: prevents concurrent / repeated signIn() calls when
-// multiple in-flight requests all receive a 401 at the same time.
-let isSigningIn = false;
+const STEP_UP_CODES = new Set(['ADMIN_SCOPE_REQUIRED', 'STEP_UP_REQUIRED']);
 
-// API client class — auth is handled by next-auth via the proxy routes
+/** What the API client needs from the auth module (src/lib/auth). */
+export interface ApiAuth {
+  /** `Authorization` and `DPoP` headers for one request; empty when signed out. */
+  authHeaders(method: string, url: string, nonce?: string): Promise<Record<string, string>>;
+  /** A new access token; resolves to null when there is none. */
+  refresh(): Promise<unknown>;
+  /** Whether the user still holds tokens (a refresh can fail without ending the session). */
+  isSignedIn(): boolean;
+  /** A new sign-in that returns to `returnTo`, unless one has just run (loop guard). */
+  signInAgain(returnTo: string): void;
+  /** The admin step-up sign-in, for admins only and not again right after one. */
+  stepUp(returnTo: string): void;
+  /** The API refused the sign-in as not linked to the FireBIM account: stop sending requests. */
+  accountNotLinked(): void;
+}
+
+/** 409: the sign-in is valid, but the FireBIM account with its username belongs to another one. */
+const ACCOUNT_NOT_LINKED = 'ACCOUNT_NOT_LINKED';
+
+function headerValue(headers: unknown, name: string): string | undefined {
+  if (!headers || typeof headers !== 'object') return undefined;
+  const maybe = headers as { get?: (key: string) => unknown } & Record<string, unknown>;
+  const value = typeof maybe.get === 'function' ? maybe.get(name) : maybe[name];
+  return typeof value === 'string' && value ? value : undefined;
+}
+
+/** A response body as text, like fetch's `response.text()`: '' when there is none. */
+export function responseText(data: unknown): string {
+  if (typeof data === 'string') return data;
+  if (data === undefined || data === null) return '';
+  return JSON.stringify(data);
+}
+
+/** The text an error from a fetch-style call carried: the body as text, or the status. */
+export function errorBodyText(data: unknown, status: number): string {
+  return responseText(data) || `HTTP ${status}`;
+}
+
+export interface RawResponse<T> {
+  ok: boolean;
+  status: number;
+  data: T;
+}
+
+/**
+ * The single client for the FireBIM API. The browser calls the API directly at
+ * NEXT_PUBLIC_API_HOST; every request gets its access token and a fresh DPoP proof from the
+ * auth module. On a 401 the client refreshes the token once and repeats the request; if that
+ * fails it sends the user to sign in. A 403 asking for the admin scope or a second factor starts
+ * the admin step-up login.
+ */
 export class ApiClient {
   private axiosInstance: AxiosInstance;
 
-  constructor() {
+  constructor(
+    private readonly auth: () => ApiAuth | null = getAuthSession,
+    private readonly returnTo: () => string = currentPath,
+  ) {
     this.axiosInstance = axios.create({
-      baseURL: API_HOST,
+      baseURL: env.apiHost,
       headers: {
         'Content-Type': 'application/json',
       },
     });
 
-    // On 401 from any proxy route the session is dead — trigger re-login immediately.
-    // This covers both SESSION_EXPIRED (definitively failed refresh) and NOT_AUTHENTICATED
-    // (no session cookie), as well as backend-originated 401s forwarded by the proxy.
-    // Guard: only run in the browser (no-op during SSR).
-    if (typeof window !== 'undefined') {
-      this.axiosInstance.interceptors.response.use(
-        (response) => response,
-        async (error) => {
-          const isProxy401 =
-            error.response?.status === 401 &&
-            (error.config?.url as string | undefined)?.startsWith('/api/proxy/');
-
-          if (isProxy401 && !error.config?.skipAuthRedirect && !isSigningIn) {
-            isSigningIn = true;
-            try {
-              const { signIn } = await import('next-auth/react');
-              await signIn('authentik');
-            } catch {
-              // Only reset on error. If signIn succeeds and triggers a redirect,
-              // keep the flag true until navigation completes so concurrent
-              // in-flight 401s don't fire additional signIn calls.
-              isSigningIn = false;
-            }
-          }
-          return Promise.reject(error);
-        },
+    this.axiosInstance.interceptors.request.use(async (config) => {
+      const auth = config.skipAuth ? null : this.auth();
+      if (!auth) return config;
+      const headers = await auth.authHeaders(
+        config.method ?? 'get',
+        this.axiosInstance.getUri(config),
+        config.dpopNonce,
       );
+      for (const [name, value] of Object.entries(headers)) config.headers.set(name, value);
+      return config;
+    });
+
+    this.axiosInstance.interceptors.response.use(
+      (response) => response,
+      (error: unknown) => this.handleError(error),
+    );
+  }
+
+  private async handleError(error: unknown): Promise<never> {
+    if (!isAxiosError(error) || !error.config || !error.response) throw error;
+    const config = error.config;
+    const auth = config.skipAuth ? null : this.auth();
+    if (!auth) throw error;
+    const { status, headers, data } = error.response;
+    const code = (data as { code?: unknown } | undefined)?.code;
+
+    if (status === 401) {
+      // The API asks for a server-provided nonce in the proof (RFC 9449 section 9).
+      const nonce = headerValue(headers, 'dpop-nonce');
+      if (nonce && !config.dpopNonce) {
+        return this.axiosInstance.request({ ...config, dpopNonce: nonce });
+      }
+      if (!config.authRetried) {
+        const user = await auth.refresh();
+        if (user) return this.axiosInstance.request({ ...config, authRetried: true });
+        // The authorization server could not be reached: no redirect, which would lose the
+        // page's state; the next request tries again.
+        if (auth.isSignedIn()) throw error;
+      }
+      if (!config.skipAuthRedirect) auth.signInAgain(this.returnTo());
+    } else if (status === 409 && code === ACCOUNT_NOT_LINKED) {
+      // The page is replaced by an explanation (AccountNotLinked); this request, like every
+      // later one, never settles, so nothing behind it shows an error or retries.
+      auth.accountNotLinked();
+      return new Promise<never>(() => undefined);
+    } else if (status === 403 && !config.skipAuthRedirect) {
+      // Other 403s, e.g. INSUFFICIENT_SCOPE, are final: a new sign-in would not change them.
+      if (typeof code === 'string' && STEP_UP_CODES.has(code)) auth.stepUp(this.returnTo());
+    }
+    throw error;
+  }
+
+  /**
+   * For callers written against fetch: the response body, or an Error whose message is the
+   * response body as text (what getApiErrorInfo parses), as before.
+   */
+  async requestJson<T>(config: AxiosRequestConfig): Promise<T> {
+    const response = await this.requestRaw<T>(config);
+    if (!response.ok) throw new Error(errorBodyText(response.data, response.status));
+    return response.data;
+  }
+
+  /** Status and body, without throwing on an HTTP error status (network errors still throw). */
+  async requestRaw<T>(config: AxiosRequestConfig): Promise<RawResponse<T>> {
+    try {
+      const response = await this.axiosInstance.request<T>(config);
+      return { ok: true, status: response.status, data: response.data };
+    } catch (error) {
+      if (isAxiosError(error) && error.response) {
+        return { ok: false, status: error.response.status, data: error.response.data as T };
+      }
+      throw error;
     }
   }
 
-  /** The proxy axios instance (with the 401 re-login interceptor) for feature API modules. */
+  /** The shared axios instance (auth headers, refresh on 401) for the feature API modules. */
   get http(): AxiosInstance {
     return this.axiosInstance;
   }
 
-  // Get user profile from API server (goes through proxy which adds auth)
+  // The API's view of the signed-in user, including admin role and admin-session flags.
   async getCurrentUser({ skipAuthRedirect = false } = {}): Promise<User> {
-    const response = await this.axiosInstance.get('/api/proxy/users/me', { skipAuthRedirect });
+    const response = await this.axiosInstance.get('/users/me', { skipAuthRedirect });
     return response.data;
   }
 
   // IFC Models endpoints
   async getModels(): Promise<IFCModel[]> {
-    const response = await this.axiosInstance.get('/api/proxy/ifc-models');
+    const response = await this.axiosInstance.get('/ifc-models');
     return response.data;
   }
 
@@ -225,7 +331,7 @@ export class ApiClient {
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await this.axiosInstance.post('/api/proxy/ifc-models', formData, {
+    const response = await this.axiosInstance.post('/ifc-models', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -234,32 +340,29 @@ export class ApiClient {
   }
 
   async getModel(id: string): Promise<IFCModel> {
-    const response = await this.axiosInstance.get(`/api/proxy/ifc-models/${id}`);
+    const response = await this.axiosInstance.get(`/ifc-models/${id}`);
     return response.data;
   }
 
   async downloadModel(id: string): Promise<Blob> {
-    const response = await this.axiosInstance.get(`/api/proxy/ifc-models/${id}/download`, {
+    const response = await this.axiosInstance.get(`/ifc-models/${id}/download`, {
       responseType: 'blob',
     });
     return response.data;
   }
 
   async deleteModel(id: string): Promise<void> {
-    await this.axiosInstance.delete(`/api/proxy/ifc-models/${id}`);
+    await this.axiosInstance.delete(`/ifc-models/${id}`);
   }
 
   async uploadModelData(id: string, data: IFCModelData): Promise<{ message: string }> {
-    const response = await this.axiosInstance.post(
-      `/api/proxy/ifc-models/${id}/data-payload`,
-      data,
-    );
+    const response = await this.axiosInstance.post(`/ifc-models/${id}/data-payload`, data);
     return response.data;
   }
 
   // IDS Files endpoints
   async getIdsFiles(): Promise<IDSFile[]> {
-    const response = await this.axiosInstance.get('/api/proxy/ids-files');
+    const response = await this.axiosInstance.get('/ids-files');
     return response.data;
   }
 
@@ -267,7 +370,7 @@ export class ApiClient {
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await this.axiosInstance.post('/api/proxy/ids-files', formData, {
+    const response = await this.axiosInstance.post('/ids-files', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -277,39 +380,39 @@ export class ApiClient {
 
   // Ontology registry sync endpoints
   async listOntologies(): Promise<OntologyListResponse> {
-    const response = await this.axiosInstance.get('/api/proxy/ontologies');
+    const response = await this.axiosInstance.get('/ontologies');
     return response.data;
   }
 
   async getOntologySyncSource(): Promise<OntologySyncSource> {
-    const response = await this.axiosInstance.get('/api/proxy/ontologies/sync/source');
+    const response = await this.axiosInstance.get('/ontologies/sync/source');
     return response.data;
   }
 
   async previewOntologySync(body: OntologySyncRequest): Promise<OntologySyncResponse> {
-    const response = await this.axiosInstance.post('/api/proxy/ontologies/sync/preview', body);
+    const response = await this.axiosInstance.post('/ontologies/sync/preview', body);
     return response.data;
   }
 
   async runOntologySync(body: OntologySyncRequest): Promise<OntologySyncResponse> {
-    const response = await this.axiosInstance.post('/api/proxy/ontologies/sync', body, {
+    const response = await this.axiosInstance.post('/ontologies/sync', body, {
       timeout: 15 * 60 * 1000,
     });
     return response.data;
   }
 
   async startOntologySyncJob(body: OntologySyncRequest): Promise<OntologySyncJobResponse> {
-    const response = await this.axiosInstance.post('/api/proxy/ontologies/sync/jobs', body);
+    const response = await this.axiosInstance.post('/ontologies/sync/jobs', body);
     return response.data;
   }
 
   async getOntologySyncJob(jobId: string): Promise<OntologySyncJobResponse> {
-    const response = await this.axiosInstance.get(`/api/proxy/ontologies/sync/jobs/${jobId}`);
+    const response = await this.axiosInstance.get(`/ontologies/sync/jobs/${jobId}`);
     return response.data;
   }
 
   async publishOntology(body: OntologyPublishRequest): Promise<OntologyPublishResponse> {
-    const response = await this.axiosInstance.post('/api/proxy/ontologies/publish', body);
+    const response = await this.axiosInstance.post('/ontologies/publish', body);
     return response.data;
   }
 
@@ -317,7 +420,7 @@ export class ApiClient {
     body: OntologyDictionaryConversionRequest,
   ): Promise<OntologyDictionaryConversionResponse> {
     const response = await this.axiosInstance.post(
-      '/api/proxy/ontologies/conversions/dictionary-json-to-ttl',
+      '/ontologies/conversions/dictionary-json-to-ttl',
       body,
     );
     return response.data;
@@ -336,27 +439,24 @@ export class ApiClient {
     } = {},
   ): Promise<LexiconCatalogTermsResponse> {
     const path = [ontologyFamily, country, version].map(encodeURIComponent).join('/');
-    const response = await this.axiosInstance.get(`/api/proxy/lexicon/catalog/${path}/terms`, {
+    const response = await this.axiosInstance.get(`/lexicon/catalog/${path}/terms`, {
       params,
     });
     return response.data;
   }
 
   async validateRuleTerms(body: RuleTermValidationRequest): Promise<RuleTermValidationResponse> {
-    const response = await this.axiosInstance.post(
-      '/api/proxy/lexicon/catalog/rule-term-validation',
-      body,
-    );
+    const response = await this.axiosInstance.post('/lexicon/catalog/rule-term-validation', body);
     return response.data;
   }
 
   async getIdsFile(id: string): Promise<IDSFile> {
-    const response = await this.axiosInstance.get(`/api/proxy/ids-files/${id}`);
+    const response = await this.axiosInstance.get(`/ids-files/${id}`);
     return response.data;
   }
 
   async downloadIdsFile(id: string): Promise<Blob> {
-    const response = await this.axiosInstance.get(`/api/proxy/ids-files/${id}/download`, {
+    const response = await this.axiosInstance.get(`/ids-files/${id}/download`, {
       responseType: 'blob',
     });
     return response.data;
@@ -364,19 +464,19 @@ export class ApiClient {
 
   // Analysis endpoints
   async asyncCheckModelWithIds(modelId: string, idsId: string): Promise<AsyncCheckResponse> {
-    const response = await this.axiosInstance.post('/api/proxy/async/check-model-with-ids', null, {
+    const response = await this.axiosInstance.post('/async/check-model-with-ids', null, {
       params: { model_id: modelId, ids_id: idsId },
     });
     return response.data;
   }
 
   async getAsyncCheckResult(checkId: string): Promise<AsyncCheckResult> {
-    const response = await this.axiosInstance.get(`/api/proxy/async/check-result/${checkId}`);
+    const response = await this.axiosInstance.get(`/async/check-result/${checkId}`);
     return response.data;
   }
 
   async syncCheckModelWithIds(modelId: string, idsId: string, timeout = 300): Promise<CheckResult> {
-    const response = await this.axiosInstance.get(`/api/proxy/ifc-models/${modelId}/check`, {
+    const response = await this.axiosInstance.get(`/ifc-models/${modelId}/check`, {
       params: { ids_id: idsId, timeout },
     });
     return response.data;
@@ -384,19 +484,19 @@ export class ApiClient {
 
   // Lexicon endpoints
   async getProfiles(): Promise<components['schemas']['LexiconProfileListResponse']> {
-    const response = await this.axiosInstance.get('/api/proxy/lexicon/profiles');
+    const response = await this.axiosInstance.get('/lexicon/profiles');
     return response.data;
   }
 
   async getProfile(id: string): Promise<components['schemas']['LexiconProfileResponse']> {
-    const response = await this.axiosInstance.get(`/api/proxy/lexicon/profiles/${id}`);
+    const response = await this.axiosInstance.get(`/lexicon/profiles/${id}`);
     return response.data;
   }
 
   async deriveLexiconProfile(
     request: components['schemas']['LexiconProfileDeriveRequest'],
   ): Promise<components['schemas']['LexiconProfileDeriveResponse']> {
-    const response = await this.axiosInstance.post('/api/proxy/lexicon/profiles/derive', request);
+    const response = await this.axiosInstance.post('/lexicon/profiles/derive', request);
     return response.data;
   }
 }

@@ -2,6 +2,7 @@ import { IfcParser } from '@ifc-lite/parser';
 
 import { components } from '@/types/api';
 
+import { whileUserWaits } from '../lib/auth';
 import apiClient from './api-client';
 import { extractAndTransform } from './ifc-transformer';
 type ExecutionProfile = components['schemas']['LexiconExecutionProfile'];
@@ -14,7 +15,17 @@ export interface UploadOptions {
   profileId?: string;
 }
 
-export async function handleIfcUpload(file: File, options: UploadOptions): Promise<void> {
+/**
+ * Parses the model in the browser, uploads the file, then its data. The user waits for the whole
+ * sequence, which for a large model can outlast the idle window of the session: without
+ * whileUserWaits the data upload would wait for the next mouse movement, with the model already
+ * created on the server.
+ */
+export function handleIfcUpload(file: File, options: UploadOptions): Promise<void> {
+  return whileUserWaits(uploadIfc(file, options));
+}
+
+async function uploadIfc(file: File, options: UploadOptions): Promise<void> {
   const { onProgress, onSuccess, onError } = options;
   let { profile, profileId } = options;
 

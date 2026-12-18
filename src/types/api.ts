@@ -1993,8 +1993,8 @@ export interface paths {
     };
     /**
      * Readyz
-     * @description Readiness: the database and object storage are reachable. Authentik and Celery are deliberately excluded,
-     *     so an outage there does not take the API out of rotation.
+     * @description Readiness: the database and object storage are reachable. The authorization server and Celery are deliberately
+     *     excluded, so an outage there does not take the API out of rotation.
      */
     get: operations['readyz_readyz_get'];
     put?: never;
@@ -2055,7 +2055,11 @@ export interface paths {
     head?: never;
     /**
      * Update User
-     * @description Activate or deactivate a user. A deactivated user gets 400 "Inactive user" on every authenticated route.
+     * @description Activate or deactivate a user: the one offboarding action. A deactivated user gets 400 "Inactive user" on every
+     *     authenticated route, their personal service accounts are refused, and their Keycloak account is disabled, so they
+     *     cannot sign in or refresh tokens; re-activation enables it again. Keycloak is changed first, so a failure there
+     *     changes nothing. An administrator's Keycloak account is out of the API's reach: 409 ADMIN_ACCOUNT until a realm
+     *     administrator has removed them from the admin group in Keycloak.
      */
     patch: operations['update_user_admin_users__user_id__patch'];
     trace?: never;
@@ -2126,6 +2130,462 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/apps': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Apps
+     * @description Every registered app, oldest first; ``status=pending`` is the review queue.
+     */
+    get: operations['list_apps_admin_apps_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/apps/{app_id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve App
+     * @description Approve the app's submitted request with these approval-tier scopes: each must be one the app asks for and
+     *     justified in the request, and the request must be complete (terms, homepage, privacy policy, contacts).
+     */
+    post: operations['approve_app_admin_apps__app_id__approve_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/apps/{app_id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject App
+     * @description Reject the pending review. An app approved before keeps its earlier approval, and the approval-tier scopes it
+     *     asked for in this review are dropped from its request.
+     */
+    post: operations['reject_app_admin_apps__app_id__reject_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/apps/{app_id}/suspend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Suspend App
+     * @description Disable the app's client; the API refuses its tokens at once.
+     */
+    post: operations['suspend_app_admin_apps__app_id__suspend_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/apps/{app_id}/unsuspend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Unsuspend App */
+    post: operations['unsuspend_app_admin_apps__app_id__unsuspend_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/service-accounts/{sa_id}/suspend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Suspend Service Account
+     * @description Disable the service account's client; the API refuses its tokens at once.
+     */
+    post: operations['suspend_service_account_admin_service_accounts__sa_id__suspend_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/service-accounts/{sa_id}/unsuspend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Unsuspend Service Account */
+    post: operations['unsuspend_service_account_admin_service_accounts__sa_id__unsuspend_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/organizations/{org_id}/admins/{user_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Grant Organization Admin
+     * @description Give a member of the organization (local user id) the API's organization admin role.
+     */
+    put: operations['grant_organization_admin_admin_organizations__org_id__admins__user_id__put'];
+    post?: never;
+    /** Revoke Organization Admin */
+    delete: operations['revoke_organization_admin_admin_organizations__org_id__admins__user_id__delete'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/organizations/{org_id}/onboarding': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Onboard Existing Users
+     * @description Move the existing accounts at the organization's domains to its identity provider (see the module notes).
+     */
+    post: operations['onboard_existing_users_admin_organizations__org_id__onboarding_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/scopes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Scopes
+     * @description The API scopes apps and service accounts can ask for, with their tier. First-party scopes are listed so the
+     *     page can explain them, but they cannot be assigned.
+     */
+    get: operations['list_scopes_developer_scopes_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/organizations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Organizations
+     * @description The caller's organizations (membership in the authorization server) and whether they administer each.
+     */
+    get: operations['list_organizations_developer_organizations_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/apps': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Apps
+     * @description Apps owned by the caller or by organizations the caller administers.
+     */
+    get: operations['list_apps_developer_apps_get'];
+    put?: never;
+    /**
+     * Create App
+     * @description Register an app. It starts unapproved: open-tier scopes only, a user cap and an "unverified" consent screen.
+     */
+    post: operations['create_app_developer_apps_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/apps/{app_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get App */
+    get: operations['get_app_developer_apps__app_id__get'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete App
+     * @description Delete the app and its client; its tokens stop working.
+     */
+    delete: operations['delete_app_developer_apps__app_id__delete'];
+    options?: never;
+    head?: never;
+    /**
+     * Update App
+     * @description Change an app. A change of where users are sent or what they are shown (name, logo, homepage, privacy policy,
+     *     redirect, post-logout or web origin URIs) makes a verified app unverified until it is reviewed again: the warning
+     *     and the user cap return and its approval-tier scopes stop. An approval-tier scope beyond those approved takes
+     *     effect only after an approval request and a review. Every change of a reviewed field changes review_version.
+     */
+    patch: operations['update_app_developer_apps__app_id__patch'];
+    trace?: never;
+  };
+  '/developer/apps/{app_id}/secret': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rotate App Secret
+     * @description Issue a new client secret for a confidential app; the old one stops working at once. Shown once. The app keeps
+     *     its approval and its users' consent.
+     */
+    post: operations['rotate_app_secret_developer_apps__app_id__secret_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/apps/{app_id}/approval-request': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Request Approval
+     * @description Ask for review. Each approval-tier scope the app asks for needs a one-sentence justification, unless one was
+     *     given in an earlier request. An approved app asks again for approval-tier scopes added since.
+     */
+    post: operations['request_approval_developer_apps__app_id__approval_request_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/service-accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Service Accounts
+     * @description Service accounts owned by the caller or by organizations the caller administers.
+     */
+    get: operations['list_service_accounts_developer_service_accounts_get'];
+    put?: never;
+    /**
+     * Create Service Account
+     * @description Create a service account (client credentials). A personal one acts as its owner; an organization's one has
+     *     only the roles assigned to it and survives people leaving.
+     */
+    post: operations['create_service_account_developer_service_accounts_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/service-accounts/{sa_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Service Account */
+    get: operations['get_service_account_developer_service_accounts__sa_id__get'];
+    put?: never;
+    post?: never;
+    /** Delete Service Account */
+    delete: operations['delete_service_account_developer_service_accounts__sa_id__delete'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/service-accounts/{sa_id}/keys': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Replace Service Account Keys
+     * @description Replace the public keys of a private_key_jwt service account (rotation: upload old and new, then new only).
+     */
+    post: operations['replace_service_account_keys_developer_service_accounts__sa_id__keys_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/developer/service-accounts/{sa_id}/secret': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rotate Service Account Secret
+     * @description Issue a new client secret; the old one stops working at once. Shown once.
+     */
+    post: operations['rotate_service_account_secret_developer_service_accounts__sa_id__secret_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/demo/approved': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Approved Demo
+     * @description Answers only tokens with the approval-tier scope demo:approved; others get 403 INSUFFICIENT_SCOPE.
+     */
+    get: operations['approved_demo_demo_approved_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/users/me/authorized-apps': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Authorized Apps
+     * @description Apps the user has approved, newest first.
+     */
+    get: operations['list_authorized_apps_users_me_authorized_apps_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/users/me/authorized-apps/{client_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Withdraw Authorization
+     * @description Withdraw the user's approval of the app and revoke its offline tokens; 404 if the user never approved it, 403
+     *     USE_ACCOUNT_CONSOLE for an administrator, whose account the API may not change.
+     */
+    delete: operations['withdraw_authorization_users_me_authorized_apps__client_id__delete'];
     options?: never;
     head?: never;
     patch?: never;
@@ -2239,8 +2699,8 @@ export interface components {
       s3: string;
       /** Celery */
       celery: string;
-      /** Authentik */
-      authentik: string;
+      /** Auth Server */
+      auth_server: string;
     };
     /** AdminSystemLimits */
     AdminSystemLimits: {
@@ -2349,6 +2809,278 @@ export interface components {
     AdminUserUpdate: {
       /** Is Active */
       is_active: boolean;
+    };
+    /** App */
+    App: {
+      /** Id */
+      id: string;
+      /** Client Id */
+      client_id: string;
+      /** Name */
+      name: string;
+      /** Description */
+      description: string | null;
+      /**
+       * Client Type
+       * @enum {string}
+       */
+      client_type: 'public' | 'confidential';
+      /** Redirect Uris */
+      redirect_uris: string[];
+      /** Web Origins */
+      web_origins: string[];
+      /** Post Logout Redirect Uris */
+      post_logout_redirect_uris: string[];
+      /** Device Flow */
+      device_flow: boolean;
+      /** Scopes */
+      scopes: string[];
+      /** Approved Scopes */
+      approved_scopes: string[];
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'unapproved' | 'pending' | 'approved' | 'rejected' | 'suspended';
+      /** Verified */
+      verified: boolean;
+      /** Review Version */
+      review_version: number;
+      /** User Count */
+      user_count: number;
+      /** User Cap */
+      user_cap: number | null;
+      /**
+       * Owner Type
+       * @enum {string}
+       */
+      owner_type: 'user' | 'organization';
+      /** Owner Id */
+      owner_id: string;
+      /** Homepage Url */
+      homepage_url: string | null;
+      /** Privacy Policy Url */
+      privacy_policy_url: string | null;
+      /** Logo Url */
+      logo_url: string | null;
+      /** Support Contact */
+      support_contact: string | null;
+      /** Security Contact */
+      security_contact?: string | null;
+      /**
+       * Scope Justifications
+       * @default {}
+       */
+      scope_justifications: {
+        [key: string]: string;
+      };
+      /** Review Note */
+      review_note: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Updated At */
+      updated_at: string | null;
+    };
+    /** AppApproval */
+    AppApproval: {
+      /** Review Version */
+      review_version: number;
+      /** Scopes */
+      scopes?: string[];
+      /** Note */
+      note?: string | null;
+    };
+    /** AppCreate */
+    AppCreate: {
+      /** Name */
+      name: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * Client Type
+       * @enum {string}
+       */
+      client_type: 'public' | 'confidential';
+      /** Redirect Uris */
+      redirect_uris?: string[];
+      /** Web Origins */
+      web_origins?: string[];
+      /** Post Logout Redirect Uris */
+      post_logout_redirect_uris?: string[];
+      /**
+       * Device Flow
+       * @default false
+       */
+      device_flow: boolean;
+      /** Scopes */
+      scopes?: string[];
+      /** Homepage Url */
+      homepage_url?: string | null;
+      /** Privacy Policy Url */
+      privacy_policy_url?: string | null;
+      /** Logo Url */
+      logo_url?: string | null;
+      /** Support Contact */
+      support_contact?: string | null;
+      /** Owner */
+      owner?: components['schemas']['UserOwner'] | components['schemas']['OrganizationOwner'];
+    };
+    /** AppCreated */
+    AppCreated: {
+      /** Id */
+      id: string;
+      /** Client Id */
+      client_id: string;
+      /** Name */
+      name: string;
+      /** Description */
+      description: string | null;
+      /**
+       * Client Type
+       * @enum {string}
+       */
+      client_type: 'public' | 'confidential';
+      /** Redirect Uris */
+      redirect_uris: string[];
+      /** Web Origins */
+      web_origins: string[];
+      /** Post Logout Redirect Uris */
+      post_logout_redirect_uris: string[];
+      /** Device Flow */
+      device_flow: boolean;
+      /** Scopes */
+      scopes: string[];
+      /** Approved Scopes */
+      approved_scopes: string[];
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'unapproved' | 'pending' | 'approved' | 'rejected' | 'suspended';
+      /** Verified */
+      verified: boolean;
+      /** Review Version */
+      review_version: number;
+      /** User Count */
+      user_count: number;
+      /** User Cap */
+      user_cap: number | null;
+      /**
+       * Owner Type
+       * @enum {string}
+       */
+      owner_type: 'user' | 'organization';
+      /** Owner Id */
+      owner_id: string;
+      /** Homepage Url */
+      homepage_url: string | null;
+      /** Privacy Policy Url */
+      privacy_policy_url: string | null;
+      /** Logo Url */
+      logo_url: string | null;
+      /** Support Contact */
+      support_contact: string | null;
+      /** Security Contact */
+      security_contact?: string | null;
+      /**
+       * Scope Justifications
+       * @default {}
+       */
+      scope_justifications: {
+        [key: string]: string;
+      };
+      /** Review Note */
+      review_note: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Updated At */
+      updated_at: string | null;
+      /** Client Secret */
+      client_secret: string | null;
+    };
+    /** AppRejection */
+    AppRejection: {
+      /** Review Version */
+      review_version: number;
+      /** Note */
+      note: string;
+    };
+    /**
+     * AppUpdate
+     * @description Fields to change; omitted fields stay as they are.
+     */
+    AppUpdate: {
+      /** Name */
+      name?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Redirect Uris */
+      redirect_uris?: string[] | null;
+      /** Web Origins */
+      web_origins?: string[] | null;
+      /** Post Logout Redirect Uris */
+      post_logout_redirect_uris?: string[] | null;
+      /** Device Flow */
+      device_flow?: boolean | null;
+      /** Scopes */
+      scopes?: string[] | null;
+      /** Homepage Url */
+      homepage_url?: string | null;
+      /** Privacy Policy Url */
+      privacy_policy_url?: string | null;
+      /** Logo Url */
+      logo_url?: string | null;
+      /** Support Contact */
+      support_contact?: string | null;
+    };
+    /** ApprovalRequest */
+    ApprovalRequest: {
+      /** Scope Justifications */
+      scope_justifications?: {
+        [key: string]: string;
+      };
+      /** Homepage Url */
+      homepage_url: string;
+      /** Privacy Policy Url */
+      privacy_policy_url: string;
+      /** Support Contact */
+      support_contact: string;
+      /** Security Contact */
+      security_contact: string;
+      /**
+       * Accepts Terms
+       * @constant
+       */
+      accepts_terms: true;
+    };
+    /** ApprovedDemo */
+    ApprovedDemo: {
+      /** Message */
+      message: string;
+      /** Client Id */
+      client_id: string | null;
+    };
+    /** AuthorizedApp */
+    AuthorizedApp: {
+      /** Client Id */
+      client_id: string;
+      /** Name */
+      name: string;
+      /** Unverified */
+      unverified: boolean;
+      /** Scopes */
+      scopes: components['schemas']['GrantedScope'][];
+      /**
+       * Granted At
+       * Format: date-time
+       */
+      granted_at: string;
     };
     /** BlindCheckRunOptions */
     BlindCheckRunOptions: {
@@ -3041,6 +3773,11 @@ export interface components {
         [key: string]: unknown;
       };
     };
+    /** ClientSecret */
+    ClientSecret: {
+      /** Client Secret */
+      client_secret: string;
+    };
     /** CompatibilityMatch */
     CompatibilityMatch: {
       /** Value */
@@ -3054,6 +3791,13 @@ export interface components {
       code: string;
       /** Message */
       message: string;
+    };
+    /** GrantedScope */
+    GrantedScope: {
+      /** Name */
+      name: string;
+      /** Description */
+      description: string;
     };
     /**
      * GraphAnswersRequest
@@ -3379,6 +4123,16 @@ export interface components {
        * @default []
        */
       quantities: components['schemas']['IfcQuantityCreate'][];
+    };
+    /**
+     * Jwks
+     * @description A JSON Web Key Set with the service account's public keys.
+     */
+    Jwks: {
+      /** Keys */
+      keys: {
+        [key: string]: unknown;
+      }[];
     };
     /** LexiconAcceptedTarget */
     LexiconAcceptedTarget: {
@@ -4867,6 +5621,40 @@ export interface components {
       /** Language */
       language?: string | null;
     };
+    /** OnboardedUser */
+    OnboardedUser: {
+      /** User Id */
+      user_id: string;
+      /** Email */
+      email: string;
+      /** Changes */
+      changes: ('member_added' | 'password_removed')[];
+      /** Emailed */
+      emailed: boolean;
+      /** Error */
+      error?: string | null;
+    };
+    /** OnboardingRequest */
+    OnboardingRequest: {
+      /**
+       * Dry Run
+       * @default true
+       */
+      dry_run: boolean;
+    };
+    /** OnboardingResult */
+    OnboardingResult: {
+      /** Organization Id */
+      organization_id: string;
+      /** Organization Name */
+      organization_name: string;
+      /** Dry Run */
+      dry_run: boolean;
+      /** Domains */
+      domains: string[];
+      /** Users */
+      users: components['schemas']['OnboardedUser'][];
+    };
     /** OntologyDeleteResponse */
     OntologyDeleteResponse: {
       /**
@@ -5691,6 +6479,30 @@ export interface components {
       publish_ready: boolean;
       /** Warnings */
       warnings?: string[];
+    };
+    /** Organization */
+    Organization: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /** Alias */
+      alias: string | null;
+      /** Is Org Admin */
+      is_org_admin: boolean;
+    };
+    /**
+     * OrganizationOwner
+     * @description Owned by an organization of the authorization server; the caller must administer it.
+     */
+    OrganizationOwner: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'organization';
+      /** Organization Id */
+      organization_id: string;
     };
     /** RuleAssembleCompileResponse */
     RuleAssembleCompileResponse: {
@@ -6776,6 +7588,109 @@ export interface components {
        */
       fallback: boolean;
     };
+    /** Scope */
+    Scope: {
+      /** Name */
+      name: string;
+      /** Description */
+      description: string;
+      /**
+       * Tier
+       * @enum {string}
+       */
+      tier: 'open' | 'approval' | 'first-party';
+    };
+    /** ServiceAccount */
+    ServiceAccount: {
+      /** Id */
+      id: string;
+      /** Client Id */
+      client_id: string;
+      /** Name */
+      name: string;
+      /**
+       * Owner Type
+       * @enum {string}
+       */
+      owner_type: 'user' | 'organization';
+      /** Owner Id */
+      owner_id: string;
+      /**
+       * Auth Method
+       * @enum {string}
+       */
+      auth_method: 'client_secret' | 'private_key_jwt';
+      /** Scopes */
+      scopes: string[];
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'active' | 'suspended';
+      /** Key Ids */
+      key_ids: string[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** ServiceAccountCreate */
+    ServiceAccountCreate: {
+      /** Name */
+      name: string;
+      /** Owner */
+      owner?: components['schemas']['UserOwner'] | components['schemas']['OrganizationOwner'];
+      /**
+       * Auth Method
+       * @enum {string}
+       */
+      auth_method: 'client_secret' | 'private_key_jwt';
+      jwks?: components['schemas']['Jwks'] | null;
+      /** Scopes */
+      scopes?: string[];
+    };
+    /** ServiceAccountCreated */
+    ServiceAccountCreated: {
+      /** Id */
+      id: string;
+      /** Client Id */
+      client_id: string;
+      /** Name */
+      name: string;
+      /**
+       * Owner Type
+       * @enum {string}
+       */
+      owner_type: 'user' | 'organization';
+      /** Owner Id */
+      owner_id: string;
+      /**
+       * Auth Method
+       * @enum {string}
+       */
+      auth_method: 'client_secret' | 'private_key_jwt';
+      /** Scopes */
+      scopes: string[];
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'active' | 'suspended';
+      /** Key Ids */
+      key_ids: string[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Client Secret */
+      client_secret: string | null;
+    };
+    /** ServiceAccountKeys */
+    ServiceAccountKeys: {
+      jwks: components['schemas']['Jwks'];
+    };
     /** StoragePrefixUsage */
     StoragePrefixUsage: {
       /** Prefix */
@@ -6807,14 +7722,16 @@ export interface components {
       /** By Prefix */
       by_prefix: components['schemas']['StoragePrefixUsage'][];
     };
+    /** SuspensionNote */
+    SuspensionNote: {
+      /** Note */
+      note?: string | null;
+    };
     /** User */
     User: {
       /** Username */
       username: string;
-      /**
-       * Email
-       * Format: email
-       */
+      /** Email */
       email: string;
       /** Id */
       id: string;
@@ -6822,6 +7739,21 @@ export interface components {
       is_active: boolean;
       /** Is Admin */
       is_admin: boolean;
+      /** Admin Session */
+      admin_session: boolean;
+      /** Scopes */
+      scopes: string[];
+    };
+    /**
+     * UserOwner
+     * @description Owned by the calling user.
+     */
+    UserOwner: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'user';
     };
     /** ValidationError */
     ValidationError: {
@@ -11068,6 +12000,836 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AdminSystem'];
+        };
+      };
+    };
+  };
+  list_apps_admin_apps_get: {
+    parameters: {
+      query?: {
+        status?: ('unapproved' | 'pending' | 'approved' | 'rejected' | 'suspended') | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  approve_app_admin_apps__app_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppApproval'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  reject_app_admin_apps__app_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppRejection'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  suspend_app_admin_apps__app_id__suspend_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['SuspensionNote'] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  unsuspend_app_admin_apps__app_id__unsuspend_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  suspend_service_account_admin_service_accounts__sa_id__suspend_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sa_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['SuspensionNote'] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceAccount'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  unsuspend_service_account_admin_service_accounts__sa_id__unsuspend_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sa_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceAccount'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  grant_organization_admin_admin_organizations__org_id__admins__user_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  revoke_organization_admin_admin_organizations__org_id__admins__user_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  onboard_existing_users_admin_organizations__org_id__onboarding_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OnboardingRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OnboardingResult'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  list_scopes_developer_scopes_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Scope'][];
+        };
+      };
+    };
+  };
+  list_organizations_developer_organizations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Organization'][];
+        };
+      };
+    };
+  };
+  list_apps_developer_apps_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'][];
+        };
+      };
+    };
+  };
+  create_app_developer_apps_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppCreate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppCreated'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_app_developer_apps__app_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  delete_app_developer_apps__app_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  update_app_developer_apps__app_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppUpdate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  rotate_app_secret_developer_apps__app_id__secret_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ClientSecret'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  request_approval_developer_apps__app_id__approval_request_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        app_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApprovalRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['App'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  list_service_accounts_developer_service_accounts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceAccount'][];
+        };
+      };
+    };
+  };
+  create_service_account_developer_service_accounts_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ServiceAccountCreate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceAccountCreated'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_service_account_developer_service_accounts__sa_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sa_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceAccount'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  delete_service_account_developer_service_accounts__sa_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sa_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  replace_service_account_keys_developer_service_accounts__sa_id__keys_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sa_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ServiceAccountKeys'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceAccount'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  rotate_service_account_secret_developer_service_accounts__sa_id__secret_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sa_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ClientSecret'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  approved_demo_demo_approved_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApprovedDemo'];
+        };
+      };
+    };
+  };
+  list_authorized_apps_users_me_authorized_apps_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthorizedApp'][];
+        };
+      };
+    };
+  };
+  withdraw_authorization_users_me_authorized_apps__client_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        client_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
         };
       };
     };

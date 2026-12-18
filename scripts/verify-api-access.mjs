@@ -4,11 +4,6 @@ const API_BASE = (
   'http://localhost:8000'
 ).replace(/\/+$/, '');
 
-const WEBAPP_BASE = (
-  process.env.WEBAPP_BASE_URL ||
-  'http://localhost:3000'
-).replace(/\/+$/, '');
-
 async function requestJson(url, init = {}) {
   try {
     const response = await fetch(url, init);
@@ -63,43 +58,14 @@ async function runDirectApiChecks() {
   };
 }
 
-async function runProxyChecks() {
-  const proxyRulesHealth = await requestJson(`${WEBAPP_BASE}/api/proxy/rules/health`);
-
-  if (proxyRulesHealth.fetch_error) {
-    return {
-      proxy_available: false,
-      note: 'Webapp proxy could not be reached from this environment.',
-      detail: proxyRulesHealth.body,
-    };
-  }
-
-  if (proxyRulesHealth.status === 404) {
-    return {
-      proxy_available: false,
-      note: 'Proxy route is not available on this branch yet.',
-    };
-  }
-
-  ensureUnauthorized(proxyRulesHealth, 'Proxy authorization check');
-
-  return {
-    proxy_available: true,
-    authorization_status: proxyRulesHealth.status,
-  };
-}
-
 async function main() {
   const direct = await runDirectApiChecks();
-  const proxy = await runProxyChecks();
 
   console.log(
     JSON.stringify(
       {
         api_base: API_BASE,
-        webapp_base: WEBAPP_BASE,
         direct,
-        proxy,
       },
       null,
       2

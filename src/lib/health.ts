@@ -1,20 +1,26 @@
-import { parsePositiveInt } from './api-proxy';
-
 /**
  * Pure helpers for the aggregate health endpoint (src/pages/api/health.ts).
  * Kept free of Next.js imports so the timeout and aggregation logic can be unit tested.
  *
  * /api/health is for humans, blackbox probes and dashboards. Kubernetes probes use
- * /api/livez, so a slow API or an Authentik outage never restarts the webapp.
+ * /api/livez, so a slow API or an authorization server outage never restarts the webapp.
  */
 
+/** A positive whole number from an environment variable, or `fallback`. */
+export function parsePositiveInt(value: string | undefined, fallback: number): number {
+  if (!value?.trim()) return fallback;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 /**
- * Wait for the API's /health. That endpoint checks the database, S3, Celery and Authentik
+ * Wait for the API's /health. That endpoint checks the database, S3, Celery and the
+ * authorization server
  * itself and has taken ~5 s in production, so this must stay well above its response time.
  */
 export const DEFAULT_HEALTH_API_TIMEOUT_MS = 8_000;
-/** Wait for Authentik's OIDC discovery document (a static JSON document). */
-export const AUTHENTIK_DISCOVERY_TIMEOUT_MS = 5_000;
+/** Wait for the authorization server's OIDC discovery document (a static JSON document). */
+export const AUTH_SERVER_DISCOVERY_TIMEOUT_MS = 5_000;
 
 export interface HealthCheck {
   /** `ok`, `not configured`, or `error: …`. */
@@ -30,13 +36,13 @@ export interface HealthReport {
 
 export interface HealthConfig {
   apiTimeoutMs: number;
-  authentikTimeoutMs: number;
+  authServerTimeoutMs: number;
 }
 
 export function resolveHealthConfig(env: Record<string, string | undefined>): HealthConfig {
   return {
     apiTimeoutMs: parsePositiveInt(env.HEALTH_API_TIMEOUT_MS, DEFAULT_HEALTH_API_TIMEOUT_MS),
-    authentikTimeoutMs: AUTHENTIK_DISCOVERY_TIMEOUT_MS,
+    authServerTimeoutMs: AUTH_SERVER_DISCOVERY_TIMEOUT_MS,
   };
 }
 
@@ -87,8 +93,8 @@ export async function runHealthCheck(
 
 /**
  * Healthy only when every check is `ok`. `not configured` counts as unhealthy: every check
- * covers a dependency the webapp needs (NextAuth throws without an Authentik
- * issuer URL), so a missing setting is a misconfiguration, not an optional feature.
+ * covers a dependency the webapp needs (nobody can sign in without the issuer), so a missing
+ * setting is a misconfiguration, not an optional feature.
  */
 export function aggregateHealth(checks: Record<string, HealthCheck>): {
   httpStatus: 200 | 503;

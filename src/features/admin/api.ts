@@ -34,11 +34,11 @@ export const adminKeys = {
   system: () => ['admin', 'system'] as const,
 };
 
-/** Typed client for the /admin routes of the API, called through the authenticated proxy. */
+/** Typed client for the /admin routes of the API, called with the shared API client. */
 export function createAdminApi(http: AxiosInstance) {
   return {
     async getOverview(): Promise<AdminOverview> {
-      const response = await http.get<AdminOverview>('/api/proxy/admin/overview');
+      const response = await http.get<AdminOverview>('/admin/overview');
       return response.data;
     },
 
@@ -46,39 +46,37 @@ export function createAdminApi(http: AxiosInstance) {
       // Leave out an empty search so the API does not filter on ''.
       const { search, ...rest } = params;
       const query = search?.trim() ? { ...rest, search: search.trim() } : rest;
-      const response = await http.get<AdminUserList>('/api/proxy/admin/users', { params: query });
+      const response = await http.get<AdminUserList>('/admin/users', { params: query });
       return response.data;
     },
 
     async getUser(id: string): Promise<AdminUserDetail> {
-      const response = await http.get<AdminUserDetail>(
-        `/api/proxy/admin/users/${encodeURIComponent(id)}`,
-      );
+      const response = await http.get<AdminUserDetail>(`/admin/users/${encodeURIComponent(id)}`);
       return response.data;
     },
 
     async updateUser(id: string, update: AdminUserUpdate): Promise<AdminUser> {
       const response = await http.patch<AdminUser>(
-        `/api/proxy/admin/users/${encodeURIComponent(id)}`,
+        `/admin/users/${encodeURIComponent(id)}`,
         update,
       );
       return response.data;
     },
 
     async getStorage(top = 10): Promise<AdminStorage> {
-      const response = await http.get<AdminStorage>('/api/proxy/admin/storage', {
+      const response = await http.get<AdminStorage>('/admin/storage', {
         params: { top },
       });
       return response.data;
     },
 
     async reconcileStorage(): Promise<StorageSummary> {
-      const response = await http.post<StorageSummary>('/api/proxy/admin/storage/reconcile');
+      const response = await http.post<StorageSummary>('/admin/storage/reconcile');
       return response.data;
     },
 
     async getSystem(): Promise<AdminSystem> {
-      const response = await http.get<AdminSystem>('/api/proxy/admin/system');
+      const response = await http.get<AdminSystem>('/admin/system');
       return response.data;
     },
   };

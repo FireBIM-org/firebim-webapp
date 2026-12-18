@@ -2,7 +2,7 @@
 
 Frontend for `firebim-api-server`.
 
-Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik OIDC, TanStack Query v5, Axios, React Hook Form + Zod, Tailwind CSS v4 + Headless UI. Package manager: pnpm 10 (never npm or yarn).
+Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OIDC client, DPoP), TanStack Query v5, Axios, React Hook Form + Zod, Tailwind CSS v4 + Headless UI. Package manager: pnpm 10 (never npm or yarn).
 
 ## Commands
 
@@ -16,9 +16,30 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, NextAuth v4 with Authentik 
 
 - No `any` or implicit types.
 - Pages go in `src/pages/`, shared components in `src/components/`.
-- Make backend calls with the shared Axios instance in `src/utils/api-client.ts`.
-- The browser never calls the backend directly. Requests go through `/api/proxy/[...path].ts`, which attaches the bearer token server-side.
-- Auth state comes from `src/contexts/AuthContext.tsx` (`useSession`).
+- Make backend calls with the shared Axios instance in `src/utils/api-client.ts` (`apiClient.http`, or
+  `requestJson`/`requestRaw` for fetch-style code). The browser calls the API directly at `NEXT_PUBLIC_API_HOST`;
+  the client adds the DPoP-bound access token and a proof per request and refreshes once on a 401. Never call
+  the API with plain `fetch`.
+- The app, the API and the authorization server (Keycloak) are separate origins. The API's CORS settings decide
+  which request headers the browser may send and which response headers it may read; a header the app starts
+  to read (such as `Retry-After`) must be exposed there.
+- All token handling is in `src/lib/auth/` (oidc-client-ts). Tokens stay in memory; never put them in
+  `localStorage`, `sessionStorage`, cookies or server code. Nothing server-side holds tokens.
+- Tokens are renewed only while the user uses the tab (input or the tab becoming visible within the last 15
+  minutes, `RENEW_WHILE_ACTIVE_MS` in `src/lib/auth/session.ts`). On a tab nobody uses, a request that needs a new
+  token waits until the user's next input, so polling does not keep the session alive. An operation the user
+  started and waits for, whose later requests can come more than 15 minutes after the click (the IFC upload), runs
+  inside `whileUserWaits()` from `src/lib/auth`; never wrap polling in it. Every refresh goes through
+  `AuthSession.refresh()`, one at a time; don't add another renewal timer (the library's `automaticSilentRenew`
+  stays off), because two refreshes with one rotating refresh token make Keycloak revoke the session.
+- Auth state comes from `src/contexts/AuthContext.tsx` (`useAuth`). When the session of a signed-in page ends,
+  `AuthProvider` shows `SessionEndedDialog` over the page, which stays mounted, and the user signs in again in a
+  new tab (a plain link to a request the page prepared; `src/lib/auth/sign-in-tab.ts`) while the API requests wait.
+  Pages must not redirect to `/login` on a failed request themselves.
+  A 409 `ACCOUNT_NOT_LINKED` is handled once in `src/utils/api-client.ts`: `AuthProvider` replaces the app with
+  `AccountNotLinked` and no further API request is sent; don't handle that code on a page.
+- The Content Security Policy is built per request in `src/lib/csp.ts` and set by `src/proxy.ts`, with a nonce
+  for Next's scripts. A new external origin (script, API, frame) must be added there.
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.
 
 ## API types (`openapi.json`)

@@ -3,8 +3,8 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { parseCspReports } from '../../lib/csp-report';
 
 /**
- * Receives Content-Security-Policy violation reports (report-uri / report-to in next.config.ts)
- * and logs them, so the report-only policy can be checked before it is enforced.
+ * Receives Content-Security-Policy violation reports (report-uri / report-to in src/lib/csp.ts)
+ * and logs them.
  * Public, like any CSP report endpoint: the body is capped and logging is throttled.
  */
 

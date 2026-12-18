@@ -6,12 +6,10 @@
 #   2. Then start this stack:
 #        docker compose up -d --build
 #
-# The webapp joins the api-server's Docker network so it can reach the
-# FastAPI backend (http://api:8000) and the Authentik server directly.
-#
-# For Authentik (OIDC), the browser-facing issuer URL uses localhost:9080
-# (the host-published port). The server-side token refresh uses the Docker
-# service name (authentik-server:9000) via the shared network.
+# The webapp joins the api-server's Docker network so /api/health can reach the
+# FastAPI backend (http://api:8000) and Keycloak (http://keycloak:8080). The
+# browser signs in at Keycloak and calls the API itself, at their host-published
+# ports (8180 and 8000).
 services:
   webapp:
     build:
@@ -19,33 +17,19 @@ services:
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
-    extra_hosts:
-      # Allows the container to reach host-published ports via "localhost"
-      # (needed so AUTHENTIK_ISSUER_URL works identically from browser & server)
-      - "localhost:host-gateway"
     environment:
-      # ── API proxy ──────────────────────────────────────────────
-      # NEXT_PUBLIC_API_HOST is empty: browser calls go through the
-      # Next.js proxy route (/api/proxy/…), not directly to the backend.
-      - NEXT_PUBLIC_API_HOST=
-      # Server-side proxy target — uses the API service on the shared Docker network.
+      # ── API ────────────────────────────────────────────────────
+      # The browser calls the API directly at its public URL.
+      - NEXT_PUBLIC_API_HOST=http://localhost:8000
+      # Server-side only, for /api/health and /build-info (no tokens).
       - API_BACKEND_URL=http://api:8000
 
-      # ── NextAuth ───────────────────────────────────────────────
-      - NEXTAUTH_URL=http://localhost:3000
-      - NEXTAUTH_SECRET=local-dev-nextauth-secret-change-in-production
-
-      # ── Authentik (OIDC) ───────────────────────────────────────
-      # Must match the client credentials provisioned by the
-      # firebim-api-server Authentik blueprint.
-      - AUTHENTIK_CLIENT_ID=firebim
-      - AUTHENTIK_CLIENT_SECRET=local-dev-client-secret
-      # Browser-accessible issuer URL (also works from the container
-      # thanks to the extra_hosts entry above).
-      - AUTHENTIK_ISSUER_URL=http://localhost:9080/application/o/firebim/
-      # Server-side internal URL for token refresh — uses Docker service name
-      # so the container doesn't need to round-trip through the host.
-      - AUTHENTIK_INTERNAL_ISSUER_URL=http://authentik-server:9000/application/o/firebim/
+      # ── Sign-in (OIDC, public client in the browser) ───────────
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+      - NEXT_PUBLIC_OIDC_ISSUER=http://localhost:8180/realms/firebim
+      - NEXT_PUBLIC_OIDC_CLIENT_ID=firebim-web
+      # Server-side only, for /api/health: Keycloak on the shared Docker network.
+      - OIDC_INTERNAL_URL=http://keycloak:8080/realms/firebim
 
       # ── Umami analytics (optional) ───────────────────────────────
       - NEXT_PUBLIC_UMAMI_ANALYTICS_WEBSITE_ID=change-me-ignore-local-XXXX-XXXX-XXXXXXXXXXXX

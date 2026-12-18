@@ -1,6 +1,7 @@
 import { IfcParser } from '@ifc-lite/parser';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { whileUserWaits } from '../lib/auth';
 import apiClient from './api-client';
 import { extractAndTransform } from './ifc-transformer';
 import { handleIfcUpload } from './upload-manager';
@@ -22,6 +23,10 @@ vi.mock('./api-client', () => ({
     deriveLexiconProfile: vi.fn(),
     getProfile: vi.fn(),
   },
+}));
+
+vi.mock('../lib/auth', () => ({
+  whileUserWaits: vi.fn(<T>(task: Promise<T>) => task),
 }));
 
 vi.mock('./ifc-transformer', () => ({
@@ -67,6 +72,29 @@ describe('handleIfcUpload', () => {
     // We expect several progress updates
     expect(onProgress).toHaveBeenCalledWith(expect.any(Number));
     expect(onProgress).toHaveBeenLastCalledWith(100);
+  });
+
+  it('keeps the session renewing until the whole sequence has settled', async () => {
+    let dataSent = false;
+    let sentWhenSettled: boolean | undefined;
+    vi.mocked(apiClient.uploadModel).mockResolvedValue({ id: 'model-1' } as any);
+    vi.mocked(apiClient.uploadModelData).mockImplementation(async () => {
+      dataSent = true;
+      return { message: 'ok' };
+    });
+    vi.mocked(extractAndTransform).mockReturnValue({
+      entities: [],
+      properties: [],
+      quantities: [],
+    });
+    vi.mocked(whileUserWaits).mockImplementationOnce(<T>(task: Promise<T>) =>
+      task.finally(() => (sentWhenSettled = dataSent)),
+    );
+
+    await handleIfcUpload(mockFile, { profileId: 'full-hierarchy' });
+
+    expect(whileUserWaits).toHaveBeenCalledTimes(1);
+    expect(sentWhenSettled).toBe(true);
   });
 
   it('should call onError when parsing fails', async () => {
