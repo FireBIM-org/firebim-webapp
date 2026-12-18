@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 
-import type { AuthorizedApp } from '@/api/generated/model';
+import type { AuthorizedApp } from '@/api/generated/api.schemas';
 
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Layout from '../../components/Layout';
