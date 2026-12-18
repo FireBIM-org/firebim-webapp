@@ -5,7 +5,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useCallback, useMemo, useState } from 'react';
 
-import type { GraphAssertion } from '@/api/generated/model';
+import type { GraphAssertion } from '@/api/generated/api.schemas';
 
 import type { BuildingGraphData, OpenQuestion } from '../types';
 

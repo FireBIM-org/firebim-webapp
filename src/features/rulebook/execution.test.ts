@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CheckDiagnosticResponse } from '@/api/generated/model';
+import type { CheckDiagnosticResponse } from '@/api/generated/api.schemas';
 
 import type { RuleDefinition } from './types';
 
