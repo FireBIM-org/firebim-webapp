@@ -4,17 +4,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'react-toastify';
 
+import type { LexiconProfileSummaryItem } from '@/api/generated/api.schemas';
+
+import { getLexiconProfiles, postLexiconProfilesDerive } from '@/api/generated/lexicon';
 import { listRules } from '@/features/rules/api';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
-import { components } from '@/types/api';
 import { getUploadErrorMessage } from '@/utils/api-errors';
 import { handleIfcUpload } from '@/utils/upload-manager';
 
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
-import apiClient from '../../utils/api-client';
 
-type Profile = components['schemas']['LexiconProfileSummaryItem'] & {
+type Profile = LexiconProfileSummaryItem & {
   target_classes?: string[];
 };
 
@@ -48,7 +49,7 @@ export default function UploadModel() {
         return null;
       }
 
-      const response = await apiClient.deriveLexiconProfile({
+      const response = await postLexiconProfilesDerive({
         ontology_family: 'fbo',
         country: 'dk',
         version: 'latest',
@@ -68,7 +69,7 @@ export default function UploadModel() {
     }
     async function loadProfiles() {
       try {
-        const response = await apiClient.getProfiles();
+        const response = await getLexiconProfiles();
         const items = response.profiles || [];
         const derivedProfile = await deriveProfile();
 

@@ -3,10 +3,11 @@ import React, { useCallback, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'react-toastify';
 
+import { postIdsFiles } from '@/api/generated/ids-files';
+
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
-import apiClient from '../../utils/api-client';
 import { getUploadErrorMessage } from '../../utils/api-errors';
 
 export default function UploadIdsFile() {
@@ -33,7 +34,7 @@ export default function UploadIdsFile() {
       setUploadProgress(0);
 
       try {
-        await apiClient.uploadIds(file);
+        await postIdsFiles({ file });
         toast.success('IDS file uploaded successfully!');
         router.push('/ids-files');
       } catch (error) {

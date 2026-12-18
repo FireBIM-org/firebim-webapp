@@ -1,12 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 
+import { useGetIdsFiles } from '@/api/generated/ids-files';
+import { useGetIfcModels } from '@/api/generated/ifc-models';
+
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
-import apiClient, { IFCModel, IDSFile } from '../../utils/api-client';
+// POST /async/check-model-with-ids is not in the API (openapi.json), so it has no generated call.
+import apiClient from '../../utils/api-client';
 
 export default function Analysis() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -28,17 +31,13 @@ export default function Analysis() {
   }, [router.query]);
 
   // Fetch user's IFC models
-  const { data: models, isLoading: modelsLoading } = useQuery({
-    queryKey: ['models'],
-    queryFn: () => apiClient.getModels(),
-    enabled: !!user,
+  const { data: models, isLoading: modelsLoading } = useGetIfcModels({
+    query: { enabled: !!user },
   });
 
   // Fetch user's IDS files
-  const { data: idsFiles, isLoading: idsLoading } = useQuery({
-    queryKey: ['ids-files'],
-    queryFn: () => apiClient.getIdsFiles(),
-    enabled: !!user,
+  const { data: idsFiles, isLoading: idsLoading } = useGetIdsFiles({
+    query: { enabled: !!user },
   });
 
   const startAnalysis = async () => {
@@ -102,7 +101,7 @@ export default function Analysis() {
                   {modelsLoading ? (
                     <option>Loading models...</option>
                   ) : models && models.length > 0 ? (
-                    models.map((model: IFCModel) => (
+                    models.map((model) => (
                       <option key={model.id} value={model.id}>
                         {model.filename}
                       </option>
@@ -128,7 +127,7 @@ export default function Analysis() {
                   {idsLoading ? (
                     <option>Loading IDS files...</option>
                   ) : idsFiles && idsFiles.length > 0 ? (
-                    idsFiles.map((idsFile: IDSFile) => (
+                    idsFiles.map((idsFile) => (
                       <option key={idsFile.id} value={idsFile.id}>
                         {idsFile.filename}
                       </option>

@@ -4113,6 +4113,8 @@ export interface components {
       created_at: string;
       /** Updated At */
       updated_at?: string | null;
+      /** Size Bytes */
+      size_bytes?: number | null;
     };
     /**
      * IdsFileUploadResponse
@@ -4174,6 +4176,8 @@ export interface components {
       updated_at?: string | null;
       /** Status */
       status: string;
+      /** Size Bytes */
+      size_bytes?: number | null;
       /** Task Id */
       task_id?: string | null;
     };
@@ -4195,6 +4199,8 @@ export interface components {
       updated_at?: string | null;
       /** Status */
       status: string;
+      /** Size Bytes */
+      size_bytes?: number | null;
     };
     /**
      * IfcModelUploadResponse

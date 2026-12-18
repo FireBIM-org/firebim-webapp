@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
+
+import { getIdsFilesByIdDownload, useGetIdsFilesById } from '@/api/generated/ids-files';
 
 import BackLink from '../../components/BackLink';
 import FileInfo from '../../components/FileInfo';
@@ -10,7 +11,6 @@ import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import PrimaryButton from '../../components/PrimaryButton';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
-import apiClient, { IDSSpecification } from '../../utils/api-client';
 
 export default function IdsFileDetail() {
   const router = useRouter();
@@ -23,17 +23,15 @@ export default function IdsFileDetail() {
     data: idsFile,
     isLoading: idsLoading,
     isError,
-  } = useQuery({
-    queryKey: ['ids-file', id],
-    queryFn: () => apiClient.getIdsFile(id as string),
-    enabled: !!user && !!id,
+  } = useGetIdsFilesById(id as string, {
+    query: { enabled: !!user && !!id },
   });
 
   const handleDownload = async () => {
     try {
       setIsDownloading(true);
       console.log(`Initiating download for IDS file: ${id}`);
-      const blob = await apiClient.downloadIdsFile(id as string);
+      const blob = await getIdsFilesByIdDownload(id as string);
 
       // Determine the correct MIME type for IDS/XML files
       const mimeType = 'application/xml';
@@ -144,74 +142,17 @@ export default function IdsFileDetail() {
             { label: 'File ID', value: idsFile.id },
             {
               label: 'Size',
-              value: idsFile.size ? `${Math.round(idsFile.size / 1024)} KB` : 'Unknown',
+              value:
+                idsFile.size_bytes != null
+                  ? `${Math.round(idsFile.size_bytes / 1024)} KB`
+                  : 'Unknown',
             },
             {
               label: 'Uploaded',
               value: `${new Date(idsFile.created_at).toLocaleDateString()} ${new Date(idsFile.created_at).toLocaleTimeString()}`,
             },
-            ...(idsFile.specification_version
-              ? [{ label: 'IDS Version', value: idsFile.specification_version }]
-              : []),
-            ...(idsFile.rule_count ? [{ label: 'Rule Count', value: idsFile.rule_count }] : []),
           ]}
         />
-
-        {idsFile.specifications && (
-          <div className="mt-6 overflow-hidden bg-white shadow sm:rounded-lg">
-            <div className="px-4 py-5 sm:px-6">
-              <h3 className="text-lg leading-6 font-medium text-gray-900">Specifications</h3>
-              <p className="mt-1 max-w-2xl text-sm text-gray-500">
-                Rules and requirements defined in this IDS file
-              </p>
-            </div>
-            <div className="border-t border-gray-200">
-              <div className="px-4 py-5 sm:p-6">
-                <div className="overflow-hidden overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th
-                          scope="col"
-                          className="px-6 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"
-                        >
-                          Type
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-6 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"
-                        >
-                          Property
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-6 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"
-                        >
-                          Requirement
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200 bg-white">
-                      {idsFile.specifications.map((spec: IDSSpecification, index: number) => (
-                        <tr key={index}>
-                          <td className="px-6 py-4 text-sm whitespace-nowrap text-gray-500">
-                            {spec.entity_type || 'Any'}
-                          </td>
-                          <td className="px-6 py-4 text-sm whitespace-nowrap text-gray-500">
-                            {spec.property || 'N/A'}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-gray-500">
-                            {spec.requirement || 'Required'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
 
         <div className="mt-8">
           <BackLink href="/ids-files">&larr; Back to IDS Files</BackLink>

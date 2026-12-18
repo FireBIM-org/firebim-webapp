@@ -937,6 +937,7 @@ export interface IdsFileSummary {
   filename: string;
   created_at: string;
   updated_at?: string | null;
+  size_bytes?: number | null;
 }
 
 /**
@@ -976,6 +977,7 @@ export interface IfcModelDetail {
   created_at: string;
   updated_at?: string | null;
   status: string;
+  size_bytes?: number | null;
   task_id?: string | null;
 }
 
@@ -988,6 +990,7 @@ export interface IfcModelSummary {
   created_at: string;
   updated_at?: string | null;
   status: string;
+  size_bytes?: number | null;
 }
 
 /**
