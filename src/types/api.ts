@@ -8012,6 +8012,7 @@ export interface components {
       | 'PAYLOAD_TOO_LARGE'
       | 'PUBLIC_CLIENT'
       | 'RATE_LIMITED'
+      | 'REAUTH_REQUIRED'
       | 'RECONCILE_FAILED'
       | 'RECONCILE_IN_PROGRESS'
       | 'SCOPE_NOT_REQUESTED'
@@ -8049,7 +8050,7 @@ export interface components {
       | components['schemas']['ApiError'];
   };
   responses: {
-    /** @description Missing, invalid or expired access token or DPoP proof (`UNAUTHORIZED`). Sign in again or renew the token. */
+    /** @description Missing, invalid or expired access token or DPoP proof (`UNAUTHORIZED`): renew the token or sign in again. `REAUTH_REQUIRED`: the company sign-in is older than the API allows; renewing the token does not help, sign in through the company again within `max_age` seconds (also in the body). RFC 9470 challenge in `WWW-Authenticate`. */
     Unauthorized: {
       headers: {
         /** @description The challenge for the Bearer and DPoP schemes (RFC 6750, RFC 9449), with `error` set on the scheme the client used, for example `invalid_token`, `invalid_dpop_proof` or `insufficient_scope` */

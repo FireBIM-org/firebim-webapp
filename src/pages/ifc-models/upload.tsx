@@ -4,9 +4,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'react-toastify';
 
-import type { LexiconProfileSummaryItem } from '@/api/generated/model';
+import type { LexiconProfileSummaryItem } from '@/api/generated/api.schemas';
 
-import { getLexiconProfiles, postLexiconProfilesDerive } from '@/api/generated/lexicon/lexicon';
+import { getLexiconProfiles, postLexiconProfilesDerive } from '@/api/generated/lexicon';
 import { listRules } from '@/features/rules/api';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { getUploadErrorMessage } from '@/utils/api-errors';

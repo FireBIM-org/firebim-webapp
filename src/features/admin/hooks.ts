@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
-import type { GetAdminUsersParams } from '@/api/generated/model';
+import type { GetAdminUsersParams } from '@/api/generated/api.schemas';
 
 import {
   patchAdminUsersByUserId,
@@ -11,7 +11,7 @@ import {
   useGetAdminSystem,
   useGetAdminUsers,
   useGetAdminUsersByUserId,
-} from '@/api/generated/admin/admin';
+} from '@/api/generated/admin';
 import { queriesUnder } from '@/api/query';
 
 import { shouldRetryQuery } from '../../utils/api-errors';
