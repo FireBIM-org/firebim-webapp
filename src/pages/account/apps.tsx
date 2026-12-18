@@ -6,7 +6,7 @@ import type { AuthorizedApp } from '../../features/account/api';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
-import { env } from '../../config/env';
+import { accountConsoleUrl } from '../../config/env';
 import { needsAccountConsole, useAuthorizedApps, useWithdrawApp } from '../../features/account/api';
 import Badge from '../../features/admin/components/Badge';
 import { formatDateTime } from '../../features/admin/format';
@@ -82,7 +82,7 @@ export default function AuthorizedAppsPage() {
                           app&apos;s access yourself, in your account console under
                           &ldquo;Applications&rdquo;.{' '}
                           <a
-                            href={`${env.oidcIssuer}/account/applications`}
+                            href={accountConsoleUrl('/applications')}
                             className="font-medium underline"
                           >
                             Open the account console

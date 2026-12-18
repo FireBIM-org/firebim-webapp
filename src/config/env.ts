@@ -30,3 +30,10 @@ export const env = {
   oidcIssuer: trimSlash(configValue(process.env.NEXT_PUBLIC_OIDC_ISSUER)),
   oidcClientId: configValue(process.env.NEXT_PUBLIC_OIDC_CLIENT_ID) || 'firebim-web',
 };
+
+/**
+ * A page of Keycloak's account console, e.g. `/applications`. `referrer` makes the console show a
+ * "Back to FireBIM" link to this app's home URL (the client's `baseUrl`).
+ */
+export const accountConsoleUrl = (page = '') =>
+  `${env.oidcIssuer}/account${page}?referrer=${encodeURIComponent(env.oidcClientId)}`;
