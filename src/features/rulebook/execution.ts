@@ -1,3 +1,5 @@
+import type { RuleListItem } from '@/features/rules/types';
+
 import type {
   BuildingGraphData,
   DerivedValue,
@@ -9,7 +11,6 @@ import type {
   OpenQuestion,
   RunSummary,
   RuleDefinition,
-  RuleListItem,
   RuleRunnerItem,
 } from './types';
 

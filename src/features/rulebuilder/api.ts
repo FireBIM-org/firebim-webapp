@@ -1,3 +1,4 @@
+import type { RuleElementType } from '@/features/rules/types';
 import type { components } from '@/types/api';
 
 import apiClient, { responseText, type RawResponse } from '@/utils/api-client';
@@ -5,12 +6,6 @@ import apiClient, { responseText, type RawResponse } from '@/utils/api-client';
 /** The shared API client's axios instance: auth headers, refresh on 401. */
 const http = apiClient.http;
 
-export type RuleHealthResponse = {
-  status?: string;
-  ok?: boolean;
-};
-
-export type RuleElementType = 'start' | 'decision' | 'derive' | 'end';
 export type RuleBranch = 'true_path' | 'false_path' | 'unknown_path';
 type ApiRuleBranch = 'true' | 'false' | 'unknown';
 
@@ -258,17 +253,6 @@ export type ExportRuleBuilderWorkspaceRuleElementsResponse = {
     graph_uri: string;
   }>;
   duplicate_rule_element_ids: string[];
-};
-
-export type RuleListItem = {
-  rule_id: string;
-  label: string;
-  graph_uri?: string | null;
-  source?: 'api' | 'example';
-  entry?: string | null;
-  rule_element_count?: number | null;
-  target_classes?: string[];
-  description?: string | null;
 };
 
 export type ConvertRuleToWorkspaceResponse = {
@@ -598,14 +582,6 @@ type ListBody =
       graph_uris?: string[];
     };
 
-export async function getRulesHealth(): Promise<RuleHealthResponse> {
-  const res = await apiClient.requestRaw<unknown>({ url: '/rules/health' });
-  if (!res.ok) {
-    throw new Error(`Rules health failed: ${res.status}`);
-  }
-  return res.data as RuleHealthResponse;
-}
-
 export async function connectRuleElementBranch(
   payload: ConnectRuleRequest,
 ): Promise<ConnectRuleResponse> {
@@ -735,54 +711,6 @@ export async function exportRuleBuilderWorkspaceRuleElements(
     {},
   );
   return response.data;
-}
-
-export async function listRules(): Promise<RuleListItem[]> {
-  const res = await apiClient.requestRaw<unknown>({ url: '/rules/list' });
-
-  if (!res.ok) {
-    const text = responseText(res.data);
-    throw new Error(`List rules failed: ${res.status} ${text}`);
-  }
-
-  const data = res.data as ListBody;
-
-  const items = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.items)
-      ? data.items
-      : Array.isArray(data?.rules)
-        ? data.rules
-        : Array.isArray(data?.graph_uris)
-          ? data.graph_uris.map((graph_uri: string) => ({ graph_uri }))
-          : [];
-
-  return items.map((item: unknown, index: number) => {
-    const raw = (item ?? {}) as Record<string, unknown>;
-    const graph_uri =
-      (raw.graph_uri as string | undefined) ??
-      (typeof item === 'string' ? item : undefined) ??
-      null;
-    const rule_id =
-      (raw.rule_id as string | undefined) ??
-      (raw.id as string | undefined) ??
-      graph_uri?.split('/').pop() ??
-      `rule-${index}`;
-
-    return {
-      rule_id,
-      label: (raw.label as string | undefined) ?? (raw.name as string | undefined) ?? rule_id,
-      graph_uri,
-      source: raw.source === 'example' ? 'example' : 'api',
-      entry: (raw.entry as string | undefined) ?? null,
-      rule_element_count:
-        typeof raw.rule_element_count === 'number'
-          ? raw.rule_element_count
-          : typeof raw.element_count === 'number'
-            ? raw.element_count
-            : null,
-    };
-  });
 }
 
 export async function listRuleElements(): Promise<RuleElementListItem[]> {

@@ -1,4 +1,4 @@
-export type RuleElementType = 'start' | 'decision' | 'derive' | 'end';
+import type { RuleElementType } from '@/features/rules/types';
 
 export type RuleElementSource = 'local' | 'api';
 
