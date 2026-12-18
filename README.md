@@ -139,7 +139,8 @@ docker exec <webapp-container> node -e "fetch('http://api:8000/health').then(asy
 | `make dev` | Start dev server with hot-reload |
 | `make build` | Production build |
 | `make lint` | Run ESLint |
-| `make generate-api` | Regenerate `src/types/api.ts` from `openapi.json` |
+| `make generate-api` | Regenerate the API client in `src/api/generated/` from `openapi.json` |
+| `make format-openapi` | Write `openapi.json` in its canonical form |
 | `make up-build` | Rebuild and start Docker container |
 | `make down` | Stop Docker container |
 | `make logs` | Tail Docker container logs |
