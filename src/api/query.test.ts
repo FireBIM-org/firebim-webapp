@@ -1,8 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
-import { getGetAdminOverviewQueryKey, getGetAdminUsersQueryKey } from './generated/admin/admin';
-import { getGetIfcModelsQueryKey } from './generated/ifc-models/ifc-models';
+import { getGetAdminOverviewQueryKey, getGetAdminUsersQueryKey } from './generated/admin';
+import { getGetIfcModelsQueryKey } from './generated/ifc-models';
 import { queriesUnder } from './query';
 
 describe('queriesUnder', () => {
