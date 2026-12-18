@@ -1,6 +1,6 @@
 import React from 'react';
 
-import type { Organization, Scope, ScopeTier } from '../types';
+import type { Organization, Scope, ScopeTier } from '@/api/generated/api.schemas';
 
 import Badge from '../../admin/components/Badge';
 import { selectableScopes } from '../schemas';

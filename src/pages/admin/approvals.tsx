@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import type { AppStatus } from '../../features/developer/types';
+import type { AppStatus } from '@/api/generated/api.schemas';
 
 import AdminLayout, {
   AdminError,

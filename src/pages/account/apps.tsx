@@ -1,13 +1,17 @@
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 
-import type { AuthorizedApp } from '../../features/account/api';
+import type { AuthorizedApp } from '@/api/generated/api.schemas';
 
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { accountConsoleUrl } from '../../config/env';
-import { needsAccountConsole, useAuthorizedApps, useWithdrawApp } from '../../features/account/api';
+import {
+  needsAccountConsole,
+  useAuthorizedApps,
+  useWithdrawApp,
+} from '../../features/account/hooks';
 import Badge from '../../features/admin/components/Badge';
 import { formatDateTime } from '../../features/admin/format';
 import { Card, LoadError, dangerButtonClass } from '../../features/developer/components/ui';
