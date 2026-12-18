@@ -29,9 +29,10 @@ export default defineConfig({
   firebim: {
     input: { target: './openapi.json' },
     output: {
-      mode: 'tags-split',
-      target: './src/api/generated',
-      schemas: './src/api/generated/model',
+      // One file per API tag (admin.ts, rules.ts, …) with its calls and hooks; the schema types of every tag
+      // in one shared file, api.schemas.ts (named after the target), since tags share them.
+      mode: 'tags',
+      target: './src/api/generated/api.ts',
       client: 'react-query',
       httpClient: 'axios',
       clean: true,

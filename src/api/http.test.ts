@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import apiClient from '../utils/api-client';
-import { getAdminUsersByUserId, patchAdminUsersByUserId } from './generated/admin/admin';
+import { getAdminUsersByUserId, patchAdminUsersByUserId } from './generated/admin';
 
 describe('generated calls', () => {
   afterEach(() => vi.restoreAllMocks());

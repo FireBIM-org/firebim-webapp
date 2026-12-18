@@ -2,8 +2,8 @@ import { BookOpenIcon, PuzzlePieceIcon, WrenchScrewdriverIcon } from '@heroicons
 import Link from 'next/link';
 import React from 'react';
 
-import { useGetIdsFiles } from '@/api/generated/ids-files/ids-files';
-import { useGetIfcModels } from '@/api/generated/ifc-models/ifc-models';
+import { useGetIdsFiles } from '@/api/generated/ids-files';
+import { useGetIfcModels } from '@/api/generated/ifc-models';
 
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';

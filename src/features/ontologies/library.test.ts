@@ -6,8 +6,8 @@ const { listOntologies, listOntologyCatalogTerms, validateRuleTerms } = vi.hoist
   validateRuleTerms: vi.fn(),
 }));
 
-vi.mock('@/api/generated/ontologies/ontologies', () => ({ getOntologies: listOntologies }));
-vi.mock('@/api/generated/lexicon/lexicon', () => ({
+vi.mock('@/api/generated/ontologies', () => ({ getOntologies: listOntologies }));
+vi.mock('@/api/generated/lexicon', () => ({
   getLexiconCatalogByOntologyFamilyByCountryByVersionTerms: listOntologyCatalogTerms,
   postLexiconCatalogRuleTermValidation: validateRuleTerms,
 }));

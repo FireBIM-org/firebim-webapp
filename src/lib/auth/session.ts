@@ -67,6 +67,22 @@ export const RENEW_WHILE_ACTIVE_MS = 15 * 60_000;
 
 export type AuthListener = (user: User | null) => void;
 export type SessionEndedListener = (ended: boolean) => void;
+
+/**
+ * Why a page in use waits for the user to sign in again: its session ended, or the API wants a
+ * more recent sign-in through the user's company (401 REAUTH_REQUIRED; `maxAge` in seconds, from
+ * the API, or null when it named none).
+ */
+export type SignInAgainReason =
+  | { kind: 'session-ended' }
+  | { kind: 'company-sign-in'; maxAge: number | null };
+
+/**
+ * Why the app is replaced by a page that sends no more requests: the API refused the sign-in as
+ * not linked to the FireBIM account, or still asked for a more recent company sign-in right after
+ * one (another sign-in would loop).
+ */
+export type BlockedReason = 'account-not-linked' | 'company-sign-in-unconfirmed';
 export type SignInAgainFailedListener = (error: unknown) => void;
 
 /**
@@ -84,6 +100,14 @@ const PREPARED_SIGN_INS_KEPT = 6;
  */
 function loginHint(user: User | null): string | undefined {
   return user?.profile.email ?? user?.profile.preferred_username ?? undefined;
+}
+
+/**
+ * The `max_age` of a sign-in the API asked for. Without a value from the API, 0: Keycloak then
+ * asks for a new sign-in in any case.
+ */
+function companyMaxAge(maxAge: number | null): number {
+  return maxAge ?? 0;
 }
 
 /** OAuth error codes that mean "not now, try later", not "no". */
@@ -124,16 +148,27 @@ export class AuthSession {
   private redirecting = false;
   private knownAdmin = false;
   /** Set while a page that was signed in waits for the user to sign in again (prepareSignInAgain). */
-  private ended: { promise: Promise<User>; resume: (user: User) => void } | null = null;
+  private ended: {
+    promise: Promise<User>;
+    resume: (user: User) => void;
+    reason: SignInAgainReason;
+  } | null = null;
   private endedListeners = new Set<SessionEndedListener>();
   /** oidc-client-ts's protocol client on the manager's settings, for prepareSignInAgain. */
   private client: OidcClient | null = null;
   /** The prepared sign-in requests (state id) still listened for, newest last. */
   private prepared: Array<{ id: string; stop: () => void }> = [];
   private signInAgainFailedListeners = new Set<SignInAgainFailedListener>();
-  /** Set once the API said this sign-in is not linked to the FireBIM account (accountNotLinked). */
-  private notLinked = false;
-  private notLinkedListeners = new Set<() => void>();
+  /** Set once the API's answers mean that no request of this page can succeed (block). */
+  private blocked: BlockedReason | null = null;
+  private blockedListeners = new Set<(reason: BlockedReason) => void>();
+  /**
+   * Whether the API has accepted this user in this page load (GET /users/me answered): until then
+   * the app is starting. A success of a route that does not check the user proves nothing.
+   */
+  private userAccepted = false;
+  /** When this page last completed a sign-in that asked for a recent company sign-in. */
+  private companySignInAt = Number.NEGATIVE_INFINITY;
 
   constructor(
     private readonly manager: UserManagerLike,
@@ -149,7 +184,7 @@ export class AuthSession {
     });
     manager.events.addAccessTokenExpiring(() => {
       // A sign-in the API does not accept is not kept alive: its page sends no requests.
-      if (!this.notLinked) void this.refresh();
+      if (!this.blocked) void this.refresh();
     });
   }
 
@@ -166,27 +201,67 @@ export class AuthSession {
     return this.ended !== null;
   }
 
-  /** Whether the API refused this sign-in as not linked to the FireBIM account with its username. */
-  isAccountNotLinked(): boolean {
-    return this.notLinked;
+  /** Why the app is replaced by a page that sends no more requests, or null. */
+  blockedReason(): BlockedReason | null {
+    return this.blocked;
   }
 
-  onAccountNotLinked(listener: () => void): () => void {
-    this.notLinkedListeners.add(listener);
+  onBlocked(listener: (reason: BlockedReason) => void): () => void {
+    this.blockedListeners.add(listener);
     return () => {
-      this.notLinkedListeners.delete(listener);
+      this.blockedListeners.delete(listener);
     };
   }
 
   /**
+   * No request of this page can succeed: none is sent any more (authHeaders never resolves) until
+   * the page is loaded again.
+   */
+  private block(reason: BlockedReason): void {
+    if (this.blocked) return;
+    this.blocked = reason;
+    for (const listener of this.blockedListeners) listener(reason);
+  }
+
+  /**
    * The API answered 409 ACCOUNT_NOT_LINKED: every request with this sign-in would get the same
-   * answer, so none is sent any more (authHeaders never resolves) until the page is loaded again,
-   * by which time an administrator may have linked the account.
+   * answer. A reload asks again, by which time an administrator may have linked the account.
    */
   accountNotLinked(): void {
-    if (this.notLinked) return;
-    this.notLinked = true;
-    for (const listener of this.notLinkedListeners) listener();
+    this.block('account-not-linked');
+  }
+
+  /** The API answered GET /users/me: from now on the page may hold the user's work. */
+  noteUserAccepted(): void {
+    this.userAccepted = true;
+  }
+
+  /**
+   * The API answered 401 REAUTH_REQUIRED: the user signed in through their company longer ago
+   * than `maxAge` seconds. A token renewal keeps that sign-in's time, so only a new sign-in with
+   * `max_age` helps (it passes through the company's sign-in, without a page while the user is
+   * still signed in there).
+   *
+   * - While the app is starting (the API has not accepted the user in this page load yet) there
+   *   is nothing to lose: a full-page sign-in, back to `returnTo`. The request never settles.
+   * - On a page in use: the request waits, like after an ended session, while the dialog offers
+   *   the sign-in in a new tab; it resolves with the new user, and the caller repeats it.
+   * - Right after such a sign-in, another refusal means the company's sign-in did not help: the
+   *   app is blocked instead of signing in again in a loop.
+   */
+  companySignInRequired(maxAge: number | null, returnTo: string): Promise<User> {
+    const never = new Promise<User>(() => undefined);
+    if (this.blocked) return never;
+    if (this.ended) return this.ended.promise;
+    if (this.deps.now() - this.companySignInAt < REDIRECT_COOLDOWN_MS) {
+      this.block('company-sign-in-unconfirmed');
+      return never;
+    }
+    if (!this.userAccepted) {
+      void this.signIn('company-sign-in', returnTo, { maxAge }).catch(() => undefined);
+      return never;
+    }
+    return this.waitForSignIn({ kind: 'company-sign-in', maxAge });
   }
 
   onSessionEnded(listener: SessionEndedListener): () => void {
@@ -285,11 +360,16 @@ export class AuthSession {
     }
   }
 
-  private waitForSignIn(): Promise<User> {
+  /** Why the page waits for the user to sign in again, or null when it does not. */
+  signInAgainReason(): SignInAgainReason | null {
+    return this.ended?.reason ?? null;
+  }
+
+  private waitForSignIn(reason: SignInAgainReason = { kind: 'session-ended' }): Promise<User> {
     if (!this.ended) {
       let resume: (user: User) => void = () => undefined;
       const promise = new Promise<User>((resolve) => (resume = resolve));
-      this.ended = { promise, resume };
+      this.ended = { promise, resume, reason };
       for (const listener of this.endedListeners) listener(true);
     }
     return this.ended.promise;
@@ -312,10 +392,14 @@ export class AuthSession {
     const dpopJkt = settings.dpop?.bind_authorization_code
       ? await this.manager.generateDPoPJkt(settings.dpop)
       : undefined;
+    const reason = this.ended?.reason;
     const request = await this.client.createSigninRequest({
       request_type: 'si:r',
       url_state: SIGN_IN_TAB_URL_STATE,
       login_hint: anotherAccount ? undefined : loginHint(this.user),
+      // The dialog offers no link for another account here: Keycloak's session still lives, and
+      // with max_age it re-authenticates that session's own user.
+      max_age: reason?.kind === 'company-sign-in' ? companyMaxAge(reason.maxAge) : undefined,
       dpopJkt,
     });
     const id = request.state.id;
@@ -382,6 +466,7 @@ export class AuthSession {
     }
     reply({ ok: true });
     for (const prepared of this.prepared.splice(0)) this.forgetPrepared(prepared);
+    if (ended.reason.kind === 'company-sign-in') this.companySignInAt = this.deps.now();
     if (user.profile.sub !== previous) {
       this.deps.navigate(safeReturnTo(undefined));
       return;
@@ -401,7 +486,7 @@ export class AuthSession {
   async authHeaders(method: string, url: string, nonce?: string): Promise<Record<string, string>> {
     if (this.restoring) await this.restoring;
     if (this.ended) await this.ended.promise;
-    if (this.notLinked) await new Promise<never>(() => undefined);
+    if (this.blocked) await new Promise<never>(() => undefined);
     const user = this.user?.expired ? await this.refresh() : this.user;
     if (!user?.access_token) return {};
     const htu = dpopTargetUri(url, this.deps.location());
@@ -446,7 +531,11 @@ export class AuthSession {
   }
 
   /** Sends the browser to the authorization server. At most one redirect per page. */
-  async signIn(kind: SigninKind, returnTo: string): Promise<void> {
+  async signIn(
+    kind: SigninKind,
+    returnTo: string,
+    { maxAge = null }: { maxAge?: number | null } = {},
+  ): Promise<void> {
     if (this.redirecting) return;
     if (kind === 'step-up') {
       if (!this.knownAdmin) throw new Error('Only admins can request the admin scope');
@@ -454,7 +543,12 @@ export class AuthSession {
     }
     this.redirecting = true;
     try {
-      await this.manager.signinRedirect(signinRedirectArgs(this.config, kind, returnTo));
+      await this.manager.signinRedirect(
+        signinRedirectArgs(this.config, kind, returnTo, {
+          maxAge: companyMaxAge(maxAge),
+          loginHint: loginHint(this.user),
+        }),
+      );
     } catch (error) {
       this.redirecting = false;
       throw error;
@@ -473,6 +567,9 @@ export class AuthSession {
         const user = await this.manager.signinCallback(url);
         if (!user) return null;
         this.setUser(user);
+        if (isSigninState(user.state) && user.state.kind === 'company-sign-in') {
+          this.companySignInAt = this.deps.now();
+        }
         return isSigninState(user.state)
           ? { ...user.state, returnTo: safeReturnTo(user.state.returnTo) }
           : { kind: 'login', returnTo: safeReturnTo(undefined) };
