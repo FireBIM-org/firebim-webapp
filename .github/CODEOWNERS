@@ -1,5 +1,5 @@
-# Hosting, build and operations files. Changes need review from the operations owner.
-# Feature code (src/, public/, dependencies) has no required owner.
+# Hosting, build, security and tooling files. Changes need review from the operations owner.
+# Other feature code (src/, public/) and dependencies have no required owner.
 
 # Ownership rules
 /.github/CODEOWNERS          @KaareH
@@ -22,3 +22,21 @@
 
 # Telemetry setup (OpenTelemetry export)
 /src/instrumentation.ts      @KaareH
+
+# Sign-in, tokens and DPoP
+/src/lib/auth/               @KaareH
+
+# Content Security Policy and the request proxy that sets it
+/src/lib/csp.ts              @KaareH
+/src/proxy.ts                @KaareH
+
+# Browser-visible runtime configuration
+/src/config/env.ts           @KaareH
+
+# Build, lint, format and test tooling
+/Makefile                    @KaareH
+/docker-compose.yml          @KaareH
+/tsconfig.json               @KaareH
+/.oxlintrc.json              @KaareH
+/.oxfmtrc.json               @KaareH
+/vitest.config.ts            @KaareH
