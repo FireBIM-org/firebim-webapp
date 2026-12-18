@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 
-import { getIdsFilesByIdDownload, useGetIdsFilesById } from '@/api/generated/ids-files/ids-files';
+import { getIdsFilesByIdDownload, useGetIdsFilesById } from '@/api/generated/ids-files';
 
 import BackLink from '../../components/BackLink';
 import FileInfo from '../../components/FileInfo';

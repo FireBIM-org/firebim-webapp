@@ -2,7 +2,7 @@ import type {
   GetAdminUsersOrder as SortOrder,
   GetAdminUsersParams as AdminUsersParams,
   GetAdminUsersSort as AdminUserSort,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 
 /**
  * State of the /admin/users table, kept in the URL (?q=&page=&sort=&order=) so a reload or the back

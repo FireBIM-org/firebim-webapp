@@ -35,7 +35,7 @@ import type {
   RuleTermsAggregateResponse,
   RuleTermsResponse,
   RuleTermStats,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 import type { RuleRunnerItem } from '@/features/rulebook/types';
 import type { RuleListItem } from '@/features/rules/types';
 
@@ -46,15 +46,15 @@ import {
   postLexiconProfiles,
   postLexiconProfilesByProfileIdRulesCoverage,
   putLexiconProfilesByProfileId,
-} from '@/api/generated/lexicon/lexicon';
+} from '@/api/generated/lexicon';
 import {
   getOntologiesByOntologyFamilyByCountry,
   getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary,
   postOntologiesConversionsDictionaryJsonToTtl,
   postOntologiesPublish,
   postOntologiesSync,
-} from '@/api/generated/ontologies/ontologies';
-import { getRulesByRuleIdTerms, postRulesTermsAggregate } from '@/api/generated/rules/rules';
+} from '@/api/generated/ontologies';
+import { getRulesByRuleIdTerms, postRulesTermsAggregate } from '@/api/generated/rules';
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import {

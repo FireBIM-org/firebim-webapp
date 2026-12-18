@@ -10,14 +10,14 @@ import type {
   OntologySyncItem,
   OntologySyncRequest,
   OntologySyncResponse,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 
 import {
   postOntologiesSyncJobs,
   postOntologiesSyncPreview,
   useGetOntologiesSyncJobsByJobId,
   useGetOntologiesSyncSource,
-} from '@/api/generated/ontologies/ontologies';
+} from '@/api/generated/ontologies';
 
 import Layout from '../components/Layout';
 import LoadingSpinner from '../components/LoadingSpinner';

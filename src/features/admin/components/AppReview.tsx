@@ -2,7 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 
 import React, { useState } from 'react';
 
-import type { App, Scope } from '@/api/generated/model';
+import type { App, Scope } from '@/api/generated/api.schemas';
 
 import {
   Field,

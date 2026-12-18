@@ -4,7 +4,7 @@ import {
   deleteUsersMeAuthorizedAppsByClientId,
   getGetUsersMeAuthorizedAppsQueryKey,
   useGetUsersMeAuthorizedApps,
-} from '@/api/generated/authentication/authentication';
+} from '@/api/generated/authentication';
 
 import { getApiErrorInfo } from '../../utils/api-errors';
 

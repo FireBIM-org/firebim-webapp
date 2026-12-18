@@ -1,7 +1,7 @@
 import { Bars3Icon } from '@heroicons/react/24/outline';
 import { useEffect, useMemo, useState } from 'react';
 
-import type { CheckCompatibilityResponse } from '@/api/generated/model';
+import type { CheckCompatibilityResponse } from '@/api/generated/api.schemas';
 
 import type { RuleDefinition } from '../types';
 

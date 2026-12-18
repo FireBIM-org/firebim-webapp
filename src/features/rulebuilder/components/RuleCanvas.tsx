@@ -25,7 +25,7 @@ import type {
   RuleBuilderCanvasEdge,
   RuleBuilderCanvasNode,
   RuleBuilderWorkspace,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 import type { CanvasWorkspace, CanvasWorkspaceNode } from '@/features/rulebuilder/types';
 
 import {

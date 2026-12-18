@@ -14,8 +14,11 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { RuleBuilderWorkspace, RuleBuilderWorkspaceSummary } from '@/api/generated/model';
-import type { LexiconRuleTermValidationIssue as RuleTermValidationIssue } from '@/api/generated/model';
+import type {
+  RuleBuilderWorkspace,
+  RuleBuilderWorkspaceSummary,
+} from '@/api/generated/api.schemas';
+import type { LexiconRuleTermValidationIssue as RuleTermValidationIssue } from '@/api/generated/api.schemas';
 import type { RuleListItem } from '@/features/rules/types';
 
 import {
@@ -26,7 +29,7 @@ import {
   postRulebuilderWorkspacesByWorkspaceIdExportRuleElements,
   postRulebuilderWorkspacesDeleteBatch,
   putRulebuilderWorkspacesByWorkspaceId,
-} from '@/api/generated/rulebuilder/rulebuilder';
+} from '@/api/generated/rulebuilder';
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { env } from '@/config/env';
