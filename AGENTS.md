@@ -37,6 +37,9 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
   `AuthProvider` shows `SessionEndedDialog` over the page, which stays mounted, and the user signs in again in a
   new tab (a plain link to a request the page prepared; `src/lib/auth/sign-in-tab.ts`) while the API requests wait.
   Pages must not redirect to `/login` on a failed request themselves.
+  A 401 `REAUTH_REQUIRED` (a company sign-in older than the API accepts) is handled once in
+  `src/utils/api-client.ts` too: no token renewal, `AuthSession.companySignInRequired` signs in again with
+  `max_age` (full page while the app starts, the dialog on a page in use); never add `max_age` to the step-up.
   A 409 `ACCOUNT_NOT_LINKED` is handled once in `src/utils/api-client.ts`: `AuthProvider` replaces the app with
   `AccountNotLinked` and no further API request is sent; don't handle that code on a page.
 - The Content Security Policy is built per request in `src/lib/csp.ts` and set by `src/proxy.ts`, with a nonce
