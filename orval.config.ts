@@ -36,6 +36,8 @@ export default defineConfig({
       client: 'react-query',
       httpClient: 'axios',
       clean: true,
+      // Path parameters are URL-encoded, so an id with a `/` or `?` stays one path segment.
+      urlEncodeParameters: true,
       override: {
         mutator: { path: './src/api/http.ts', name: 'apiRequest' },
         operationName,

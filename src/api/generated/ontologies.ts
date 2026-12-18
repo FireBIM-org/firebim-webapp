@@ -23,10 +23,14 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType, BodyType } from '../http';
 import type {
-  DeleteOntologiesCandidatesDictionariesByCandidateId200,
+  ConflictResponse,
+  ForbiddenResponse,
+  GetOntologiesCandidatesDictionariesByCandidateIdJson200,
   HTTPValidationError,
+  InsufficientStorageResponse,
   OntologyDeleteResponse,
   OntologyDictionaryCandidateCreateRequest,
+  OntologyDictionaryCandidateDeleteResponse,
   OntologyDictionaryCandidateListResponse,
   OntologyDictionaryCandidatePublishRequest,
   OntologyDictionaryCandidateResponse,
@@ -46,6 +50,10 @@ import type {
   OntologyVersionFetchResponse,
   OntologyVersionListResponse,
   OntologyVersionSummaryResponse,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
 } from './api.schemas';
 
 import { apiRequest } from '../http';
@@ -85,13 +93,13 @@ export const getGetOntologiesHealthQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesHealth>>,
-    ErrorType<unknown>
+    ErrorType<RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesHealthQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOntologiesHealth>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -113,12 +121,12 @@ export const getGetOntologiesHealthQueryOptions = <
 export type GetOntologiesHealthQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesHealth>>
 >;
-export type GetOntologiesHealthQueryError = ErrorType<unknown>;
+export type GetOntologiesHealthQueryError = ErrorType<RateLimitedResponse>;
 
 /** @summary Ontologies Health */
 export function useGetOntologiesHealth<
   TData = Awaited<ReturnType<typeof getOntologiesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options: {
     query: Partial<
@@ -141,7 +149,7 @@ export function useGetOntologiesHealth<
 /** @summary Ontologies Health */
 export function useGetOntologiesHealth<
   TData = Awaited<ReturnType<typeof getOntologiesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<
@@ -164,7 +172,7 @@ export function useGetOntologiesHealth<
 /** @summary Ontologies Health */
 export function useGetOntologiesHealth<
   TData = Awaited<ReturnType<typeof getOntologiesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<
@@ -179,7 +187,7 @@ export function useGetOntologiesHealth<
 /** @summary Ontologies Health */
 export function useGetOntologiesHealth<
   TData = Awaited<ReturnType<typeof getOntologiesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<
@@ -216,13 +224,13 @@ export const getGetOntologiesQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologies>>,
-    ErrorType<unknown>
+    ErrorType<RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologies>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOntologies>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -242,7 +250,7 @@ export const getGetOntologiesQueryOptions = <
 };
 
 export type GetOntologiesQueryResult = NonNullable<Awaited<ReturnType<typeof getOntologies>>>;
-export type GetOntologiesQueryError = ErrorType<unknown>;
+export type GetOntologiesQueryError = ErrorType<RateLimitedResponse>;
 
 /**
  * List every ontology family/country currently published in this API.
@@ -250,7 +258,7 @@ export type GetOntologiesQueryError = ErrorType<unknown>;
  */
 export function useGetOntologies<
   TData = Awaited<ReturnType<typeof getOntologies>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOntologies>>, TError, TData>> &
@@ -274,7 +282,7 @@ export function useGetOntologies<
  */
 export function useGetOntologies<
   TData = Awaited<ReturnType<typeof getOntologies>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOntologies>>, TError, TData>> &
@@ -298,7 +306,7 @@ export function useGetOntologies<
  */
 export function useGetOntologies<
   TData = Awaited<ReturnType<typeof getOntologies>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOntologies>>, TError, TData>>;
@@ -314,7 +322,7 @@ export function useGetOntologies<
  */
 export function useGetOntologies<
   TData = Awaited<ReturnType<typeof getOntologies>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOntologies>>, TError, TData>>;
@@ -356,7 +364,16 @@ export const postOntologiesPublish = (
 export const getPostOntologiesPublishMutationKey = () => ['postOntologiesPublish'] as const;
 
 export const getPostOntologiesPublishMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -395,12 +412,30 @@ export type PostOntologiesPublishMutationResult = NonNullable<
   Awaited<ReturnType<typeof postOntologiesPublish>>
 >;
 export type PostOntologiesPublishMutationBody = BodyType<OntologyPublishRequest>;
-export type PostOntologiesPublishMutationError = ErrorType<HTTPValidationError>;
+export type PostOntologiesPublishMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesPublishMutationVariables = { data: BodyType<OntologyPublishRequest> };
 
 /** @summary Publish Ontology */
 export const usePostOntologiesPublish = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -440,13 +475,13 @@ export const getGetOntologiesSyncSourceQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesSyncSource>>,
-    ErrorType<unknown>
+    ErrorType<RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesSyncSourceQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesSyncSource>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(options?: {
   query?: Partial<
     UseQueryOptions<Awaited<ReturnType<typeof getOntologiesSyncSource>>, TError, TData>
@@ -471,7 +506,7 @@ export const getGetOntologiesSyncSourceQueryOptions = <
 export type GetOntologiesSyncSourceQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesSyncSource>>
 >;
-export type GetOntologiesSyncSourceQueryError = ErrorType<unknown>;
+export type GetOntologiesSyncSourceQueryError = ErrorType<RateLimitedResponse>;
 
 /**
  * The public registry this API syncs from by default (no credentials needed to read it).
@@ -479,7 +514,7 @@ export type GetOntologiesSyncSourceQueryError = ErrorType<unknown>;
  */
 export function useGetOntologiesSyncSource<
   TData = Awaited<ReturnType<typeof getOntologiesSyncSource>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options: {
     query: Partial<
@@ -505,7 +540,7 @@ export function useGetOntologiesSyncSource<
  */
 export function useGetOntologiesSyncSource<
   TData = Awaited<ReturnType<typeof getOntologiesSyncSource>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<
@@ -531,7 +566,7 @@ export function useGetOntologiesSyncSource<
  */
 export function useGetOntologiesSyncSource<
   TData = Awaited<ReturnType<typeof getOntologiesSyncSource>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<
@@ -549,7 +584,7 @@ export function useGetOntologiesSyncSource<
  */
 export function useGetOntologiesSyncSource<
   TData = Awaited<ReturnType<typeof getOntologiesSyncSource>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<
@@ -594,7 +629,16 @@ export const postOntologiesSyncPreview = (
 export const getPostOntologiesSyncPreviewMutationKey = () => ['postOntologiesSyncPreview'] as const;
 
 export const getPostOntologiesSyncPreviewMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -635,7 +679,16 @@ export type PostOntologiesSyncPreviewMutationResult = NonNullable<
 export type PostOntologiesSyncPreviewMutationBody =
   | BodyType<OntologySyncRequest | null>
   | undefined;
-export type PostOntologiesSyncPreviewMutationError = ErrorType<HTTPValidationError>;
+export type PostOntologiesSyncPreviewMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesSyncPreviewMutationVariables = {
   data?: BodyType<OntologySyncRequest | null>;
 };
@@ -645,7 +698,16 @@ export type PostOntologiesSyncPreviewMutationVariables = {
  * @summary Preview Ontology Sync
  */
 export const usePostOntologiesSyncPreview = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -693,7 +755,16 @@ export const postOntologiesSync = (
 export const getPostOntologiesSyncMutationKey = () => ['postOntologiesSync'] as const;
 
 export const getPostOntologiesSyncMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -732,7 +803,16 @@ export type PostOntologiesSyncMutationResult = NonNullable<
   Awaited<ReturnType<typeof postOntologiesSync>>
 >;
 export type PostOntologiesSyncMutationBody = BodyType<OntologySyncRequest | null> | undefined;
-export type PostOntologiesSyncMutationError = ErrorType<HTTPValidationError>;
+export type PostOntologiesSyncMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesSyncMutationVariables = { data?: BodyType<OntologySyncRequest | null> };
 
 /**
@@ -742,7 +822,19 @@ export type PostOntologiesSyncMutationVariables = { data?: BodyType<OntologySync
  * Use ``selections`` to sync specific ``family/country/version`` items, or ``dry_run`` to preview.
  * @summary Sync Ontologies
  */
-export const usePostOntologiesSync = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostOntologiesSync = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postOntologiesSync>>,
@@ -785,7 +877,16 @@ export const postOntologiesSyncJobs = (
 export const getPostOntologiesSyncJobsMutationKey = () => ['postOntologiesSyncJobs'] as const;
 
 export const getPostOntologiesSyncJobsMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -824,7 +925,16 @@ export type PostOntologiesSyncJobsMutationResult = NonNullable<
   Awaited<ReturnType<typeof postOntologiesSyncJobs>>
 >;
 export type PostOntologiesSyncJobsMutationBody = BodyType<OntologySyncRequest | null> | undefined;
-export type PostOntologiesSyncJobsMutationError = ErrorType<HTTPValidationError>;
+export type PostOntologiesSyncJobsMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesSyncJobsMutationVariables = {
   data?: BodyType<OntologySyncRequest | null>;
 };
@@ -834,7 +944,16 @@ export type PostOntologiesSyncJobsMutationVariables = {
  * @summary Start Ontology Sync Job
  */
 export const usePostOntologiesSyncJobs = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -864,7 +983,7 @@ export const getOntologiesSyncJobsByJobId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologySyncJobResponse>(
-    { url: `/ontologies/sync/jobs/${jobId}`, method: 'GET', signal },
+    { url: `/ontologies/sync/jobs/${encodeURIComponent(String(jobId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -874,13 +993,27 @@ export const getGetOntologiesSyncJobsByJobIdQueryKey = (jobId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesSyncJobsByJobId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetOntologiesSyncJobsByJobIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesSyncJobsByJobId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   jobId: string,
   options?: {
@@ -911,12 +1044,26 @@ export const getGetOntologiesSyncJobsByJobIdQueryOptions = <
 export type GetOntologiesSyncJobsByJobIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesSyncJobsByJobId>>
 >;
-export type GetOntologiesSyncJobsByJobIdQueryError = ErrorType<HTTPValidationError>;
+export type GetOntologiesSyncJobsByJobIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Ontology Sync Job */
 export function useGetOntologiesSyncJobsByJobId<
   TData = Awaited<ReturnType<typeof getOntologiesSyncJobsByJobId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   jobId: string,
   options: {
@@ -940,7 +1087,14 @@ export function useGetOntologiesSyncJobsByJobId<
 /** @summary Get Ontology Sync Job */
 export function useGetOntologiesSyncJobsByJobId<
   TData = Awaited<ReturnType<typeof getOntologiesSyncJobsByJobId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   jobId: string,
   options?: {
@@ -964,7 +1118,14 @@ export function useGetOntologiesSyncJobsByJobId<
 /** @summary Get Ontology Sync Job */
 export function useGetOntologiesSyncJobsByJobId<
   TData = Awaited<ReturnType<typeof getOntologiesSyncJobsByJobId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   jobId: string,
   options?: {
@@ -980,7 +1141,14 @@ export function useGetOntologiesSyncJobsByJobId<
 /** @summary Get Ontology Sync Job */
 export function useGetOntologiesSyncJobsByJobId<
   TData = Awaited<ReturnType<typeof getOntologiesSyncJobsByJobId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   jobId: string,
   options?: {
@@ -1026,7 +1194,16 @@ export const getPostOntologiesConversionsDictionaryJsonToTtlMutationKey = () =>
   ['postOntologiesConversionsDictionaryJsonToTtl'] as const;
 
 export const getPostOntologiesConversionsDictionaryJsonToTtlMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1066,15 +1243,32 @@ export type PostOntologiesConversionsDictionaryJsonToTtlMutationResult = NonNull
 >;
 export type PostOntologiesConversionsDictionaryJsonToTtlMutationBody =
   BodyType<OntologyDictionaryConversionRequest>;
-export type PostOntologiesConversionsDictionaryJsonToTtlMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostOntologiesConversionsDictionaryJsonToTtlMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesConversionsDictionaryJsonToTtlMutationVariables = {
   data: BodyType<OntologyDictionaryConversionRequest>;
 };
 
 /** @summary Convert Dictionary Json To Ttl */
 export const usePostOntologiesConversionsDictionaryJsonToTtl = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1116,13 +1310,25 @@ export const getGetOntologiesCandidatesDictionariesQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesCandidatesDictionaries>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetOntologiesCandidatesDictionariesQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionaries>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<
     UseQueryOptions<Awaited<ReturnType<typeof getOntologiesCandidatesDictionaries>>, TError, TData>
@@ -1153,12 +1359,24 @@ export const getGetOntologiesCandidatesDictionariesQueryOptions = <
 export type GetOntologiesCandidatesDictionariesQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesCandidatesDictionaries>>
 >;
-export type GetOntologiesCandidatesDictionariesQueryError = ErrorType<unknown>;
+export type GetOntologiesCandidatesDictionariesQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary List Dictionary Candidates */
 export function useGetOntologiesCandidatesDictionaries<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionaries>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<
@@ -1189,7 +1407,13 @@ export function useGetOntologiesCandidatesDictionaries<
 /** @summary List Dictionary Candidates */
 export function useGetOntologiesCandidatesDictionaries<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionaries>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1220,7 +1444,13 @@ export function useGetOntologiesCandidatesDictionaries<
 /** @summary List Dictionary Candidates */
 export function useGetOntologiesCandidatesDictionaries<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionaries>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1243,7 +1473,13 @@ export function useGetOntologiesCandidatesDictionaries<
 /** @summary List Dictionary Candidates */
 export function useGetOntologiesCandidatesDictionaries<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionaries>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1300,7 +1536,16 @@ export const getPostOntologiesCandidatesDictionariesMutationKey = () =>
   ['postOntologiesCandidatesDictionaries'] as const;
 
 export const getPostOntologiesCandidatesDictionariesMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1340,14 +1585,32 @@ export type PostOntologiesCandidatesDictionariesMutationResult = NonNullable<
 >;
 export type PostOntologiesCandidatesDictionariesMutationBody =
   BodyType<OntologyDictionaryCandidateCreateRequest>;
-export type PostOntologiesCandidatesDictionariesMutationError = ErrorType<HTTPValidationError>;
+export type PostOntologiesCandidatesDictionariesMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesCandidatesDictionariesMutationVariables = {
   data: BodyType<OntologyDictionaryCandidateCreateRequest>;
 };
 
 /** @summary Create Dictionary Candidate */
 export const usePostOntologiesCandidatesDictionaries = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1377,7 +1640,11 @@ export const getOntologiesCandidatesDictionariesByCandidateId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryCandidateResponse>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}`, method: 'GET', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -1389,13 +1656,27 @@ export const getGetOntologiesCandidatesDictionariesByCandidateIdQueryKey = (
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetOntologiesCandidatesDictionariesByCandidateIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1441,13 +1722,26 @@ export const getGetOntologiesCandidatesDictionariesByCandidateIdQueryOptions = <
 export type GetOntologiesCandidatesDictionariesByCandidateIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateId>>
 >;
-export type GetOntologiesCandidatesDictionariesByCandidateIdQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesCandidatesDictionariesByCandidateIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Dictionary Candidate */
 export function useGetOntologiesCandidatesDictionariesByCandidateId<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options: {
@@ -1479,7 +1773,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateId<
 /** @summary Get Dictionary Candidate */
 export function useGetOntologiesCandidatesDictionariesByCandidateId<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1511,7 +1812,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateId<
 /** @summary Get Dictionary Candidate */
 export function useGetOntologiesCandidatesDictionariesByCandidateId<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1535,7 +1843,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateId<
 /** @summary Get Dictionary Candidate */
 export function useGetOntologiesCandidatesDictionariesByCandidateId<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1580,8 +1895,12 @@ export const deleteOntologiesCandidatesDictionariesByCandidateId = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<DeleteOntologiesCandidatesDictionariesByCandidateId200>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}`, method: 'DELETE', signal },
+  return apiRequest<OntologyDictionaryCandidateDeleteResponse>(
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}`,
+      method: 'DELETE',
+      signal,
+    },
     options,
   );
 };
@@ -1590,7 +1909,14 @@ export const getDeleteOntologiesCandidatesDictionariesByCandidateIdMutationKey =
   ['deleteOntologiesCandidatesDictionariesByCandidateId'] as const;
 
 export const getDeleteOntologiesCandidatesDictionariesByCandidateIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1629,15 +1955,28 @@ export type DeleteOntologiesCandidatesDictionariesByCandidateIdMutationResult = 
   Awaited<ReturnType<typeof deleteOntologiesCandidatesDictionariesByCandidateId>>
 >;
 
-export type DeleteOntologiesCandidatesDictionariesByCandidateIdMutationError =
-  ErrorType<HTTPValidationError>;
+export type DeleteOntologiesCandidatesDictionariesByCandidateIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteOntologiesCandidatesDictionariesByCandidateIdMutationVariables = {
   candidateId: string;
 };
 
 /** @summary Delete Dictionary Candidate */
 export const useDeleteOntologiesCandidatesDictionariesByCandidateId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1670,7 +2009,11 @@ export const getOntologiesCandidatesDictionariesByCandidateIdSummary = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryCandidateSummaryResponse>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}/summary`, method: 'GET', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/summary`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -1682,13 +2025,27 @@ export const getGetOntologiesCandidatesDictionariesByCandidateIdSummaryQueryKey 
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdSummary>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetOntologiesCandidatesDictionariesByCandidateIdSummaryQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdSummary>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1734,13 +2091,26 @@ export const getGetOntologiesCandidatesDictionariesByCandidateIdSummaryQueryOpti
 export type GetOntologiesCandidatesDictionariesByCandidateIdSummaryQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdSummary>>
 >;
-export type GetOntologiesCandidatesDictionariesByCandidateIdSummaryQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesCandidatesDictionariesByCandidateIdSummaryQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Dictionary Candidate Summary */
 export function useGetOntologiesCandidatesDictionariesByCandidateIdSummary<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdSummary>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options: {
@@ -1772,7 +2142,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateIdSummary<
 /** @summary Get Dictionary Candidate Summary */
 export function useGetOntologiesCandidatesDictionariesByCandidateIdSummary<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdSummary>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1804,7 +2181,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateIdSummary<
 /** @summary Get Dictionary Candidate Summary */
 export function useGetOntologiesCandidatesDictionariesByCandidateIdSummary<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdSummary>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1828,7 +2212,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateIdSummary<
 /** @summary Get Dictionary Candidate Summary */
 export function useGetOntologiesCandidatesDictionariesByCandidateIdSummary<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdSummary>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1873,8 +2264,12 @@ export const getOntologiesCandidatesDictionariesByCandidateIdJson = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}/json`, method: 'GET', signal },
+  return apiRequest<GetOntologiesCandidatesDictionariesByCandidateIdJson200>(
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/json`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -1886,13 +2281,27 @@ export const getGetOntologiesCandidatesDictionariesByCandidateIdJsonQueryKey = (
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdJson>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetOntologiesCandidatesDictionariesByCandidateIdJsonQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -1938,13 +2347,26 @@ export const getGetOntologiesCandidatesDictionariesByCandidateIdJsonQueryOptions
 export type GetOntologiesCandidatesDictionariesByCandidateIdJsonQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdJson>>
 >;
-export type GetOntologiesCandidatesDictionariesByCandidateIdJsonQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesCandidatesDictionariesByCandidateIdJsonQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Download Dictionary Candidate Json */
 export function useGetOntologiesCandidatesDictionariesByCandidateIdJson<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options: {
@@ -1976,7 +2398,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateIdJson<
 /** @summary Download Dictionary Candidate Json */
 export function useGetOntologiesCandidatesDictionariesByCandidateIdJson<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -2008,7 +2437,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateIdJson<
 /** @summary Download Dictionary Candidate Json */
 export function useGetOntologiesCandidatesDictionariesByCandidateIdJson<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -2032,7 +2468,14 @@ export function useGetOntologiesCandidatesDictionariesByCandidateIdJson<
 /** @summary Download Dictionary Candidate Json */
 export function useGetOntologiesCandidatesDictionariesByCandidateIdJson<
   TData = Awaited<ReturnType<typeof getOntologiesCandidatesDictionariesByCandidateIdJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   candidateId: string,
   options?: {
@@ -2078,7 +2521,11 @@ export const postOntologiesCandidatesDictionariesByCandidateIdValidate = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryValidationReport>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}/validate`, method: 'POST', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/validate`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };
@@ -2087,7 +2534,16 @@ export const getPostOntologiesCandidatesDictionariesByCandidateIdValidateMutatio
   ['postOntologiesCandidatesDictionariesByCandidateIdValidate'] as const;
 
 export const getPostOntologiesCandidatesDictionariesByCandidateIdValidateMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -2126,15 +2582,32 @@ export type PostOntologiesCandidatesDictionariesByCandidateIdValidateMutationRes
   Awaited<ReturnType<typeof postOntologiesCandidatesDictionariesByCandidateIdValidate>>
 >;
 
-export type PostOntologiesCandidatesDictionariesByCandidateIdValidateMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostOntologiesCandidatesDictionariesByCandidateIdValidateMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesCandidatesDictionariesByCandidateIdValidateMutationVariables = {
   candidateId: string;
 };
 
 /** @summary Validate Dictionary Candidate */
 export const usePostOntologiesCandidatesDictionariesByCandidateIdValidate = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -2167,7 +2640,11 @@ export const postOntologiesCandidatesDictionariesByCandidateIdConvert = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyDictionaryConversionResponse>(
-    { url: `/ontologies/candidates/dictionaries/${candidateId}/convert`, method: 'POST', signal },
+    {
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/convert`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };
@@ -2176,7 +2653,16 @@ export const getPostOntologiesCandidatesDictionariesByCandidateIdConvertMutation
   ['postOntologiesCandidatesDictionariesByCandidateIdConvert'] as const;
 
 export const getPostOntologiesCandidatesDictionariesByCandidateIdConvertMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -2215,15 +2701,32 @@ export type PostOntologiesCandidatesDictionariesByCandidateIdConvertMutationResu
   Awaited<ReturnType<typeof postOntologiesCandidatesDictionariesByCandidateIdConvert>>
 >;
 
-export type PostOntologiesCandidatesDictionariesByCandidateIdConvertMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostOntologiesCandidatesDictionariesByCandidateIdConvertMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesCandidatesDictionariesByCandidateIdConvertMutationVariables = {
   candidateId: string;
 };
 
 /** @summary Convert Dictionary Candidate */
 export const usePostOntologiesCandidatesDictionariesByCandidateIdConvert = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -2258,7 +2761,7 @@ export const postOntologiesCandidatesDictionariesByCandidateIdPublish = (
 ) => {
   return apiRequest<OntologyDictionaryConversionResponse>(
     {
-      url: `/ontologies/candidates/dictionaries/${candidateId}/publish`,
+      url: `/ontologies/candidates/dictionaries/${encodeURIComponent(String(candidateId))}/publish`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: ontologyDictionaryCandidatePublishRequest,
@@ -2272,7 +2775,16 @@ export const getPostOntologiesCandidatesDictionariesByCandidateIdPublishMutation
   ['postOntologiesCandidatesDictionariesByCandidateIdPublish'] as const;
 
 export const getPostOntologiesCandidatesDictionariesByCandidateIdPublishMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -2316,8 +2828,16 @@ export type PostOntologiesCandidatesDictionariesByCandidateIdPublishMutationResu
 >;
 export type PostOntologiesCandidatesDictionariesByCandidateIdPublishMutationBody =
   BodyType<OntologyDictionaryCandidatePublishRequest>;
-export type PostOntologiesCandidatesDictionariesByCandidateIdPublishMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostOntologiesCandidatesDictionariesByCandidateIdPublishMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostOntologiesCandidatesDictionariesByCandidateIdPublishMutationVariables = {
   candidateId: string;
   data: BodyType<OntologyDictionaryCandidatePublishRequest>;
@@ -2325,7 +2845,16 @@ export type PostOntologiesCandidatesDictionariesByCandidateIdPublishMutationVari
 
 /** @summary Publish Dictionary Candidate */
 export const usePostOntologiesCandidatesDictionariesByCandidateIdPublish = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -2361,7 +2890,7 @@ export const deleteOntologiesByOntologyFamilyByCountryVersionsByVersion = (
 ) => {
   return apiRequest<OntologyDeleteResponse>(
     {
-      url: `/ontologies/${ontologyFamily}/${country}/versions/${version}`,
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/${encodeURIComponent(String(version))}`,
       method: 'DELETE',
       signal,
     },
@@ -2373,7 +2902,14 @@ export const getDeleteOntologiesByOntologyFamilyByCountryVersionsByVersionMutati
   ['deleteOntologiesByOntologyFamilyByCountryVersionsByVersion'] as const;
 
 export const getDeleteOntologiesByOntologyFamilyByCountryVersionsByVersionMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -2417,8 +2953,14 @@ export type DeleteOntologiesByOntologyFamilyByCountryVersionsByVersionMutationRe
   Awaited<ReturnType<typeof deleteOntologiesByOntologyFamilyByCountryVersionsByVersion>>
 >;
 
-export type DeleteOntologiesByOntologyFamilyByCountryVersionsByVersionMutationError =
-  ErrorType<HTTPValidationError>;
+export type DeleteOntologiesByOntologyFamilyByCountryVersionsByVersionMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteOntologiesByOntologyFamilyByCountryVersionsByVersionMutationVariables = {
   ontologyFamily: string;
   country: string;
@@ -2427,7 +2969,14 @@ export type DeleteOntologiesByOntologyFamilyByCountryVersionsByVersionMutationVa
 
 /** @summary Delete Ontology Version */
 export const useDeleteOntologiesByOntologyFamilyByCountryVersionsByVersion = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -2462,7 +3011,11 @@ export const getOntologiesByOntologyFamilyByCountryVersionsByVersion = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyVersionFetchResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}/versions/${version}`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/${encodeURIComponent(String(version))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -2476,13 +3029,13 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionQueryKey 
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersion>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersion>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2546,13 +3099,14 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionQueryOpti
 export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersion>>
 >;
-export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary Fetch Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersion<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersion>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2586,7 +3140,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersion<
 /** @summary Fetch Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersion<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersion>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2620,7 +3174,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersion<
 /** @summary Fetch Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersion<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersion>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2646,7 +3200,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersion<
 /** @summary Fetch Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersion<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersion>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2697,7 +3251,11 @@ export const getOntologiesByOntologyFamilyByCountry = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologySummaryResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -2710,13 +3268,13 @@ export const getGetOntologiesByOntologyFamilyByCountryQueryKey = (
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountry>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesByOntologyFamilyByCountryQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountry>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2767,12 +3325,14 @@ export const getGetOntologiesByOntologyFamilyByCountryQueryOptions = <
 export type GetOntologiesByOntologyFamilyByCountryQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountry>>
 >;
-export type GetOntologiesByOntologyFamilyByCountryQueryError = ErrorType<HTTPValidationError>;
+export type GetOntologiesByOntologyFamilyByCountryQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary Get Ontology Summary */
 export function useGetOntologiesByOntologyFamilyByCountry<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountry>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2805,7 +3365,7 @@ export function useGetOntologiesByOntologyFamilyByCountry<
 /** @summary Get Ontology Summary */
 export function useGetOntologiesByOntologyFamilyByCountry<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountry>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2838,7 +3398,7 @@ export function useGetOntologiesByOntologyFamilyByCountry<
 /** @summary Get Ontology Summary */
 export function useGetOntologiesByOntologyFamilyByCountry<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountry>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2863,7 +3423,7 @@ export function useGetOntologiesByOntologyFamilyByCountry<
 /** @summary Get Ontology Summary */
 export function useGetOntologiesByOntologyFamilyByCountry<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountry>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2912,7 +3472,11 @@ export const getOntologiesByOntologyFamilyByCountryVersions = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyVersionListResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}/versions`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -2925,13 +3489,13 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsQueryKey = (
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersions>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesByOntologyFamilyByCountryVersionsQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersions>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2982,13 +3546,14 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsQueryOptions = <
 export type GetOntologiesByOntologyFamilyByCountryVersionsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersions>>
 >;
-export type GetOntologiesByOntologyFamilyByCountryVersionsQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesByOntologyFamilyByCountryVersionsQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary List Ontology Versions */
 export function useGetOntologiesByOntologyFamilyByCountryVersions<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersions>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3021,7 +3586,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersions<
 /** @summary List Ontology Versions */
 export function useGetOntologiesByOntologyFamilyByCountryVersions<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersions>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3054,7 +3619,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersions<
 /** @summary List Ontology Versions */
 export function useGetOntologiesByOntologyFamilyByCountryVersions<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersions>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3079,7 +3644,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersions<
 /** @summary List Ontology Versions */
 export function useGetOntologiesByOntologyFamilyByCountryVersions<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersions>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3128,7 +3693,11 @@ export const getOntologiesByOntologyFamilyByCountryVersionsLatest = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyVersionFetchResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}/versions/latest`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/latest`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -3141,13 +3710,13 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsLatestQueryKey = (
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsLatest>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesByOntologyFamilyByCountryVersionsLatestQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsLatest>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3203,13 +3772,14 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsLatestQueryOptions
 export type GetOntologiesByOntologyFamilyByCountryVersionsLatestQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsLatest>>
 >;
-export type GetOntologiesByOntologyFamilyByCountryVersionsLatestQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesByOntologyFamilyByCountryVersionsLatestQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary Fetch Latest Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsLatest<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsLatest>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3242,7 +3812,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsLatest<
 /** @summary Fetch Latest Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsLatest<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsLatest>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3275,7 +3845,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsLatest<
 /** @summary Fetch Latest Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsLatest<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsLatest>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3300,7 +3870,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsLatest<
 /** @summary Fetch Latest Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsLatest<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsLatest>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3349,7 +3919,11 @@ export const getOntologiesByOntologyFamilyByCountryVersionsStable = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<OntologyVersionFetchResponse>(
-    { url: `/ontologies/${ontologyFamily}/${country}/versions/stable`, method: 'GET', signal },
+    {
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/stable`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -3362,13 +3936,13 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsStableQueryKey = (
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsStable>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesByOntologyFamilyByCountryVersionsStableQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsStable>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3424,13 +3998,14 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsStableQueryOptions
 export type GetOntologiesByOntologyFamilyByCountryVersionsStableQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsStable>>
 >;
-export type GetOntologiesByOntologyFamilyByCountryVersionsStableQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesByOntologyFamilyByCountryVersionsStableQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary Fetch Stable Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsStable<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsStable>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3463,7 +4038,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsStable<
 /** @summary Fetch Stable Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsStable<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsStable>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3496,7 +4071,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsStable<
 /** @summary Fetch Stable Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsStable<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsStable>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3521,7 +4096,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsStable<
 /** @summary Fetch Stable Ontology Version */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsStable<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsStable>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3572,7 +4147,7 @@ export const getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary = (
 ) => {
   return apiRequest<OntologyVersionSummaryResponse>(
     {
-      url: `/ontologies/${ontologyFamily}/${country}/versions/${version}/summary`,
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/${encodeURIComponent(String(version))}/summary`,
       method: 'GET',
       signal,
     },
@@ -3591,7 +4166,7 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionSummaryQu
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
@@ -3599,7 +4174,7 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionSummaryQu
   TData = Awaited<
     ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3663,15 +4238,16 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionSummaryQu
 export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionSummaryQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary>>
 >;
-export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionSummaryQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionSummaryQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary Fetch Ontology Version Summary */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionSummary<
   TData = Awaited<
     ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3709,7 +4285,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionSummar
   TData = Awaited<
     ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3747,7 +4323,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionSummar
   TData = Awaited<
     ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3775,7 +4351,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionSummar
   TData = Awaited<
     ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionSummary>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3829,7 +4405,7 @@ export const getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl = (
 ) => {
   return apiRequest<string>(
     {
-      url: `/ontologies/${ontologyFamily}/${country}/versions/${version}/ttl`,
+      url: `/ontologies/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/versions/${encodeURIComponent(String(version))}/ttl`,
       method: 'GET',
       signal,
     },
@@ -3846,13 +4422,13 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtlQueryK
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
 export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtlQueryOptions = <
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3916,13 +4492,14 @@ export const getGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtlQueryO
 export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionTtlQueryResult = NonNullable<
   Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl>>
 >;
-export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionTtlQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetOntologiesByOntologyFamilyByCountryVersionsByVersionTtlQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary Fetch Ontology Ttl */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtl<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3956,7 +4533,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtl<
 /** @summary Fetch Ontology Ttl */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtl<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3990,7 +4567,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtl<
 /** @summary Fetch Ontology Ttl */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtl<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -4016,7 +4593,7 @@ export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtl<
 /** @summary Fetch Ontology Ttl */
 export function useGetOntologiesByOntologyFamilyByCountryVersionsByVersionTtl<
   TData = Awaited<ReturnType<typeof getOntologiesByOntologyFamilyByCountryVersionsByVersionTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,

@@ -23,7 +23,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType, BodyType } from '../http';
 import type {
+  ConflictResponse,
+  ForbiddenResponse,
   HTTPValidationError,
+  InsufficientStorageResponse,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
   RuleBuilderExportRuleElementsResponse,
   RuleBuilderWorkspaceBatchDeleteRequest,
   RuleBuilderWorkspaceBatchDeleteResponse,
@@ -33,6 +38,8 @@ import type {
   RuleBuilderWorkspaceListResponse,
   RuleBuilderWorkspaceResponse,
   RuleBuilderWorkspaceUpdateRequest,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
 } from './api.schemas';
 
 import { apiRequest } from '../http';
@@ -72,13 +79,25 @@ export const getGetRulebuilderWorkspacesQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulebuilderWorkspaces>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulebuilderWorkspacesQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspaces>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<
     UseQueryOptions<Awaited<ReturnType<typeof getRulebuilderWorkspaces>>, TError, TData>
@@ -103,12 +122,24 @@ export const getGetRulebuilderWorkspacesQueryOptions = <
 export type GetRulebuilderWorkspacesQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRulebuilderWorkspaces>>
 >;
-export type GetRulebuilderWorkspacesQueryError = ErrorType<unknown>;
+export type GetRulebuilderWorkspacesQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary List Workspaces */
 export function useGetRulebuilderWorkspaces<
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspaces>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<
@@ -131,7 +162,13 @@ export function useGetRulebuilderWorkspaces<
 /** @summary List Workspaces */
 export function useGetRulebuilderWorkspaces<
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspaces>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -154,7 +191,13 @@ export function useGetRulebuilderWorkspaces<
 /** @summary List Workspaces */
 export function useGetRulebuilderWorkspaces<
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspaces>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -169,7 +212,13 @@ export function useGetRulebuilderWorkspaces<
 /** @summary List Workspaces */
 export function useGetRulebuilderWorkspaces<
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspaces>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -213,7 +262,16 @@ export const postRulebuilderWorkspaces = (
 export const getPostRulebuilderWorkspacesMutationKey = () => ['postRulebuilderWorkspaces'] as const;
 
 export const getPostRulebuilderWorkspacesMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -252,14 +310,32 @@ export type PostRulebuilderWorkspacesMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulebuilderWorkspaces>>
 >;
 export type PostRulebuilderWorkspacesMutationBody = BodyType<RuleBuilderWorkspaceCreateRequest>;
-export type PostRulebuilderWorkspacesMutationError = ErrorType<HTTPValidationError>;
+export type PostRulebuilderWorkspacesMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulebuilderWorkspacesMutationVariables = {
   data: BodyType<RuleBuilderWorkspaceCreateRequest>;
 };
 
 /** @summary Create Workspace */
 export const usePostRulebuilderWorkspaces = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -291,7 +367,7 @@ export const postRulebuilderRulesByRuleIdWorkspace = (
 ) => {
   return apiRequest<RuleBuilderWorkspaceResponse>(
     {
-      url: `/rulebuilder/rules/${ruleId}/workspace`,
+      url: `/rulebuilder/rules/${encodeURIComponent(String(ruleId))}/workspace`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: ruleBuilderWorkspaceFromRuleRequest,
@@ -305,7 +381,16 @@ export const getPostRulebuilderRulesByRuleIdWorkspaceMutationKey = () =>
   ['postRulebuilderRulesByRuleIdWorkspace'] as const;
 
 export const getPostRulebuilderRulesByRuleIdWorkspaceMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -345,7 +430,16 @@ export type PostRulebuilderRulesByRuleIdWorkspaceMutationResult = NonNullable<
 >;
 export type PostRulebuilderRulesByRuleIdWorkspaceMutationBody =
   BodyType<RuleBuilderWorkspaceFromRuleRequest>;
-export type PostRulebuilderRulesByRuleIdWorkspaceMutationError = ErrorType<HTTPValidationError>;
+export type PostRulebuilderRulesByRuleIdWorkspaceMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulebuilderRulesByRuleIdWorkspaceMutationVariables = {
   ruleId: string;
   data: BodyType<RuleBuilderWorkspaceFromRuleRequest>;
@@ -353,7 +447,16 @@ export type PostRulebuilderRulesByRuleIdWorkspaceMutationVariables = {
 
 /** @summary Create Workspace From Rule */
 export const usePostRulebuilderRulesByRuleIdWorkspace = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -385,7 +488,7 @@ export const putRulebuilderWorkspacesByWorkspaceId = (
 ) => {
   return apiRequest<RuleBuilderWorkspaceResponse>(
     {
-      url: `/rulebuilder/workspaces/${workspaceId}`,
+      url: `/rulebuilder/workspaces/${encodeURIComponent(String(workspaceId))}`,
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       data: ruleBuilderWorkspaceUpdateRequest,
@@ -399,7 +502,16 @@ export const getPutRulebuilderWorkspacesByWorkspaceIdMutationKey = () =>
   ['putRulebuilderWorkspacesByWorkspaceId'] as const;
 
 export const getPutRulebuilderWorkspacesByWorkspaceIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -439,7 +551,16 @@ export type PutRulebuilderWorkspacesByWorkspaceIdMutationResult = NonNullable<
 >;
 export type PutRulebuilderWorkspacesByWorkspaceIdMutationBody =
   BodyType<RuleBuilderWorkspaceUpdateRequest>;
-export type PutRulebuilderWorkspacesByWorkspaceIdMutationError = ErrorType<HTTPValidationError>;
+export type PutRulebuilderWorkspacesByWorkspaceIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PutRulebuilderWorkspacesByWorkspaceIdMutationVariables = {
   workspaceId: string;
   data: BodyType<RuleBuilderWorkspaceUpdateRequest>;
@@ -447,7 +568,16 @@ export type PutRulebuilderWorkspacesByWorkspaceIdMutationVariables = {
 
 /** @summary Update Workspace */
 export const usePutRulebuilderWorkspacesByWorkspaceId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -477,7 +607,11 @@ export const getRulebuilderWorkspacesByWorkspaceId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleBuilderWorkspaceResponse>(
-    { url: `/rulebuilder/workspaces/${workspaceId}`, method: 'GET', signal },
+    {
+      url: `/rulebuilder/workspaces/${encodeURIComponent(String(workspaceId))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -487,13 +621,27 @@ export const getGetRulebuilderWorkspacesByWorkspaceIdQueryKey = (workspaceId: st
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulebuilderWorkspacesByWorkspaceId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulebuilderWorkspacesByWorkspaceIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspacesByWorkspaceId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   workspaceId: string,
   options?: {
@@ -537,12 +685,26 @@ export const getGetRulebuilderWorkspacesByWorkspaceIdQueryOptions = <
 export type GetRulebuilderWorkspacesByWorkspaceIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRulebuilderWorkspacesByWorkspaceId>>
 >;
-export type GetRulebuilderWorkspacesByWorkspaceIdQueryError = ErrorType<HTTPValidationError>;
+export type GetRulebuilderWorkspacesByWorkspaceIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Workspace */
 export function useGetRulebuilderWorkspacesByWorkspaceId<
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspacesByWorkspaceId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   workspaceId: string,
   options: {
@@ -574,7 +736,14 @@ export function useGetRulebuilderWorkspacesByWorkspaceId<
 /** @summary Get Workspace */
 export function useGetRulebuilderWorkspacesByWorkspaceId<
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspacesByWorkspaceId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   workspaceId: string,
   options?: {
@@ -606,7 +775,14 @@ export function useGetRulebuilderWorkspacesByWorkspaceId<
 /** @summary Get Workspace */
 export function useGetRulebuilderWorkspacesByWorkspaceId<
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspacesByWorkspaceId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   workspaceId: string,
   options?: {
@@ -630,7 +806,14 @@ export function useGetRulebuilderWorkspacesByWorkspaceId<
 /** @summary Get Workspace */
 export function useGetRulebuilderWorkspacesByWorkspaceId<
   TData = Awaited<ReturnType<typeof getRulebuilderWorkspacesByWorkspaceId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   workspaceId: string,
   options?: {
@@ -673,7 +856,11 @@ export const deleteRulebuilderWorkspacesByWorkspaceId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleBuilderWorkspaceDeleteResponse>(
-    { url: `/rulebuilder/workspaces/${workspaceId}`, method: 'DELETE', signal },
+    {
+      url: `/rulebuilder/workspaces/${encodeURIComponent(String(workspaceId))}`,
+      method: 'DELETE',
+      signal,
+    },
     options,
   );
 };
@@ -682,7 +869,14 @@ export const getDeleteRulebuilderWorkspacesByWorkspaceIdMutationKey = () =>
   ['deleteRulebuilderWorkspacesByWorkspaceId'] as const;
 
 export const getDeleteRulebuilderWorkspacesByWorkspaceIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -721,12 +915,26 @@ export type DeleteRulebuilderWorkspacesByWorkspaceIdMutationResult = NonNullable
   Awaited<ReturnType<typeof deleteRulebuilderWorkspacesByWorkspaceId>>
 >;
 
-export type DeleteRulebuilderWorkspacesByWorkspaceIdMutationError = ErrorType<HTTPValidationError>;
+export type DeleteRulebuilderWorkspacesByWorkspaceIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteRulebuilderWorkspacesByWorkspaceIdMutationVariables = { workspaceId: string };
 
 /** @summary Delete Workspace */
 export const useDeleteRulebuilderWorkspacesByWorkspaceId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -774,7 +982,16 @@ export const getPostRulebuilderWorkspacesDeleteBatchMutationKey = () =>
   ['postRulebuilderWorkspacesDeleteBatch'] as const;
 
 export const getPostRulebuilderWorkspacesDeleteBatchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -814,14 +1031,32 @@ export type PostRulebuilderWorkspacesDeleteBatchMutationResult = NonNullable<
 >;
 export type PostRulebuilderWorkspacesDeleteBatchMutationBody =
   BodyType<RuleBuilderWorkspaceBatchDeleteRequest>;
-export type PostRulebuilderWorkspacesDeleteBatchMutationError = ErrorType<HTTPValidationError>;
+export type PostRulebuilderWorkspacesDeleteBatchMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulebuilderWorkspacesDeleteBatchMutationVariables = {
   data: BodyType<RuleBuilderWorkspaceBatchDeleteRequest>;
 };
 
 /** @summary Delete Workspaces */
 export const usePostRulebuilderWorkspacesDeleteBatch = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -851,7 +1086,11 @@ export const postRulebuilderWorkspacesByWorkspaceIdExportRuleElements = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleBuilderExportRuleElementsResponse>(
-    { url: `/rulebuilder/workspaces/${workspaceId}/export-rule-elements`, method: 'POST', signal },
+    {
+      url: `/rulebuilder/workspaces/${encodeURIComponent(String(workspaceId))}/export-rule-elements`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };
@@ -860,7 +1099,16 @@ export const getPostRulebuilderWorkspacesByWorkspaceIdExportRuleElementsMutation
   ['postRulebuilderWorkspacesByWorkspaceIdExportRuleElements'] as const;
 
 export const getPostRulebuilderWorkspacesByWorkspaceIdExportRuleElementsMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -899,15 +1147,32 @@ export type PostRulebuilderWorkspacesByWorkspaceIdExportRuleElementsMutationResu
   Awaited<ReturnType<typeof postRulebuilderWorkspacesByWorkspaceIdExportRuleElements>>
 >;
 
-export type PostRulebuilderWorkspacesByWorkspaceIdExportRuleElementsMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostRulebuilderWorkspacesByWorkspaceIdExportRuleElementsMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulebuilderWorkspacesByWorkspaceIdExportRuleElementsMutationVariables = {
   workspaceId: string;
 };
 
 /** @summary Export Workspace Rule Elements */
 export const usePostRulebuilderWorkspacesByWorkspaceIdExportRuleElements = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {

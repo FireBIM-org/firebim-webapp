@@ -749,6 +749,23 @@ export interface CheckSimpleRunResponse {
   questions?: CheckQuestion[];
 }
 
+export interface CheckSolverInfo {
+  mode: string;
+  description: string;
+  implemented: boolean;
+}
+
+/**
+ * GET /checks/health: the check modes and solvers this API offers.
+ */
+export interface ChecksHealthResponse {
+  status: string;
+  graph_uri_example: string;
+  modes: string[];
+  default_solver: string;
+  solvers: CheckSolverInfo[];
+}
+
 export interface ClientSecret {
   client_secret: string;
 }
@@ -902,6 +919,43 @@ export interface HTTPValidationError {
   detail?: ValidationError[];
 }
 
+export type HealthResponseChecks = { [key: string]: string };
+
+/**
+ * Body of /health and /readyz (documentation only: the routes return it as a JSONResponse).
+ */
+export interface HealthResponse {
+  status: string;
+  checks: HealthResponseChecks;
+}
+
+/**
+ * An IDS file's metadata (GET /ids-files and GET /ids-files/{id}).
+ */
+export interface IdsFileSummary {
+  id: string;
+  filename: string;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+/**
+ * POST /ids-files: the file is stored.
+ */
+export interface IdsFileUploadResponse {
+  id: string;
+}
+
+/**
+ * POST /ifc-models/{id}/data-payload: what was stored.
+ */
+export interface IfcDataPayloadResponse {
+  message: string;
+  entity_count: number;
+  property_count: number;
+  quantity_count: number;
+}
+
 export type IfcEntityCreateAttributes = { [key: string]: unknown };
 
 export interface IfcEntityCreate {
@@ -911,6 +965,38 @@ export interface IfcEntityCreate {
   name?: string | null;
   attributes?: IfcEntityCreateAttributes;
   parentId?: string | null;
+}
+
+/**
+ * One IFC model's metadata (GET /ifc-models/{id}).
+ */
+export interface IfcModelDetail {
+  id: string;
+  filename: string;
+  created_at: string;
+  updated_at?: string | null;
+  status: string;
+  task_id?: string | null;
+}
+
+/**
+ * An IFC model in the current user's list (GET /ifc-models).
+ */
+export interface IfcModelSummary {
+  id: string;
+  filename: string;
+  created_at: string;
+  updated_at?: string | null;
+  status: string;
+}
+
+/**
+ * POST /ifc-models: the model is stored and queued for processing.
+ */
+export interface IfcModelUploadResponse {
+  id: string;
+  task_id?: string | null;
+  status: string;
 }
 
 export interface IfcPropertyCreate {
@@ -2106,6 +2192,11 @@ export interface OntologyDictionaryCandidateCreateRequest {
   source_resource_filename?: string | null;
 }
 
+export interface OntologyDictionaryCandidateDeleteResponse {
+  deleted: boolean;
+  candidate_id: string;
+}
+
 export interface OntologyDictionaryCandidateSummary {
   id: string;
   name: string;
@@ -2459,10 +2550,47 @@ export interface Organization {
   is_org_admin: boolean;
 }
 
-export type RuleAssembleCompileResponseRule = { [key: string]: unknown } | null;
+export type RuleJsonElementConfig = { [key: string]: unknown };
+
+/**
+ * A rule element inside a rule the API returns. Keys beyond the payload fields, such as the decompiler's
+ * node_type, are passed through.
+ */
+export interface RuleJsonElement {
+  id: string;
+  element_type?: string;
+  target_class?: string | null;
+  property_path?: string | null;
+  operator?: string | null;
+  value?: unknown | null;
+  /** derive elements only: expression written to property_path (see app.rules.expressions) */
+  expression?: string | null;
+  true_path?: string | null;
+  false_path?: string | null;
+  unknown_path?: string | null;
+  label?: string | null;
+  config?: RuleJsonElementConfig;
+  [key: string]: unknown;
+}
+
+export type RuleJsonSource = { [key: string]: unknown } | null;
+
+/**
+ * A rule as the API returns it (decompiled, assembled or edited): RuleDraft's fields, with `entry` unset when
+ * the stored rule names none. Other keys are passed through.
+ */
+export interface RuleJson {
+  id: string;
+  entry?: string | null;
+  elements?: RuleJsonElement[];
+  title?: string | null;
+  description?: string | null;
+  source?: RuleJsonSource;
+  [key: string]: unknown;
+}
 
 export interface RuleAssembleCompileResponse {
-  rule?: RuleAssembleCompileResponseRule;
+  rule?: RuleJson | null;
   rule_id: string;
   element_count?: number;
   ttl?: string;
@@ -2490,12 +2618,10 @@ export interface RuleAssembleRequest {
   validate?: boolean;
 }
 
-export type RuleAssembleResponseRule = { [key: string]: unknown } | null;
-
 export type RuleAssembleResponseOpenBranchesItem = { [key: string]: unknown };
 
 export interface RuleAssembleResponse {
-  rule?: RuleAssembleResponseRule;
+  rule?: RuleJson | null;
   element_count?: number;
   complete?: boolean;
   open?: boolean;
@@ -2668,23 +2794,19 @@ export interface RuleConnectRequest {
   target_id: string;
 }
 
-export type RuleConnectResponseRule = { [key: string]: unknown };
-
 export interface RuleConnectResponse {
   updated: boolean;
   overwritten: boolean;
   previous_target_id?: string | null;
-  rule: RuleConnectResponseRule;
+  rule: RuleJson;
 }
 
 export interface RuleDecompileRequest {
   ttl: string;
 }
 
-export type RuleDecompileResponseRule = { [key: string]: unknown } | null;
-
 export interface RuleDecompileResponse {
-  rule?: RuleDecompileResponseRule;
+  rule?: RuleJson | null;
   success?: boolean;
   error?: string | null;
   message?: string | null;
@@ -2710,12 +2832,10 @@ export interface RuleDisconnectRequest {
   branch: string;
 }
 
-export type RuleDisconnectResponseRule = { [key: string]: unknown };
-
 export interface RuleDisconnectResponse {
   updated: boolean;
   previous_target_id?: string | null;
-  rule: RuleDisconnectResponseRule;
+  rule: RuleJson;
 }
 
 export interface RuleElementDeleteRequest {
@@ -2830,12 +2950,10 @@ export interface RuleFetchRequest {
   rule_id: string;
 }
 
-export type RuleFetchResponseRule = { [key: string]: unknown } | null;
-
 export interface RuleFetchResponse {
   graph_uri: string;
   ttl?: string;
-  rule?: RuleFetchResponseRule;
+  rule?: RuleJson | null;
   success?: boolean;
   error?: string | null;
   message?: string | null;
@@ -2849,13 +2967,11 @@ export interface RuleForceEndRequest {
   label_prefix?: string;
 }
 
-export type RuleForceEndResponseRule = { [key: string]: unknown };
-
 export interface RuleForceEndResponse {
   updated: boolean;
   filled_count: number;
   created_node_ids: string[];
-  rule: RuleForceEndResponseRule;
+  rule: RuleJson;
 }
 
 export interface RuleListItem {
@@ -2995,6 +3111,16 @@ export interface RuleValidateResponse {
   fallback?: boolean;
 }
 
+/**
+ * GET /rules/health: the rule builder works (it built a test rule element).
+ */
+export interface RulesHealthResponse {
+  status: string;
+  rule_element_id: string;
+  target?: string | null;
+  operator?: string | null;
+}
+
 export type ScopeTier = (typeof ScopeTier)[keyof typeof ScopeTier];
 
 export const ScopeTier = {
@@ -3122,6 +3248,134 @@ export interface User {
   scopes: string[];
 }
 
+/**
+ * Machine-readable error code of an `ApiError`. New codes may be added.
+ */
+export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
+
+export const ApiErrorCode = {
+  ACCOUNT_NOT_LINKED: 'ACCOUNT_NOT_LINKED',
+  ADMIN_ACCOUNT: 'ADMIN_ACCOUNT',
+  ADMIN_SCOPE_REQUIRED: 'ADMIN_SCOPE_REQUIRED',
+  ALREADY_APPROVED: 'ALREADY_APPROVED',
+  APPROVAL_SCOPE: 'APPROVAL_SCOPE',
+  APP_SUSPENDED: 'APP_SUSPENDED',
+  APP_USER_CAP_REACHED: 'APP_USER_CAP_REACHED',
+  AUTH_SERVER_CONFLICT: 'AUTH_SERVER_CONFLICT',
+  AUTH_SERVER_FORBIDDEN: 'AUTH_SERVER_FORBIDDEN',
+  AUTH_SERVER_NOT_CONFIGURED: 'AUTH_SERVER_NOT_CONFIGURED',
+  AUTH_SERVER_NOT_FOUND: 'AUTH_SERVER_NOT_FOUND',
+  AUTH_SERVER_REJECTED: 'AUTH_SERVER_REJECTED',
+  AUTH_SERVER_UNAVAILABLE: 'AUTH_SERVER_UNAVAILABLE',
+  CANNOT_DEACTIVATE_SELF: 'CANNOT_DEACTIVATE_SELF',
+  CLIENT_MISMATCH: 'CLIENT_MISMATCH',
+  CLIENT_SUSPENDED: 'CLIENT_SUSPENDED',
+  CLIENT_TYPE_MISMATCH: 'CLIENT_TYPE_MISMATCH',
+  CONFUSABLE_NAME: 'CONFUSABLE_NAME',
+  FIRST_PARTY_ONLY: 'FIRST_PARTY_ONLY',
+  FIRST_PARTY_SCOPE: 'FIRST_PARTY_SCOPE',
+  FORBIDDEN: 'FORBIDDEN',
+  INACTIVE_USER: 'INACTIVE_USER',
+  INCOMPLETE_REQUEST: 'INCOMPLETE_REQUEST',
+  INSUFFICIENT_SCOPE: 'INSUFFICIENT_SCOPE',
+  INVALID_CLIENT_METADATA: 'INVALID_CLIENT_METADATA',
+  INVALID_JWKS: 'INVALID_JWKS',
+  JUSTIFICATION_MISSING: 'JUSTIFICATION_MISSING',
+  JUSTIFICATION_REQUIRED: 'JUSTIFICATION_REQUIRED',
+  LOOPBACK_REDIRECT: 'LOOPBACK_REDIRECT',
+  NOT_AN_APPROVAL_SCOPE: 'NOT_AN_APPROVAL_SCOPE',
+  NOT_FOUND: 'NOT_FOUND',
+  NOT_ORG_ADMIN: 'NOT_ORG_ADMIN',
+  NOT_ORG_MEMBER: 'NOT_ORG_MEMBER',
+  NOT_PENDING: 'NOT_PENDING',
+  NOT_SUSPENDED: 'NOT_SUSPENDED',
+  NO_ROUTED_DOMAIN: 'NO_ROUTED_DOMAIN',
+  OWNER_INACTIVE: 'OWNER_INACTIVE',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  PUBLIC_CLIENT: 'PUBLIC_CLIENT',
+  RATE_LIMITED: 'RATE_LIMITED',
+  REAUTH_REQUIRED: 'REAUTH_REQUIRED',
+  RECONCILE_FAILED: 'RECONCILE_FAILED',
+  RECONCILE_IN_PROGRESS: 'RECONCILE_IN_PROGRESS',
+  SCOPE_NOT_REQUESTED: 'SCOPE_NOT_REQUESTED',
+  STALE_REVIEW: 'STALE_REVIEW',
+  STEP_UP_REQUIRED: 'STEP_UP_REQUIRED',
+  STORAGE_ACCOUNTING_UNAVAILABLE: 'STORAGE_ACCOUNTING_UNAVAILABLE',
+  STORAGE_LIMIT_EXCEEDED: 'STORAGE_LIMIT_EXCEEDED',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  UNKNOWN_SCOPE: 'UNKNOWN_SCOPE',
+  UNREGISTERED_CLIENT: 'UNREGISTERED_CLIENT',
+  UNREGISTERED_SERVICE_ACCOUNT: 'UNREGISTERED_SERVICE_ACCOUNT',
+  USER_QUOTA_EXCEEDED: 'USER_QUOTA_EXCEEDED',
+  USE_ACCOUNT_CONSOLE: 'USE_ACCOUNT_CONSOLE',
+  WRONG_AUTH_METHOD: 'WRONG_AUTH_METHOD',
+} as const;
+
+/**
+ * Error body of the API. `code` is set on the errors listed in `ApiErrorCode`; some errors add fields of their own.
+ */
+export interface ApiError {
+  /** Human-readable message */
+  detail: string;
+  code?: ApiErrorCode;
+  [key: string]: unknown;
+}
+
+/**
+ * A 422 body: FastAPI's validation error, or an `ApiError` with a string `detail`.
+ */
+export type ValidationOrApiError = HTTPValidationError | ApiError;
+
+/**
+ * Missing, invalid or expired access token or DPoP proof (`UNAUTHORIZED`): renew the token or sign in again. `REAUTH_REQUIRED`: the company sign-in is older than the API allows; renewing the token does not help, sign in through the company again within `max_age` seconds (also in the body). RFC 9470 challenge in `WWW-Authenticate`.
+ */
+export type UnauthorizedResponse = ApiError;
+
+/**
+ * The token may not do this: a missing scope (`INSUFFICIENT_SCOPE`, with `WWW-Authenticate`), a suspended or unregistered client or service account, an inactive owner, the user cap of an unreviewed app (`APP_USER_CAP_REACHED`), or a code specific to the operation.
+ */
+export type ForbiddenResponse = ApiError;
+
+/**
+ * Not found (`NOT_FOUND` or `AUTH_SERVER_NOT_FOUND`)
+ */
+export type NotFoundResponse = ApiError;
+
+/**
+ * `ACCOUNT_NOT_LINKED`: the sign-in is not linked to its FireBIM account, retrying does not help. Other codes are specific to the operation.
+ */
+export type ConflictResponse = ApiError;
+
+/**
+ * Request body too large (`PAYLOAD_TOO_LARGE`)
+ */
+export type PayloadTooLargeResponse = ApiError;
+
+/**
+ * Rate limit exceeded (`RATE_LIMITED`); retry after `Retry-After` seconds
+ */
+export type RateLimitedResponse = ApiError;
+
+/**
+ * The request does not match the schema (`HTTPValidationError`, `detail` is a list), or the API refused its content (`ApiError`, `detail` is a string and `code` says why)
+ */
+export type ValidationOrApiErrorResponse = ValidationOrApiError;
+
+/**
+ * The authorization server refused the API's request (`AUTH_SERVER_FORBIDDEN`), or another upstream failed
+ */
+export type BadGatewayResponse = ApiError;
+
+/**
+ * Not done, retry later: the authorization server cannot be reached (`AUTH_SERVER_UNAVAILABLE`) or is not configured (`AUTH_SERVER_NOT_CONFIGURED`), or storage accounting is unavailable (`STORAGE_ACCOUNTING_UNAVAILABLE`). `Retry-After`, when set, says how long to wait.
+ */
+export type ServiceUnavailableResponse = ApiError;
+
+/**
+ * Storage limit or user quota reached (`STORAGE_LIMIT_EXCEEDED`, `USER_QUOTA_EXCEEDED`); nothing was written
+ */
+export type InsufficientStorageResponse = ApiError;
+
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsParams = {
   kind?: string | null;
   search?: string | null;
@@ -3136,6 +3390,28 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsParams = {
   is_predefined_type?: boolean | null;
 };
 
+export type PostLexiconProfilesBody = {
+  /** @minLength 1 */
+  ontology_family?: string;
+  /** @minLength 2 */
+  country: string;
+  /** @minLength 2 */
+  version?: string;
+  selected_ontologies?: LexiconSelectedOntology[];
+  canonical_target_ontology?: LexiconSelectedOntology | null;
+  rule_id?: string | null;
+  rule_ids?: string[];
+  rule?: RuleDraft | null;
+  rules?: RuleDraft[];
+  /** Optional stored building graph: when given, the response also says which of the profile's requirements that graph can satisfy (graph_coverage), without saving the profile first */
+  graph_id?: string | null;
+  name?: string | null;
+  description?: string | null;
+  keywords?: string[];
+  profile?: LexiconExecutionProfile | null;
+  rule_profiles?: LexiconExecutionProfile[];
+};
+
 export type GetLexiconProfilesParams = {
   search?: string | null;
   ontology_family?: string | null;
@@ -3143,7 +3419,18 @@ export type GetLexiconProfilesParams = {
   rule_id?: string | null;
 };
 
-export type DeleteOntologiesCandidatesDictionariesByCandidateId200 = { [key: string]: unknown };
+export type PutLexiconProfilesByProfileIdBody = {
+  name?: string | null;
+  description?: string | null;
+  keywords?: string[] | null;
+  selected_ontologies?: LexiconSelectedOntology[] | null;
+  canonical_target_ontology?: LexiconSelectedOntology | null;
+  rule_ids?: string[] | null;
+  profile?: LexiconExecutionProfile | null;
+  rule_profiles?: LexiconExecutionProfile[] | null;
+};
+
+export type GetOntologiesCandidatesDictionariesByCandidateIdJson200 = { [key: string]: unknown };
 
 export type GetRulesByRuleIdTermsParams = {
   /** When true, the primary `value` fields use the local name after # or the final path segment. */

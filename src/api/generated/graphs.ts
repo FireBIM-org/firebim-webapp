@@ -23,6 +23,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType, BodyType } from '../http';
 import type {
+  ConflictResponse,
+  ForbiddenResponse,
   GraphAnswersRequest,
   GraphAnswersResponse,
   GraphDeleteResponse,
@@ -34,6 +36,11 @@ import type {
   GraphSchemaExtractResponse,
   GraphsHealthResponse,
   HTTPValidationError,
+  InsufficientStorageResponse,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
 } from './api.schemas';
 
 import { apiRequest } from '../http';
@@ -73,13 +80,13 @@ export const getGetGraphsHealthQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getGraphsHealth>>,
-    ErrorType<unknown>
+    ErrorType<RateLimitedResponse>
   >;
 };
 
 export const getGetGraphsHealthQueryOptions = <
   TData = Awaited<ReturnType<typeof getGraphsHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphsHealth>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -99,12 +106,12 @@ export const getGetGraphsHealthQueryOptions = <
 };
 
 export type GetGraphsHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getGraphsHealth>>>;
-export type GetGraphsHealthQueryError = ErrorType<unknown>;
+export type GetGraphsHealthQueryError = ErrorType<RateLimitedResponse>;
 
 /** @summary Graphs Health */
 export function useGetGraphsHealth<
   TData = Awaited<ReturnType<typeof getGraphsHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphsHealth>>, TError, TData>> &
@@ -125,7 +132,7 @@ export function useGetGraphsHealth<
 /** @summary Graphs Health */
 export function useGetGraphsHealth<
   TData = Awaited<ReturnType<typeof getGraphsHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphsHealth>>, TError, TData>> &
@@ -146,7 +153,7 @@ export function useGetGraphsHealth<
 /** @summary Graphs Health */
 export function useGetGraphsHealth<
   TData = Awaited<ReturnType<typeof getGraphsHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphsHealth>>, TError, TData>>;
@@ -159,7 +166,7 @@ export function useGetGraphsHealth<
 /** @summary Graphs Health */
 export function useGetGraphsHealth<
   TData = Awaited<ReturnType<typeof getGraphsHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphsHealth>>, TError, TData>>;
@@ -190,13 +197,25 @@ export const getGetGraphsQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getGraphs>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetGraphsQueryOptions = <
   TData = Awaited<ReturnType<typeof getGraphs>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphs>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -216,12 +235,24 @@ export const getGetGraphsQueryOptions = <
 };
 
 export type GetGraphsQueryResult = NonNullable<Awaited<ReturnType<typeof getGraphs>>>;
-export type GetGraphsQueryError = ErrorType<unknown>;
+export type GetGraphsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary List Graphs */
 export function useGetGraphs<
   TData = Awaited<ReturnType<typeof getGraphs>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphs>>, TError, TData>> &
@@ -242,7 +273,13 @@ export function useGetGraphs<
 /** @summary List Graphs */
 export function useGetGraphs<
   TData = Awaited<ReturnType<typeof getGraphs>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphs>>, TError, TData>> &
@@ -263,7 +300,13 @@ export function useGetGraphs<
 /** @summary List Graphs */
 export function useGetGraphs<
   TData = Awaited<ReturnType<typeof getGraphs>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphs>>, TError, TData>>;
@@ -276,7 +319,13 @@ export function useGetGraphs<
 /** @summary List Graphs */
 export function useGetGraphs<
   TData = Awaited<ReturnType<typeof getGraphs>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getGraphs>>, TError, TData>>;
@@ -318,7 +367,16 @@ export const postGraphsPublish = (
 export const getPostGraphsPublishMutationKey = () => ['postGraphsPublish'] as const;
 
 export const getPostGraphsPublishMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -357,11 +415,32 @@ export type PostGraphsPublishMutationResult = NonNullable<
   Awaited<ReturnType<typeof postGraphsPublish>>
 >;
 export type PostGraphsPublishMutationBody = BodyType<GraphPublishRequest>;
-export type PostGraphsPublishMutationError = ErrorType<HTTPValidationError>;
+export type PostGraphsPublishMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostGraphsPublishMutationVariables = { data: BodyType<GraphPublishRequest> };
 
 /** @summary Publish Graph */
-export const usePostGraphsPublish = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostGraphsPublish = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postGraphsPublish>>,
@@ -395,7 +474,7 @@ export const postGraphsByGraphIdAnswers = (
 ) => {
   return apiRequest<GraphAnswersResponse>(
     {
-      url: `/graphs/${graphId}/answers`,
+      url: `/graphs/${encodeURIComponent(String(graphId))}/answers`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: graphAnswersRequest,
@@ -409,7 +488,16 @@ export const getPostGraphsByGraphIdAnswersMutationKey = () =>
   ['postGraphsByGraphIdAnswers'] as const;
 
 export const getPostGraphsByGraphIdAnswersMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -448,7 +536,16 @@ export type PostGraphsByGraphIdAnswersMutationResult = NonNullable<
   Awaited<ReturnType<typeof postGraphsByGraphIdAnswers>>
 >;
 export type PostGraphsByGraphIdAnswersMutationBody = BodyType<GraphAnswersRequest>;
-export type PostGraphsByGraphIdAnswersMutationError = ErrorType<HTTPValidationError>;
+export type PostGraphsByGraphIdAnswersMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostGraphsByGraphIdAnswersMutationVariables = {
   graphId: string;
   data: BodyType<GraphAnswersRequest>;
@@ -462,7 +559,16 @@ export type PostGraphsByGraphIdAnswersMutationVariables = {
  * @summary Answer Graph
  */
 export const usePostGraphsByGraphIdAnswers = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -492,7 +598,7 @@ export const deleteGraphsByGraphId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<GraphDeleteResponse>(
-    { url: `/graphs/${graphId}`, method: 'DELETE', signal },
+    { url: `/graphs/${encodeURIComponent(String(graphId))}`, method: 'DELETE', signal },
     options,
   );
 };
@@ -500,7 +606,14 @@ export const deleteGraphsByGraphId = (
 export const getDeleteGraphsByGraphIdMutationKey = () => ['deleteGraphsByGraphId'] as const;
 
 export const getDeleteGraphsByGraphIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -539,12 +652,26 @@ export type DeleteGraphsByGraphIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteGraphsByGraphId>>
 >;
 
-export type DeleteGraphsByGraphIdMutationError = ErrorType<HTTPValidationError>;
+export type DeleteGraphsByGraphIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteGraphsByGraphIdMutationVariables = { graphId: string };
 
 /** @summary Delete Graph */
 export const useDeleteGraphsByGraphId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -574,7 +701,7 @@ export const getGraphsByGraphId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<GraphFetchResponse>(
-    { url: `/graphs/${graphId}`, method: 'GET', signal },
+    { url: `/graphs/${encodeURIComponent(String(graphId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -584,13 +711,27 @@ export const getGetGraphsByGraphIdQueryKey = (graphId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getGraphsByGraphId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetGraphsByGraphIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getGraphsByGraphId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   graphId: string,
   options?: {
@@ -618,12 +759,26 @@ export const getGetGraphsByGraphIdQueryOptions = <
 export type GetGraphsByGraphIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getGraphsByGraphId>>
 >;
-export type GetGraphsByGraphIdQueryError = ErrorType<HTTPValidationError>;
+export type GetGraphsByGraphIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Fetch Graph */
 export function useGetGraphsByGraphId<
   TData = Awaited<ReturnType<typeof getGraphsByGraphId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   graphId: string,
   options: {
@@ -645,7 +800,14 @@ export function useGetGraphsByGraphId<
 /** @summary Fetch Graph */
 export function useGetGraphsByGraphId<
   TData = Awaited<ReturnType<typeof getGraphsByGraphId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   graphId: string,
   options?: {
@@ -669,7 +831,14 @@ export function useGetGraphsByGraphId<
 /** @summary Fetch Graph */
 export function useGetGraphsByGraphId<
   TData = Awaited<ReturnType<typeof getGraphsByGraphId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   graphId: string,
   options?: {
@@ -683,7 +852,14 @@ export function useGetGraphsByGraphId<
 /** @summary Fetch Graph */
 export function useGetGraphsByGraphId<
   TData = Awaited<ReturnType<typeof getGraphsByGraphId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   graphId: string,
   options?: {
@@ -726,7 +902,16 @@ export const postGraphsExtractSchema = (
 export const getPostGraphsExtractSchemaMutationKey = () => ['postGraphsExtractSchema'] as const;
 
 export const getPostGraphsExtractSchemaMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -765,14 +950,32 @@ export type PostGraphsExtractSchemaMutationResult = NonNullable<
   Awaited<ReturnType<typeof postGraphsExtractSchema>>
 >;
 export type PostGraphsExtractSchemaMutationBody = BodyType<GraphSchemaExtractRequest>;
-export type PostGraphsExtractSchemaMutationError = ErrorType<HTTPValidationError>;
+export type PostGraphsExtractSchemaMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostGraphsExtractSchemaMutationVariables = {
   data: BodyType<GraphSchemaExtractRequest>;
 };
 
 /** @summary Extract Graph Schema */
 export const usePostGraphsExtractSchema = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {

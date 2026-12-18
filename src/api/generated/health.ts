@@ -19,7 +19,7 @@ import type {
 import { useQuery } from '@tanstack/react-query';
 
 import type { ErrorType } from '../http';
-import type { GetLivez200 } from './api.schemas';
+import type { GetLivez200, HealthResponse } from './api.schemas';
 
 import { apiRequest } from '../http';
 
@@ -176,7 +176,7 @@ export function useGetLivez<
  * @summary Readyz
  */
 export const getReadyz = (options?: SecondParameter<typeof apiRequest>, signal?: AbortSignal) => {
-  return apiRequest<unknown>({ url: `/readyz`, method: 'GET', signal }, options);
+  return apiRequest<HealthResponse>({ url: `/readyz`, method: 'GET', signal }, options);
 };
 
 export const getGetReadyzQueryKey = () => {
@@ -184,13 +184,13 @@ export const getGetReadyzQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getReadyz>>,
-    ErrorType<void>
+    ErrorType<HealthResponse>
   >;
 };
 
 export const getGetReadyzQueryOptions = <
   TData = Awaited<ReturnType<typeof getReadyz>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadyz>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -210,7 +210,7 @@ export const getGetReadyzQueryOptions = <
 };
 
 export type GetReadyzQueryResult = NonNullable<Awaited<ReturnType<typeof getReadyz>>>;
-export type GetReadyzQueryError = ErrorType<void>;
+export type GetReadyzQueryError = ErrorType<HealthResponse>;
 
 /**
  * Readiness: the database and object storage are reachable. The authorization server and Celery are deliberately
@@ -219,7 +219,7 @@ export type GetReadyzQueryError = ErrorType<void>;
  */
 export function useGetReadyz<
   TData = Awaited<ReturnType<typeof getReadyz>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadyz>>, TError, TData>> &
@@ -244,7 +244,7 @@ export function useGetReadyz<
  */
 export function useGetReadyz<
   TData = Awaited<ReturnType<typeof getReadyz>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadyz>>, TError, TData>> &
@@ -269,7 +269,7 @@ export function useGetReadyz<
  */
 export function useGetReadyz<
   TData = Awaited<ReturnType<typeof getReadyz>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadyz>>, TError, TData>>;
@@ -286,7 +286,7 @@ export function useGetReadyz<
  */
 export function useGetReadyz<
   TData = Awaited<ReturnType<typeof getReadyz>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReadyz>>, TError, TData>>;
@@ -309,7 +309,7 @@ export function useGetReadyz<
  * @summary Health
  */
 export const getHealth = (options?: SecondParameter<typeof apiRequest>, signal?: AbortSignal) => {
-  return apiRequest<unknown>({ url: `/health`, method: 'GET', signal }, options);
+  return apiRequest<HealthResponse>({ url: `/health`, method: 'GET', signal }, options);
 };
 
 export const getGetHealthQueryKey = () => {
@@ -317,13 +317,13 @@ export const getGetHealthQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getHealth>>,
-    ErrorType<void>
+    ErrorType<HealthResponse>
   >;
 };
 
 export const getGetHealthQueryOptions = <
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -343,12 +343,12 @@ export const getGetHealthQueryOptions = <
 };
 
 export type GetHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getHealth>>>;
-export type GetHealthQueryError = ErrorType<void>;
+export type GetHealthQueryError = ErrorType<HealthResponse>;
 
 /** @summary Health */
 export function useGetHealth<
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>> &
@@ -369,7 +369,7 @@ export function useGetHealth<
 /** @summary Health */
 export function useGetHealth<
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>> &
@@ -390,7 +390,7 @@ export function useGetHealth<
 /** @summary Health */
 export function useGetHealth<
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
@@ -403,7 +403,7 @@ export function useGetHealth<
 /** @summary Health */
 export function useGetHealth<
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<void>,
+  TError = ErrorType<HealthResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;

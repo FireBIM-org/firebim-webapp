@@ -24,8 +24,19 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ErrorType, BodyType } from '../http';
 import type {
   BodyUploadModelIfcModelsPost,
+  ConflictResponse,
+  ForbiddenResponse,
   HTTPValidationError,
+  IfcDataPayloadResponse,
+  IfcModelDetail,
+  IfcModelSummary,
+  IfcModelUploadResponse,
   IfcSqlDataUpload,
+  InsufficientStorageResponse,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
 } from './api.schemas';
 
 import { apiRequest } from '../http';
@@ -55,7 +66,7 @@ export const getIfcModels = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/ifc-models`, method: 'GET', signal }, options);
+  return apiRequest<IfcModelSummary[]>({ url: `/ifc-models`, method: 'GET', signal }, options);
 };
 
 export const getGetIfcModelsQueryKey = () => {
@@ -63,13 +74,25 @@ export const getGetIfcModelsQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getIfcModels>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetIfcModelsQueryOptions = <
   TData = Awaited<ReturnType<typeof getIfcModels>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIfcModels>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -89,7 +112,13 @@ export const getGetIfcModelsQueryOptions = <
 };
 
 export type GetIfcModelsQueryResult = NonNullable<Awaited<ReturnType<typeof getIfcModels>>>;
-export type GetIfcModelsQueryError = ErrorType<unknown>;
+export type GetIfcModelsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Get all IFC models belonging to the current user.
@@ -97,7 +126,13 @@ export type GetIfcModelsQueryError = ErrorType<unknown>;
  */
 export function useGetIfcModels<
   TData = Awaited<ReturnType<typeof getIfcModels>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIfcModels>>, TError, TData>> &
@@ -121,7 +156,13 @@ export function useGetIfcModels<
  */
 export function useGetIfcModels<
   TData = Awaited<ReturnType<typeof getIfcModels>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIfcModels>>, TError, TData>> &
@@ -145,7 +186,13 @@ export function useGetIfcModels<
  */
 export function useGetIfcModels<
   TData = Awaited<ReturnType<typeof getIfcModels>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIfcModels>>, TError, TData>>;
@@ -161,7 +208,13 @@ export function useGetIfcModels<
  */
 export function useGetIfcModels<
   TData = Awaited<ReturnType<typeof getIfcModels>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIfcModels>>, TError, TData>>;
@@ -192,7 +245,7 @@ export const postIfcModels = (
   const formData = new FormData();
   formData.append(`file`, bodyUploadModelIfcModelsPost.file);
 
-  return apiRequest<unknown>(
+  return apiRequest<IfcModelUploadResponse>(
     {
       url: `/ifc-models`,
       method: 'POST',
@@ -207,7 +260,16 @@ export const postIfcModels = (
 export const getPostIfcModelsMutationKey = () => ['postIfcModels'] as const;
 
 export const getPostIfcModelsMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -244,14 +306,35 @@ export const getPostIfcModelsMutationOptions = <
 
 export type PostIfcModelsMutationResult = NonNullable<Awaited<ReturnType<typeof postIfcModels>>>;
 export type PostIfcModelsMutationBody = BodyType<BodyUploadModelIfcModelsPost>;
-export type PostIfcModelsMutationError = ErrorType<HTTPValidationError>;
+export type PostIfcModelsMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostIfcModelsMutationVariables = { data: BodyType<BodyUploadModelIfcModelsPost> };
 
 /**
  * Upload an IFC-STEP file, save to S3, and queue it for processing.
  * @summary Upload Model
  */
-export const usePostIfcModels = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostIfcModels = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postIfcModels>>,
@@ -279,7 +362,10 @@ export const getIfcModelsById = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/ifc-models/${id}`, method: 'GET', signal }, options);
+  return apiRequest<IfcModelDetail>(
+    { url: `/ifc-models/${encodeURIComponent(String(id))}`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetIfcModelsByIdQueryKey = (id: string) => {
@@ -287,13 +373,27 @@ export const getGetIfcModelsByIdQueryKey = (id: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getIfcModelsById>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetIfcModelsByIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getIfcModelsById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -319,7 +419,14 @@ export const getGetIfcModelsByIdQueryOptions = <
 };
 
 export type GetIfcModelsByIdQueryResult = NonNullable<Awaited<ReturnType<typeof getIfcModelsById>>>;
-export type GetIfcModelsByIdQueryError = ErrorType<HTTPValidationError>;
+export type GetIfcModelsByIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Get metadata for an IFC model by its ID.
@@ -327,7 +434,14 @@ export type GetIfcModelsByIdQueryError = ErrorType<HTTPValidationError>;
  */
 export function useGetIfcModelsById<
   TData = Awaited<ReturnType<typeof getIfcModelsById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options: {
@@ -352,7 +466,14 @@ export function useGetIfcModelsById<
  */
 export function useGetIfcModelsById<
   TData = Awaited<ReturnType<typeof getIfcModelsById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -377,7 +498,14 @@ export function useGetIfcModelsById<
  */
 export function useGetIfcModelsById<
   TData = Awaited<ReturnType<typeof getIfcModelsById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -394,7 +522,14 @@ export function useGetIfcModelsById<
  */
 export function useGetIfcModelsById<
   TData = Awaited<ReturnType<typeof getIfcModelsById>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -423,13 +558,23 @@ export const deleteIfcModelsById = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<void>({ url: `/ifc-models/${id}`, method: 'DELETE', signal }, options);
+  return apiRequest<void>(
+    { url: `/ifc-models/${encodeURIComponent(String(id))}`, method: 'DELETE', signal },
+    options,
+  );
 };
 
 export const getDeleteIfcModelsByIdMutationKey = () => ['deleteIfcModelsById'] as const;
 
 export const getDeleteIfcModelsByIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -468,14 +613,31 @@ export type DeleteIfcModelsByIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteIfcModelsById>>
 >;
 
-export type DeleteIfcModelsByIdMutationError = ErrorType<HTTPValidationError>;
+export type DeleteIfcModelsByIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteIfcModelsByIdMutationVariables = { id: string };
 
 /**
  * Delete an IFC model, its related data in DB, and its files in S3.
  * @summary Delete Model
  */
-export const useDeleteIfcModelsById = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const useDeleteIfcModelsById = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof deleteIfcModelsById>>,
@@ -503,7 +665,15 @@ export const getIfcModelsByIdDownload = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/ifc-models/${id}/download`, method: 'GET', signal }, options);
+  return apiRequest<Blob>(
+    {
+      url: `/ifc-models/${encodeURIComponent(String(id))}/download`,
+      method: 'GET',
+      responseType: 'blob',
+      signal,
+    },
+    options,
+  );
 };
 
 export const getGetIfcModelsByIdDownloadQueryKey = (id: string) => {
@@ -511,13 +681,27 @@ export const getGetIfcModelsByIdDownloadQueryKey = (id: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getIfcModelsByIdDownload>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetIfcModelsByIdDownloadQueryOptions = <
   TData = Awaited<ReturnType<typeof getIfcModelsByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -548,7 +732,14 @@ export const getGetIfcModelsByIdDownloadQueryOptions = <
 export type GetIfcModelsByIdDownloadQueryResult = NonNullable<
   Awaited<ReturnType<typeof getIfcModelsByIdDownload>>
 >;
-export type GetIfcModelsByIdDownloadQueryError = ErrorType<HTTPValidationError>;
+export type GetIfcModelsByIdDownloadQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /**
  * Download an IFC-STEP file by its ID.
@@ -556,7 +747,14 @@ export type GetIfcModelsByIdDownloadQueryError = ErrorType<HTTPValidationError>;
  */
 export function useGetIfcModelsByIdDownload<
   TData = Awaited<ReturnType<typeof getIfcModelsByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options: {
@@ -583,7 +781,14 @@ export function useGetIfcModelsByIdDownload<
  */
 export function useGetIfcModelsByIdDownload<
   TData = Awaited<ReturnType<typeof getIfcModelsByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -610,7 +815,14 @@ export function useGetIfcModelsByIdDownload<
  */
 export function useGetIfcModelsByIdDownload<
   TData = Awaited<ReturnType<typeof getIfcModelsByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -629,7 +841,14 @@ export function useGetIfcModelsByIdDownload<
  */
 export function useGetIfcModelsByIdDownload<
   TData = Awaited<ReturnType<typeof getIfcModelsByIdDownload>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   id: string,
   options?: {
@@ -661,9 +880,9 @@ export const postIfcModelsByIdDataPayload = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>(
+  return apiRequest<IfcDataPayloadResponse>(
     {
-      url: `/ifc-models/${id}/data-payload`,
+      url: `/ifc-models/${encodeURIComponent(String(id))}/data-payload`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: ifcSqlDataUpload,
@@ -677,7 +896,16 @@ export const getPostIfcModelsByIdDataPayloadMutationKey = () =>
   ['postIfcModelsByIdDataPayload'] as const;
 
 export const getPostIfcModelsByIdDataPayloadMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -716,7 +944,16 @@ export type PostIfcModelsByIdDataPayloadMutationResult = NonNullable<
   Awaited<ReturnType<typeof postIfcModelsByIdDataPayload>>
 >;
 export type PostIfcModelsByIdDataPayloadMutationBody = BodyType<IfcSqlDataUpload>;
-export type PostIfcModelsByIdDataPayloadMutationError = ErrorType<HTTPValidationError>;
+export type PostIfcModelsByIdDataPayloadMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostIfcModelsByIdDataPayloadMutationVariables = {
   id: string;
   data: BodyType<IfcSqlDataUpload>;
@@ -727,7 +964,16 @@ export type PostIfcModelsByIdDataPayloadMutationVariables = {
  * @summary Upload Data Payload
  */
 export const usePostIfcModelsByIdDataPayload = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {

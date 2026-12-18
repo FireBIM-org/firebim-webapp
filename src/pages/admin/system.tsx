@@ -1,6 +1,6 @@
 import React from 'react';
 
-import type { AdminSystem } from '../../features/admin/api';
+import type { AdminSystem } from '@/api/generated/api.schemas';
 
 import FileInfo from '../../components/FileInfo';
 import AdminLayout, {

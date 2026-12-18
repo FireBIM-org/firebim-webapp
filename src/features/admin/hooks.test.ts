@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { describe, expect, it } from 'vitest';
 
-import { isNotFound, retryUnlessNotFound } from './hooks';
+import { adminUsersParams, isNotFound, retryUnlessNotFound } from './hooks';
 
 function apiError(status: number): AxiosError {
   const config = { headers: {} } as InternalAxiosRequestConfig;
@@ -33,5 +33,17 @@ describe('retryUnlessNotFound', () => {
     expect(retryUnlessNotFound(0, apiError(500))).toBe(true);
     expect(retryUnlessNotFound(1, apiError(500))).toBe(false);
     expect(retryUnlessNotFound(0, new Error('network'))).toBe(true);
+  });
+});
+
+describe('adminUsersParams', () => {
+  it('trims the search and keeps the other parameters', () => {
+    expect(
+      adminUsersParams({ search: ' anna ', limit: 25, offset: 50, sort: 'username', order: 'asc' }),
+    ).toEqual({ search: 'anna', limit: 25, offset: 50, sort: 'username', order: 'asc' });
+  });
+
+  it('drops a blank search', () => {
+    expect(adminUsersParams({ search: '  ', limit: 10 })).toEqual({ limit: 10 });
   });
 });

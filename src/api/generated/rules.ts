@@ -23,8 +23,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType, BodyType } from '../http';
 import type {
+  ConflictResponse,
+  ForbiddenResponse,
   GetRulesByRuleIdTermsParams,
   HTTPValidationError,
+  InsufficientStorageResponse,
+  PayloadTooLargeResponse,
+  RateLimitedResponse,
   RuleAssembleCompileResponse,
   RuleAssembleRequest,
   RuleAssembleResponse,
@@ -62,6 +67,9 @@ import type {
   RuleTtlResponse,
   RuleValidateRequest,
   RuleValidateResponse,
+  RulesHealthResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
 } from './api.schemas';
 
 import { apiRequest } from '../http';
@@ -90,7 +98,7 @@ export const getRulesHealth = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<unknown>({ url: `/rules/health`, method: 'GET', signal }, options);
+  return apiRequest<RulesHealthResponse>({ url: `/rules/health`, method: 'GET', signal }, options);
 };
 
 export const getGetRulesHealthQueryKey = () => {
@@ -98,13 +106,13 @@ export const getGetRulesHealthQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulesHealth>>,
-    ErrorType<unknown>
+    ErrorType<RateLimitedResponse>
   >;
 };
 
 export const getGetRulesHealthQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesHealth>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -124,12 +132,12 @@ export const getGetRulesHealthQueryOptions = <
 };
 
 export type GetRulesHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getRulesHealth>>>;
-export type GetRulesHealthQueryError = ErrorType<unknown>;
+export type GetRulesHealthQueryError = ErrorType<RateLimitedResponse>;
 
 /** @summary Rules Health */
 export function useGetRulesHealth<
   TData = Awaited<ReturnType<typeof getRulesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesHealth>>, TError, TData>> &
@@ -150,7 +158,7 @@ export function useGetRulesHealth<
 /** @summary Rules Health */
 export function useGetRulesHealth<
   TData = Awaited<ReturnType<typeof getRulesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesHealth>>, TError, TData>> &
@@ -171,7 +179,7 @@ export function useGetRulesHealth<
 /** @summary Rules Health */
 export function useGetRulesHealth<
   TData = Awaited<ReturnType<typeof getRulesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesHealth>>, TError, TData>>;
@@ -184,7 +192,7 @@ export function useGetRulesHealth<
 /** @summary Rules Health */
 export function useGetRulesHealth<
   TData = Awaited<ReturnType<typeof getRulesHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesHealth>>, TError, TData>>;
@@ -226,7 +234,16 @@ export const postRulesValidate = (
 export const getPostRulesValidateMutationKey = () => ['postRulesValidate'] as const;
 
 export const getPostRulesValidateMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -265,11 +282,32 @@ export type PostRulesValidateMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesValidate>>
 >;
 export type PostRulesValidateMutationBody = BodyType<RuleValidateRequest>;
-export type PostRulesValidateMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesValidateMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesValidateMutationVariables = { data: BodyType<RuleValidateRequest> };
 
 /** @summary Validate Rule */
-export const usePostRulesValidate = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesValidate = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesValidate>>,
@@ -311,7 +349,16 @@ export const postRulesCompile = (
 export const getPostRulesCompileMutationKey = () => ['postRulesCompile'] as const;
 
 export const getPostRulesCompileMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -350,11 +397,32 @@ export type PostRulesCompileMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesCompile>>
 >;
 export type PostRulesCompileMutationBody = BodyType<RuleCompileRequest>;
-export type PostRulesCompileMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesCompileMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesCompileMutationVariables = { data: BodyType<RuleCompileRequest> };
 
 /** @summary Compile Rule */
-export const usePostRulesCompile = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesCompile = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesCompile>>,
@@ -396,7 +464,16 @@ export const postRulesDecompile = (
 export const getPostRulesDecompileMutationKey = () => ['postRulesDecompile'] as const;
 
 export const getPostRulesDecompileMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -435,11 +512,32 @@ export type PostRulesDecompileMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesDecompile>>
 >;
 export type PostRulesDecompileMutationBody = BodyType<RuleDecompileRequest>;
-export type PostRulesDecompileMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesDecompileMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesDecompileMutationVariables = { data: BodyType<RuleDecompileRequest> };
 
 /** @summary Decompile Rule */
-export const usePostRulesDecompile = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesDecompile = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesDecompile>>,
@@ -481,7 +579,16 @@ export const postRulesPublish = (
 export const getPostRulesPublishMutationKey = () => ['postRulesPublish'] as const;
 
 export const getPostRulesPublishMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -520,11 +627,32 @@ export type PostRulesPublishMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesPublish>>
 >;
 export type PostRulesPublishMutationBody = BodyType<RulePublishRequest>;
-export type PostRulesPublishMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesPublishMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesPublishMutationVariables = { data: BodyType<RulePublishRequest> };
 
 /** @summary Publish Rule */
-export const usePostRulesPublish = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesPublish = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesPublish>>,
@@ -558,13 +686,25 @@ export const getGetRulesListQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulesList>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulesListQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulesList>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesList>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -584,12 +724,24 @@ export const getGetRulesListQueryOptions = <
 };
 
 export type GetRulesListQueryResult = NonNullable<Awaited<ReturnType<typeof getRulesList>>>;
-export type GetRulesListQueryError = ErrorType<unknown>;
+export type GetRulesListQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary List Rules */
 export function useGetRulesList<
   TData = Awaited<ReturnType<typeof getRulesList>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesList>>, TError, TData>> &
@@ -610,7 +762,13 @@ export function useGetRulesList<
 /** @summary List Rules */
 export function useGetRulesList<
   TData = Awaited<ReturnType<typeof getRulesList>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesList>>, TError, TData>> &
@@ -631,7 +789,13 @@ export function useGetRulesList<
 /** @summary List Rules */
 export function useGetRulesList<
   TData = Awaited<ReturnType<typeof getRulesList>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesList>>, TError, TData>>;
@@ -644,7 +808,13 @@ export function useGetRulesList<
 /** @summary List Rules */
 export function useGetRulesList<
   TData = Awaited<ReturnType<typeof getRulesList>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesList>>, TError, TData>>;
@@ -686,7 +856,16 @@ export const postRulesFetch = (
 export const getPostRulesFetchMutationKey = () => ['postRulesFetch'] as const;
 
 export const getPostRulesFetchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -723,11 +902,32 @@ export const getPostRulesFetchMutationOptions = <
 
 export type PostRulesFetchMutationResult = NonNullable<Awaited<ReturnType<typeof postRulesFetch>>>;
 export type PostRulesFetchMutationBody = BodyType<RuleFetchRequest>;
-export type PostRulesFetchMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesFetchMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesFetchMutationVariables = { data: BodyType<RuleFetchRequest> };
 
 /** @summary Fetch Rule */
-export const usePostRulesFetch = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesFetch = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesFetch>>,
@@ -769,7 +969,16 @@ export const postRulesDelete = (
 export const getPostRulesDeleteMutationKey = () => ['postRulesDelete'] as const;
 
 export const getPostRulesDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -808,11 +1017,32 @@ export type PostRulesDeleteMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesDelete>>
 >;
 export type PostRulesDeleteMutationBody = BodyType<RuleDeleteRequest>;
-export type PostRulesDeleteMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesDeleteMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesDeleteMutationVariables = { data: BodyType<RuleDeleteRequest> };
 
 /** @summary Delete Rule */
-export const usePostRulesDelete = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesDelete = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesDelete>>,
@@ -854,7 +1084,16 @@ export const postRulesAssemble = (
 export const getPostRulesAssembleMutationKey = () => ['postRulesAssemble'] as const;
 
 export const getPostRulesAssembleMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -893,11 +1132,32 @@ export type PostRulesAssembleMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesAssemble>>
 >;
 export type PostRulesAssembleMutationBody = BodyType<RuleAssembleRequest>;
-export type PostRulesAssembleMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesAssembleMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesAssembleMutationVariables = { data: BodyType<RuleAssembleRequest> };
 
 /** @summary Assemble Rule */
-export const usePostRulesAssemble = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesAssemble = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesAssemble>>,
@@ -939,7 +1199,16 @@ export const postRulesAssembleCompile = (
 export const getPostRulesAssembleCompileMutationKey = () => ['postRulesAssembleCompile'] as const;
 
 export const getPostRulesAssembleCompileMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -978,12 +1247,30 @@ export type PostRulesAssembleCompileMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesAssembleCompile>>
 >;
 export type PostRulesAssembleCompileMutationBody = BodyType<RuleAssembleRequest>;
-export type PostRulesAssembleCompileMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesAssembleCompileMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesAssembleCompileMutationVariables = { data: BodyType<RuleAssembleRequest> };
 
 /** @summary Assemble And Compile Rule */
 export const usePostRulesAssembleCompile = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1028,7 +1315,16 @@ export const getPostRulesRuleElementsDeriveMutationKey = () =>
   ['postRulesRuleElementsDerive'] as const;
 
 export const getPostRulesRuleElementsDeriveMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1067,14 +1363,32 @@ export type PostRulesRuleElementsDeriveMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesRuleElementsDerive>>
 >;
 export type PostRulesRuleElementsDeriveMutationBody = BodyType<RuleElementDeriveRequest>;
-export type PostRulesRuleElementsDeriveMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesRuleElementsDeriveMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesRuleElementsDeriveMutationVariables = {
   data: BodyType<RuleElementDeriveRequest>;
 };
 
 /** @summary Derive Rule Element */
 export const usePostRulesRuleElementsDerive = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1113,13 +1427,25 @@ export const getGetRulesRuleElementsQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulesRuleElements>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulesRuleElementsQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulesRuleElements>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulesRuleElements>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -1141,12 +1467,24 @@ export const getGetRulesRuleElementsQueryOptions = <
 export type GetRulesRuleElementsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRulesRuleElements>>
 >;
-export type GetRulesRuleElementsQueryError = ErrorType<unknown>;
+export type GetRulesRuleElementsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary List Rule Elements */
 export function useGetRulesRuleElements<
   TData = Awaited<ReturnType<typeof getRulesRuleElements>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<
@@ -1169,7 +1507,13 @@ export function useGetRulesRuleElements<
 /** @summary List Rule Elements */
 export function useGetRulesRuleElements<
   TData = Awaited<ReturnType<typeof getRulesRuleElements>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1192,7 +1536,13 @@ export function useGetRulesRuleElements<
 /** @summary List Rule Elements */
 export function useGetRulesRuleElements<
   TData = Awaited<ReturnType<typeof getRulesRuleElements>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1207,7 +1557,13 @@ export function useGetRulesRuleElements<
 /** @summary List Rule Elements */
 export function useGetRulesRuleElements<
   TData = Awaited<ReturnType<typeof getRulesRuleElements>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1251,7 +1607,16 @@ export const postRulesRuleElements = (
 export const getPostRulesRuleElementsMutationKey = () => ['postRulesRuleElements'] as const;
 
 export const getPostRulesRuleElementsMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1290,12 +1655,30 @@ export type PostRulesRuleElementsMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesRuleElements>>
 >;
 export type PostRulesRuleElementsMutationBody = BodyType<RuleElementPublishRequest>;
-export type PostRulesRuleElementsMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesRuleElementsMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesRuleElementsMutationVariables = { data: BodyType<RuleElementPublishRequest> };
 
 /** @summary Publish Rule Element */
 export const usePostRulesRuleElements = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1340,7 +1723,16 @@ export const getPostRulesRuleElementsFetchMutationKey = () =>
   ['postRulesRuleElementsFetch'] as const;
 
 export const getPostRulesRuleElementsFetchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1379,14 +1771,32 @@ export type PostRulesRuleElementsFetchMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesRuleElementsFetch>>
 >;
 export type PostRulesRuleElementsFetchMutationBody = BodyType<RuleElementFetchRequest>;
-export type PostRulesRuleElementsFetchMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesRuleElementsFetchMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesRuleElementsFetchMutationVariables = {
   data: BodyType<RuleElementFetchRequest>;
 };
 
 /** @summary Fetch Rule Element */
 export const usePostRulesRuleElementsFetch = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1431,7 +1841,16 @@ export const getPostRulesRuleElementsDeleteMutationKey = () =>
   ['postRulesRuleElementsDelete'] as const;
 
 export const getPostRulesRuleElementsDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1470,14 +1889,32 @@ export type PostRulesRuleElementsDeleteMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesRuleElementsDelete>>
 >;
 export type PostRulesRuleElementsDeleteMutationBody = BodyType<RuleElementDeleteRequest>;
-export type PostRulesRuleElementsDeleteMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesRuleElementsDeleteMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesRuleElementsDeleteMutationVariables = {
   data: BodyType<RuleElementDeleteRequest>;
 };
 
 /** @summary Delete Rule Element */
 export const usePostRulesRuleElementsDelete = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1521,7 +1958,16 @@ export const postRulesConnect = (
 export const getPostRulesConnectMutationKey = () => ['postRulesConnect'] as const;
 
 export const getPostRulesConnectMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1560,11 +2006,32 @@ export type PostRulesConnectMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesConnect>>
 >;
 export type PostRulesConnectMutationBody = BodyType<RuleConnectRequest>;
-export type PostRulesConnectMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesConnectMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesConnectMutationVariables = { data: BodyType<RuleConnectRequest> };
 
 /** @summary Connect Rules */
-export const usePostRulesConnect = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesConnect = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesConnect>>,
@@ -1606,7 +2073,16 @@ export const postRulesDisconnect = (
 export const getPostRulesDisconnectMutationKey = () => ['postRulesDisconnect'] as const;
 
 export const getPostRulesDisconnectMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1645,11 +2121,32 @@ export type PostRulesDisconnectMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesDisconnect>>
 >;
 export type PostRulesDisconnectMutationBody = BodyType<RuleDisconnectRequest>;
-export type PostRulesDisconnectMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesDisconnectMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesDisconnectMutationVariables = { data: BodyType<RuleDisconnectRequest> };
 
 /** @summary Disconnect Rules */
-export const usePostRulesDisconnect = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesDisconnect = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesDisconnect>>,
@@ -1692,7 +2189,16 @@ export const getPostRulesCheckCompletenessMutationKey = () =>
   ['postRulesCheckCompleteness'] as const;
 
 export const getPostRulesCheckCompletenessMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1731,14 +2237,32 @@ export type PostRulesCheckCompletenessMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesCheckCompleteness>>
 >;
 export type PostRulesCheckCompletenessMutationBody = BodyType<RuleCompletenessRequest>;
-export type PostRulesCheckCompletenessMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesCheckCompletenessMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesCheckCompletenessMutationVariables = {
   data: BodyType<RuleCompletenessRequest>;
 };
 
 /** @summary Check Completeness */
 export const usePostRulesCheckCompleteness = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1782,7 +2306,16 @@ export const postRulesForceEnd = (
 export const getPostRulesForceEndMutationKey = () => ['postRulesForceEnd'] as const;
 
 export const getPostRulesForceEndMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1821,11 +2354,32 @@ export type PostRulesForceEndMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesForceEnd>>
 >;
 export type PostRulesForceEndMutationBody = BodyType<RuleForceEndRequest>;
-export type PostRulesForceEndMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesForceEndMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesForceEndMutationVariables = { data: BodyType<RuleForceEndRequest> };
 
 /** @summary Force End */
-export const usePostRulesForceEnd = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostRulesForceEnd = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postRulesForceEnd>>,
@@ -1853,7 +2407,7 @@ export const getRulesRuleElementsByElementId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleElementFetchResponse>(
-    { url: `/rules/rule-elements/${elementId}`, method: 'GET', signal },
+    { url: `/rules/rule-elements/${encodeURIComponent(String(elementId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -1863,13 +2417,27 @@ export const getGetRulesRuleElementsByElementIdQueryKey = (elementId: string) =>
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulesRuleElementsByElementId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulesRuleElementsByElementIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulesRuleElementsByElementId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   elementId: string,
   options?: {
@@ -1908,12 +2476,26 @@ export const getGetRulesRuleElementsByElementIdQueryOptions = <
 export type GetRulesRuleElementsByElementIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRulesRuleElementsByElementId>>
 >;
-export type GetRulesRuleElementsByElementIdQueryError = ErrorType<HTTPValidationError>;
+export type GetRulesRuleElementsByElementIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Rule Element */
 export function useGetRulesRuleElementsByElementId<
   TData = Awaited<ReturnType<typeof getRulesRuleElementsByElementId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   elementId: string,
   options: {
@@ -1937,7 +2519,14 @@ export function useGetRulesRuleElementsByElementId<
 /** @summary Get Rule Element */
 export function useGetRulesRuleElementsByElementId<
   TData = Awaited<ReturnType<typeof getRulesRuleElementsByElementId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   elementId: string,
   options?: {
@@ -1961,7 +2550,14 @@ export function useGetRulesRuleElementsByElementId<
 /** @summary Get Rule Element */
 export function useGetRulesRuleElementsByElementId<
   TData = Awaited<ReturnType<typeof getRulesRuleElementsByElementId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   elementId: string,
   options?: {
@@ -1977,7 +2573,14 @@ export function useGetRulesRuleElementsByElementId<
 /** @summary Get Rule Element */
 export function useGetRulesRuleElementsByElementId<
   TData = Awaited<ReturnType<typeof getRulesRuleElementsByElementId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   elementId: string,
   options?: {
@@ -2011,7 +2614,10 @@ export const getRulesByRuleId = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<RuleFetchResponse>({ url: `/rules/${ruleId}`, method: 'GET', signal }, options);
+  return apiRequest<RuleFetchResponse>(
+    { url: `/rules/${encodeURIComponent(String(ruleId))}`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetRulesByRuleIdQueryKey = (ruleId: string) => {
@@ -2019,13 +2625,27 @@ export const getGetRulesByRuleIdQueryKey = (ruleId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulesByRuleId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulesByRuleIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulesByRuleId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2051,12 +2671,26 @@ export const getGetRulesByRuleIdQueryOptions = <
 };
 
 export type GetRulesByRuleIdQueryResult = NonNullable<Awaited<ReturnType<typeof getRulesByRuleId>>>;
-export type GetRulesByRuleIdQueryError = ErrorType<HTTPValidationError>;
+export type GetRulesByRuleIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Rule */
 export function useGetRulesByRuleId<
   TData = Awaited<ReturnType<typeof getRulesByRuleId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options: {
@@ -2078,7 +2712,14 @@ export function useGetRulesByRuleId<
 /** @summary Get Rule */
 export function useGetRulesByRuleId<
   TData = Awaited<ReturnType<typeof getRulesByRuleId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2100,7 +2741,14 @@ export function useGetRulesByRuleId<
 /** @summary Get Rule */
 export function useGetRulesByRuleId<
   TData = Awaited<ReturnType<typeof getRulesByRuleId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2114,7 +2762,14 @@ export function useGetRulesByRuleId<
 /** @summary Get Rule */
 export function useGetRulesByRuleId<
   TData = Awaited<ReturnType<typeof getRulesByRuleId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2144,7 +2799,7 @@ export const getRulesByRuleIdTerms = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleTermsResponse>(
-    { url: `/rules/${ruleId}/terms`, method: 'GET', params, signal },
+    { url: `/rules/${encodeURIComponent(String(ruleId))}/terms`, method: 'GET', params, signal },
     options,
   );
 };
@@ -2157,13 +2812,27 @@ export const getGetRulesByRuleIdTermsQueryKey = (
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulesByRuleIdTerms>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulesByRuleIdTermsQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   params?: GetRulesByRuleIdTermsParams,
@@ -2194,12 +2863,26 @@ export const getGetRulesByRuleIdTermsQueryOptions = <
 export type GetRulesByRuleIdTermsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRulesByRuleIdTerms>>
 >;
-export type GetRulesByRuleIdTermsQueryError = ErrorType<HTTPValidationError>;
+export type GetRulesByRuleIdTermsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Rule Terms */
 export function useGetRulesByRuleIdTerms<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   params: undefined | GetRulesByRuleIdTermsParams,
@@ -2224,7 +2907,14 @@ export function useGetRulesByRuleIdTerms<
 /** @summary Get Rule Terms */
 export function useGetRulesByRuleIdTerms<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   params?: GetRulesByRuleIdTermsParams,
@@ -2249,7 +2939,14 @@ export function useGetRulesByRuleIdTerms<
 /** @summary Get Rule Terms */
 export function useGetRulesByRuleIdTerms<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   params?: GetRulesByRuleIdTermsParams,
@@ -2266,7 +2963,14 @@ export function useGetRulesByRuleIdTerms<
 /** @summary Get Rule Terms */
 export function useGetRulesByRuleIdTerms<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   params?: GetRulesByRuleIdTermsParams,
@@ -2312,7 +3016,16 @@ export const postRulesTermsAggregate = (
 export const getPostRulesTermsAggregateMutationKey = () => ['postRulesTermsAggregate'] as const;
 
 export const getPostRulesTermsAggregateMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -2351,14 +3064,32 @@ export type PostRulesTermsAggregateMutationResult = NonNullable<
   Awaited<ReturnType<typeof postRulesTermsAggregate>>
 >;
 export type PostRulesTermsAggregateMutationBody = BodyType<RuleTermsAggregateRequest>;
-export type PostRulesTermsAggregateMutationError = ErrorType<HTTPValidationError>;
+export type PostRulesTermsAggregateMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostRulesTermsAggregateMutationVariables = {
   data: BodyType<RuleTermsAggregateRequest>;
 };
 
 /** @summary Aggregate Rule Terms */
 export const usePostRulesTermsAggregate = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -2387,7 +3118,10 @@ export const getRulesByRuleIdTtl = (
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
-  return apiRequest<string>({ url: `/rules/${ruleId}/ttl`, method: 'GET', signal }, options);
+  return apiRequest<string>(
+    { url: `/rules/${encodeURIComponent(String(ruleId))}/ttl`, method: 'GET', signal },
+    options,
+  );
 };
 
 export const getGetRulesByRuleIdTtlQueryKey = (ruleId: string) => {
@@ -2395,13 +3129,27 @@ export const getGetRulesByRuleIdTtlQueryKey = (ruleId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulesByRuleIdTtl>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulesByRuleIdTtlQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2431,12 +3179,26 @@ export const getGetRulesByRuleIdTtlQueryOptions = <
 export type GetRulesByRuleIdTtlQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRulesByRuleIdTtl>>
 >;
-export type GetRulesByRuleIdTtlQueryError = ErrorType<HTTPValidationError>;
+export type GetRulesByRuleIdTtlQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Rule Ttl */
 export function useGetRulesByRuleIdTtl<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options: {
@@ -2460,7 +3222,14 @@ export function useGetRulesByRuleIdTtl<
 /** @summary Get Rule Ttl */
 export function useGetRulesByRuleIdTtl<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2484,7 +3253,14 @@ export function useGetRulesByRuleIdTtl<
 /** @summary Get Rule Ttl */
 export function useGetRulesByRuleIdTtl<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2500,7 +3276,14 @@ export function useGetRulesByRuleIdTtl<
 /** @summary Get Rule Ttl */
 export function useGetRulesByRuleIdTtl<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtl>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2531,7 +3314,7 @@ export const getRulesByRuleIdTtlJson = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<RuleTtlResponse>(
-    { url: `/rules/${ruleId}/ttl.json`, method: 'GET', signal },
+    { url: `/rules/${encodeURIComponent(String(ruleId))}/ttl.json`, method: 'GET', signal },
     options,
   );
 };
@@ -2541,13 +3324,27 @@ export const getGetRulesByRuleIdTtlJsonQueryKey = (ruleId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getRulesByRuleIdTtlJson>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetRulesByRuleIdTtlJsonQueryOptions = <
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtlJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2578,12 +3375,26 @@ export const getGetRulesByRuleIdTtlJsonQueryOptions = <
 export type GetRulesByRuleIdTtlJsonQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRulesByRuleIdTtlJson>>
 >;
-export type GetRulesByRuleIdTtlJsonQueryError = ErrorType<HTTPValidationError>;
+export type GetRulesByRuleIdTtlJsonQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Rule Ttl Json */
 export function useGetRulesByRuleIdTtlJson<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtlJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options: {
@@ -2607,7 +3418,14 @@ export function useGetRulesByRuleIdTtlJson<
 /** @summary Get Rule Ttl Json */
 export function useGetRulesByRuleIdTtlJson<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtlJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2631,7 +3449,14 @@ export function useGetRulesByRuleIdTtlJson<
 /** @summary Get Rule Ttl Json */
 export function useGetRulesByRuleIdTtlJson<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtlJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {
@@ -2647,7 +3472,14 @@ export function useGetRulesByRuleIdTtlJson<
 /** @summary Get Rule Ttl Json */
 export function useGetRulesByRuleIdTtlJson<
   TData = Awaited<ReturnType<typeof getRulesByRuleIdTtlJson>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   ruleId: string,
   options?: {

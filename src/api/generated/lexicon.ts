@@ -23,9 +23,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ErrorType, BodyType } from '../http';
 import type {
+  ConflictResponse,
+  ForbiddenResponse,
   GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsParams,
   GetLexiconProfilesParams,
   HTTPValidationError,
+  InsufficientStorageResponse,
   LexiconCatalogCompareRequest,
   LexiconCatalogCompareResponse,
   LexiconCatalogRelatedTermsResponse,
@@ -73,6 +76,12 @@ import type {
   LexiconRuleOntologySimilarityResponse,
   LexiconRuleTermValidationRequest,
   LexiconRuleTermValidationResponse,
+  PayloadTooLargeResponse,
+  PostLexiconProfilesBody,
+  PutLexiconProfilesByProfileIdBody,
+  RateLimitedResponse,
+  ServiceUnavailableResponse,
+  UnauthorizedResponse,
 } from './api.schemas';
 
 import { apiRequest } from '../http';
@@ -112,13 +121,13 @@ export const getGetLexiconHealthQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconHealth>>,
-    ErrorType<unknown>
+    ErrorType<RateLimitedResponse>
   >;
 };
 
 export const getGetLexiconHealthQueryOptions = <
   TData = Awaited<ReturnType<typeof getLexiconHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconHealth>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -138,12 +147,12 @@ export const getGetLexiconHealthQueryOptions = <
 };
 
 export type GetLexiconHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getLexiconHealth>>>;
-export type GetLexiconHealthQueryError = ErrorType<unknown>;
+export type GetLexiconHealthQueryError = ErrorType<RateLimitedResponse>;
 
 /** @summary Lexicon Health */
 export function useGetLexiconHealth<
   TData = Awaited<ReturnType<typeof getLexiconHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconHealth>>, TError, TData>> &
@@ -164,7 +173,7 @@ export function useGetLexiconHealth<
 /** @summary Lexicon Health */
 export function useGetLexiconHealth<
   TData = Awaited<ReturnType<typeof getLexiconHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconHealth>>, TError, TData>> &
@@ -185,7 +194,7 @@ export function useGetLexiconHealth<
 /** @summary Lexicon Health */
 export function useGetLexiconHealth<
   TData = Awaited<ReturnType<typeof getLexiconHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconHealth>>, TError, TData>>;
@@ -198,7 +207,7 @@ export function useGetLexiconHealth<
 /** @summary Lexicon Health */
 export function useGetLexiconHealth<
   TData = Awaited<ReturnType<typeof getLexiconHealth>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<RateLimitedResponse>,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconHealth>>, TError, TData>>;
@@ -230,7 +239,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionTerms = (
 ) => {
   return apiRequest<LexiconCatalogTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/terms`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/terms`,
       method: 'GET',
       params,
       signal,
@@ -252,13 +261,13 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsQueryKey
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTerms>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
 export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsQueryOptions = <
   TData = Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -325,13 +334,14 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsQueryOpt
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTerms>>
 >;
-export type GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary List Catalog Terms */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTerms<
   TData = Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -366,7 +376,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTerms<
 /** @summary List Catalog Terms */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTerms<
   TData = Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -401,7 +411,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTerms<
 /** @summary List Catalog Terms */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTerms<
   TData = Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -428,7 +438,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTerms<
 /** @summary List Catalog Terms */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTerms<
   TData = Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTerms>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -484,7 +494,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId = 
 ) => {
   return apiRequest<LexiconCatalogTermResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/terms/${termId}`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/terms/${encodeURIComponent(String(termId))}`,
       method: 'GET',
       signal,
     },
@@ -504,7 +514,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<HTTPValidationError | RateLimitedResponse>
   >;
 };
 
@@ -512,7 +522,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -584,15 +594,16 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermIdQuer
   NonNullable<
     Awaited<ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId>>
   >;
-export type GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermIdQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermIdQueryError = ErrorType<
+  HTTPValidationError | RateLimitedResponse
+>;
 
 /** @summary Get Catalog Term */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId<
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -635,7 +646,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTer
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -678,7 +689,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTer
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -709,7 +720,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTer
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionTermsByTermId>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -779,7 +790,7 @@ export const getPostLexiconCatalogResolveTermsMutationKey = () =>
   ['postLexiconCatalogResolveTerms'] as const;
 
 export const getPostLexiconCatalogResolveTermsMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -818,14 +829,16 @@ export type PostLexiconCatalogResolveTermsMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconCatalogResolveTerms>>
 >;
 export type PostLexiconCatalogResolveTermsMutationBody = BodyType<LexiconCatalogResolveRequest>;
-export type PostLexiconCatalogResolveTermsMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconCatalogResolveTermsMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconCatalogResolveTermsMutationVariables = {
   data: BodyType<LexiconCatalogResolveRequest>;
 };
 
 /** @summary Resolve Catalog Terms */
 export const usePostLexiconCatalogResolveTerms = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -869,7 +882,7 @@ export const postLexiconCatalogCompare = (
 export const getPostLexiconCatalogCompareMutationKey = () => ['postLexiconCatalogCompare'] as const;
 
 export const getPostLexiconCatalogCompareMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -908,14 +921,16 @@ export type PostLexiconCatalogCompareMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconCatalogCompare>>
 >;
 export type PostLexiconCatalogCompareMutationBody = BodyType<LexiconCatalogCompareRequest>;
-export type PostLexiconCatalogCompareMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconCatalogCompareMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconCatalogCompareMutationVariables = {
   data: BodyType<LexiconCatalogCompareRequest>;
 };
 
 /** @summary Compare Catalog Terms */
 export const usePostLexiconCatalogCompare = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -960,7 +975,7 @@ export const getPostLexiconCatalogSimilarityMutationKey = () =>
   ['postLexiconCatalogSimilarity'] as const;
 
 export const getPostLexiconCatalogSimilarityMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -999,14 +1014,16 @@ export type PostLexiconCatalogSimilarityMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconCatalogSimilarity>>
 >;
 export type PostLexiconCatalogSimilarityMutationBody = BodyType<LexiconCatalogSimilarityRequest>;
-export type PostLexiconCatalogSimilarityMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconCatalogSimilarityMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconCatalogSimilarityMutationVariables = {
   data: BodyType<LexiconCatalogSimilarityRequest>;
 };
 
 /** @summary Score Catalog Similarity */
 export const usePostLexiconCatalogSimilarity = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -1051,7 +1068,7 @@ export const getPostLexiconCatalogSimilarityMatrixMutationKey = () =>
   ['postLexiconCatalogSimilarityMatrix'] as const;
 
 export const getPostLexiconCatalogSimilarityMatrixMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1091,14 +1108,16 @@ export type PostLexiconCatalogSimilarityMatrixMutationResult = NonNullable<
 >;
 export type PostLexiconCatalogSimilarityMatrixMutationBody =
   BodyType<LexiconCatalogSimilarityMatrixRequest>;
-export type PostLexiconCatalogSimilarityMatrixMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconCatalogSimilarityMatrixMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconCatalogSimilarityMatrixMutationVariables = {
   data: BodyType<LexiconCatalogSimilarityMatrixRequest>;
 };
 
 /** @summary Score Catalog Similarity Matrix */
 export const usePostLexiconCatalogSimilarityMatrix = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -1143,7 +1162,7 @@ export const getPostLexiconCatalogRuleOntologySimilarityMutationKey = () =>
   ['postLexiconCatalogRuleOntologySimilarity'] as const;
 
 export const getPostLexiconCatalogRuleOntologySimilarityMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1183,14 +1202,16 @@ export type PostLexiconCatalogRuleOntologySimilarityMutationResult = NonNullable
 >;
 export type PostLexiconCatalogRuleOntologySimilarityMutationBody =
   BodyType<LexiconRuleOntologySimilarityRequest>;
-export type PostLexiconCatalogRuleOntologySimilarityMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconCatalogRuleOntologySimilarityMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconCatalogRuleOntologySimilarityMutationVariables = {
   data: BodyType<LexiconRuleOntologySimilarityRequest>;
 };
 
 /** @summary Score Rule Ontology Similarity */
 export const usePostLexiconCatalogRuleOntologySimilarity = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -1239,7 +1260,7 @@ export const getPostLexiconCatalogRuleTermValidationMutationKey = () =>
   ['postLexiconCatalogRuleTermValidation'] as const;
 
 export const getPostLexiconCatalogRuleTermValidationMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1279,7 +1300,9 @@ export type PostLexiconCatalogRuleTermValidationMutationResult = NonNullable<
 >;
 export type PostLexiconCatalogRuleTermValidationMutationBody =
   BodyType<LexiconRuleTermValidationRequest>;
-export type PostLexiconCatalogRuleTermValidationMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconCatalogRuleTermValidationMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconCatalogRuleTermValidationMutationVariables = {
   data: BodyType<LexiconRuleTermValidationRequest>;
 };
@@ -1289,7 +1312,7 @@ export type PostLexiconCatalogRuleTermValidationMutationVariables = {
  * @summary Validate Rule Terms
  */
 export const usePostLexiconCatalogRuleTermValidation = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -1323,7 +1346,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdP
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/classes/${termId}/properties`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/classes/${encodeURIComponent(String(termId))}/properties`,
       method: 'GET',
       signal,
     },
@@ -1343,7 +1366,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTerm
           typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdProperties
         >
       >,
-      ErrorType<HTTPValidationError>
+      ErrorType<HTTPValidationError | RateLimitedResponse>
     >;
   };
 
@@ -1354,7 +1377,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTerm
         typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdProperties
       >
     >,
-    TError = ErrorType<HTTPValidationError>,
+    TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
   >(
     ontologyFamily: string,
     country: string,
@@ -1445,14 +1468,14 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPr
     >
   >;
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertiesQueryError =
-  ErrorType<HTTPValidationError>;
+  ErrorType<HTTPValidationError | RateLimitedResponse>;
 
 /** @summary List Class Properties */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdProperties<
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdProperties>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -1505,7 +1528,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdProperties>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -1558,7 +1581,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdProperties>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -1595,7 +1618,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdProperties>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -1664,7 +1687,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdP
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/classes/${termId}/property-sets`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/classes/${encodeURIComponent(String(termId))}/property-sets`,
       method: 'GET',
       signal,
     },
@@ -1684,7 +1707,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTerm
           typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertySets
         >
       >,
-      ErrorType<HTTPValidationError>
+      ErrorType<HTTPValidationError | RateLimitedResponse>
     >;
   };
 
@@ -1695,7 +1718,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTerm
         typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertySets
       >
     >,
-    TError = ErrorType<HTTPValidationError>,
+    TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
   >(
     ontologyFamily: string,
     country: string,
@@ -1786,7 +1809,7 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPr
     >
   >;
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertySetsQueryError =
-  ErrorType<HTTPValidationError>;
+  ErrorType<HTTPValidationError | RateLimitedResponse>;
 
 /** @summary List Class Property Sets */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertySets<
@@ -1795,7 +1818,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertySets
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -1850,7 +1873,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertySets
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -1905,7 +1928,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertySets
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -1944,7 +1967,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPropertySets
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2013,7 +2036,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdC
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/classes/${termId}/children`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/classes/${encodeURIComponent(String(termId))}/children`,
       method: 'GET',
       signal,
     },
@@ -2033,7 +2056,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTerm
           typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdChildren
         >
       >,
-      ErrorType<HTTPValidationError>
+      ErrorType<HTTPValidationError | RateLimitedResponse>
     >;
   };
 
@@ -2042,7 +2065,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTerm
     TData = Awaited<
       ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdChildren>
     >,
-    TError = ErrorType<HTTPValidationError>,
+    TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
   >(
     ontologyFamily: string,
     country: string,
@@ -2131,14 +2154,14 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdCh
     >
   >;
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdChildrenQueryError =
-  ErrorType<HTTPValidationError>;
+  ErrorType<HTTPValidationError | RateLimitedResponse>;
 
 /** @summary List Class Children */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdChildren<
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdChildren>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2189,7 +2212,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdChildren>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2240,7 +2263,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdChildren>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2275,7 +2298,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdChildren>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2342,7 +2365,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdP
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/classes/${termId}/parents`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/classes/${encodeURIComponent(String(termId))}/parents`,
       method: 'GET',
       signal,
     },
@@ -2360,7 +2383,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTerm
       Awaited<
         ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdParents>
       >,
-      ErrorType<HTTPValidationError>
+      ErrorType<HTTPValidationError | RateLimitedResponse>
     >;
   };
 
@@ -2369,7 +2392,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTerm
     TData = Awaited<
       ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdParents>
     >,
-    TError = ErrorType<HTTPValidationError>,
+    TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
   >(
     ontologyFamily: string,
     country: string,
@@ -2454,14 +2477,14 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdPa
     >
   >;
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdParentsQueryError =
-  ErrorType<HTTPValidationError>;
+  ErrorType<HTTPValidationError | RateLimitedResponse>;
 
 /** @summary List Class Parents */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdParents<
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdParents>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2512,7 +2535,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdParents>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2563,7 +2586,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdParents>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2598,7 +2621,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionClassesByT
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionClassesByTermIdParents>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2663,7 +2686,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTe
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/property-sets/${termId}/properties`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/property-sets/${encodeURIComponent(String(termId))}/properties`,
       method: 'GET',
       signal,
     },
@@ -2683,7 +2706,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsB
           typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTermIdProperties
         >
       >,
-      ErrorType<HTTPValidationError>
+      ErrorType<HTTPValidationError | RateLimitedResponse>
     >;
   };
 
@@ -2694,7 +2717,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsB
         typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTermIdProperties
       >
     >,
-    TError = ErrorType<HTTPValidationError>,
+    TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
   >(
     ontologyFamily: string,
     country: string,
@@ -2785,7 +2808,7 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTer
     >
   >;
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTermIdPropertiesQueryError =
-  ErrorType<HTTPValidationError>;
+  ErrorType<HTTPValidationError | RateLimitedResponse>;
 
 /** @summary List Property Set Properties */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTermIdProperties<
@@ -2794,7 +2817,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySe
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTermIdProperties
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2849,7 +2872,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySe
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTermIdProperties
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2904,7 +2927,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySe
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTermIdProperties
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -2943,7 +2966,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertySe
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertySetsByTermIdProperties
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3012,7 +3035,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTerm
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/properties/${termId}/classes`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/properties/${encodeURIComponent(String(termId))}/classes`,
       method: 'GET',
       signal,
     },
@@ -3032,7 +3055,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByT
           typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdClasses
         >
       >,
-      ErrorType<HTTPValidationError>
+      ErrorType<HTTPValidationError | RateLimitedResponse>
     >;
   };
 
@@ -3043,7 +3066,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByT
         typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdClasses
       >
     >,
-    TError = ErrorType<HTTPValidationError>,
+    TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
   >(
     ontologyFamily: string,
     country: string,
@@ -3134,14 +3157,14 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermI
     >
   >;
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdClassesQueryError =
-  ErrorType<HTTPValidationError>;
+  ErrorType<HTTPValidationError | RateLimitedResponse>;
 
 /** @summary List Property Classes */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdClasses<
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdClasses>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3194,7 +3217,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdClasses>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3247,7 +3270,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdClasses>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3284,7 +3307,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
   TData = Awaited<
     ReturnType<typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdClasses>
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3353,7 +3376,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTerm
 ) => {
   return apiRequest<LexiconCatalogRelatedTermsResponse>(
     {
-      url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/properties/${termId}/property-sets`,
+      url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/properties/${encodeURIComponent(String(termId))}/property-sets`,
       method: 'GET',
       signal,
     },
@@ -3373,7 +3396,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByT
           typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdPropertySets
         >
       >,
-      ErrorType<HTTPValidationError>
+      ErrorType<HTTPValidationError | RateLimitedResponse>
     >;
   };
 
@@ -3384,7 +3407,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByT
         typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdPropertySets
       >
     >,
-    TError = ErrorType<HTTPValidationError>,
+    TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
   >(
     ontologyFamily: string,
     country: string,
@@ -3475,7 +3498,7 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermI
     >
   >;
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdPropertySetsQueryError =
-  ErrorType<HTTPValidationError>;
+  ErrorType<HTTPValidationError | RateLimitedResponse>;
 
 /** @summary List Property Property Sets */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdPropertySets<
@@ -3484,7 +3507,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdPropertySets
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3539,7 +3562,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdPropertySets
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3594,7 +3617,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdPropertySets
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3633,7 +3656,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdPropertySets
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3703,7 +3726,7 @@ export const getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTerm
   ) => {
     return apiRequest<LexiconCatalogRelatedTermsResponse>(
       {
-        url: `/lexicon/catalog/${ontologyFamily}/${country}/${version}/properties/${termId}/related-properties`,
+        url: `/lexicon/catalog/${encodeURIComponent(String(ontologyFamily))}/${encodeURIComponent(String(country))}/${encodeURIComponent(String(version))}/properties/${encodeURIComponent(String(termId))}/related-properties`,
         method: 'GET',
         signal,
       },
@@ -3723,7 +3746,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByT
           typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdRelatedProperties
         >
       >,
-      ErrorType<HTTPValidationError>
+      ErrorType<HTTPValidationError | RateLimitedResponse>
     >;
   };
 
@@ -3734,7 +3757,7 @@ export const getGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByT
         typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdRelatedProperties
       >
     >,
-    TError = ErrorType<HTTPValidationError>,
+    TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
   >(
     ontologyFamily: string,
     country: string,
@@ -3825,7 +3848,7 @@ export type GetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermI
     >
   >;
 export type GetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdRelatedPropertiesQueryError =
-  ErrorType<HTTPValidationError>;
+  ErrorType<HTTPValidationError | RateLimitedResponse>;
 
 /** @summary List Related Properties */
 export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdRelatedProperties<
@@ -3834,7 +3857,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdRelatedProperties
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3889,7 +3912,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdRelatedProperties
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3944,7 +3967,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdRelatedProperties
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -3983,7 +4006,7 @@ export function useGetLexiconCatalogByOntologyFamilyByCountryByVersionProperties
       typeof getLexiconCatalogByOntologyFamilyByCountryByVersionPropertiesByTermIdRelatedProperties
     >
   >,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<HTTPValidationError | RateLimitedResponse>,
 >(
   ontologyFamily: string,
   country: string,
@@ -4063,7 +4086,7 @@ export const getPostLexiconGraphsEvidenceSummaryMutationKey = () =>
   ['postLexiconGraphsEvidenceSummary'] as const;
 
 export const getPostLexiconGraphsEvidenceSummaryMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -4103,14 +4126,16 @@ export type PostLexiconGraphsEvidenceSummaryMutationResult = NonNullable<
 >;
 export type PostLexiconGraphsEvidenceSummaryMutationBody =
   BodyType<LexiconGraphEvidenceSummaryRequest>;
-export type PostLexiconGraphsEvidenceSummaryMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconGraphsEvidenceSummaryMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconGraphsEvidenceSummaryMutationVariables = {
   data: BodyType<LexiconGraphEvidenceSummaryRequest>;
 };
 
 /** @summary Summarize Graph Evidence */
 export const usePostLexiconGraphsEvidenceSummary = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -4155,7 +4180,7 @@ export const getPostLexiconMappingsValidateMutationKey = () =>
   ['postLexiconMappingsValidate'] as const;
 
 export const getPostLexiconMappingsValidateMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -4194,14 +4219,16 @@ export type PostLexiconMappingsValidateMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconMappingsValidate>>
 >;
 export type PostLexiconMappingsValidateMutationBody = BodyType<LexiconMappingValidationRequest>;
-export type PostLexiconMappingsValidateMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconMappingsValidateMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconMappingsValidateMutationVariables = {
   data: BodyType<LexiconMappingValidationRequest>;
 };
 
 /** @summary Validate Mapping */
 export const usePostLexiconMappingsValidate = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -4246,7 +4273,16 @@ export const getPostLexiconMappingsEvaluateMutationKey = () =>
   ['postLexiconMappingsEvaluate'] as const;
 
 export const getPostLexiconMappingsEvaluateMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -4285,14 +4321,32 @@ export type PostLexiconMappingsEvaluateMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconMappingsEvaluate>>
 >;
 export type PostLexiconMappingsEvaluateMutationBody = BodyType<LexiconMappingEvaluateRequest>;
-export type PostLexiconMappingsEvaluateMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconMappingsEvaluateMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconMappingsEvaluateMutationVariables = {
   data: BodyType<LexiconMappingEvaluateRequest>;
 };
 
 /** @summary Evaluate Mapping */
 export const usePostLexiconMappingsEvaluate = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -4331,13 +4385,25 @@ export const getGetLexiconMappingsQueryKey = () => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconMappings>>,
-    ErrorType<unknown>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetLexiconMappingsQueryOptions = <
   TData = Awaited<ReturnType<typeof getLexiconMappings>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconMappings>>, TError, TData>>;
   request?: SecondParameter<typeof apiRequest>;
@@ -4359,12 +4425,24 @@ export const getGetLexiconMappingsQueryOptions = <
 export type GetLexiconMappingsQueryResult = NonNullable<
   Awaited<ReturnType<typeof getLexiconMappings>>
 >;
-export type GetLexiconMappingsQueryError = ErrorType<unknown>;
+export type GetLexiconMappingsQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary List Mappings */
 export function useGetLexiconMappings<
   TData = Awaited<ReturnType<typeof getLexiconMappings>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconMappings>>, TError, TData>> &
@@ -4385,7 +4463,13 @@ export function useGetLexiconMappings<
 /** @summary List Mappings */
 export function useGetLexiconMappings<
   TData = Awaited<ReturnType<typeof getLexiconMappings>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<
@@ -4408,7 +4492,13 @@ export function useGetLexiconMappings<
 /** @summary List Mappings */
 export function useGetLexiconMappings<
   TData = Awaited<ReturnType<typeof getLexiconMappings>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconMappings>>, TError, TData>>;
@@ -4421,7 +4511,13 @@ export function useGetLexiconMappings<
 /** @summary List Mappings */
 export function useGetLexiconMappings<
   TData = Awaited<ReturnType<typeof getLexiconMappings>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLexiconMappings>>, TError, TData>>;
@@ -4463,7 +4559,16 @@ export const postLexiconMappings = (
 export const getPostLexiconMappingsMutationKey = () => ['postLexiconMappings'] as const;
 
 export const getPostLexiconMappingsMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -4502,11 +4607,32 @@ export type PostLexiconMappingsMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconMappings>>
 >;
 export type PostLexiconMappingsMutationBody = BodyType<LexiconMappingCreateRequest>;
-export type PostLexiconMappingsMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconMappingsMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconMappingsMutationVariables = { data: BodyType<LexiconMappingCreateRequest> };
 
 /** @summary Create Mapping */
-export const usePostLexiconMappings = <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+export const usePostLexiconMappings = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postLexiconMappings>>,
@@ -4534,7 +4660,7 @@ export const getLexiconMappingsByMappingId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconMappingResponse>(
-    { url: `/lexicon/mappings/${mappingId}`, method: 'GET', signal },
+    { url: `/lexicon/mappings/${encodeURIComponent(String(mappingId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -4544,13 +4670,27 @@ export const getGetLexiconMappingsByMappingIdQueryKey = (mappingId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconMappingsByMappingId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetLexiconMappingsByMappingIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getLexiconMappingsByMappingId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   mappingId: string,
   options?: {
@@ -4581,12 +4721,26 @@ export const getGetLexiconMappingsByMappingIdQueryOptions = <
 export type GetLexiconMappingsByMappingIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getLexiconMappingsByMappingId>>
 >;
-export type GetLexiconMappingsByMappingIdQueryError = ErrorType<HTTPValidationError>;
+export type GetLexiconMappingsByMappingIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Mapping */
 export function useGetLexiconMappingsByMappingId<
   TData = Awaited<ReturnType<typeof getLexiconMappingsByMappingId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   mappingId: string,
   options: {
@@ -4610,7 +4764,14 @@ export function useGetLexiconMappingsByMappingId<
 /** @summary Get Mapping */
 export function useGetLexiconMappingsByMappingId<
   TData = Awaited<ReturnType<typeof getLexiconMappingsByMappingId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   mappingId: string,
   options?: {
@@ -4634,7 +4795,14 @@ export function useGetLexiconMappingsByMappingId<
 /** @summary Get Mapping */
 export function useGetLexiconMappingsByMappingId<
   TData = Awaited<ReturnType<typeof getLexiconMappingsByMappingId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   mappingId: string,
   options?: {
@@ -4650,7 +4818,14 @@ export function useGetLexiconMappingsByMappingId<
 /** @summary Get Mapping */
 export function useGetLexiconMappingsByMappingId<
   TData = Awaited<ReturnType<typeof getLexiconMappingsByMappingId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   mappingId: string,
   options?: {
@@ -4681,7 +4856,7 @@ export const deleteLexiconMappingsByMappingId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconMappingDeleteResponse>(
-    { url: `/lexicon/mappings/${mappingId}`, method: 'DELETE', signal },
+    { url: `/lexicon/mappings/${encodeURIComponent(String(mappingId))}`, method: 'DELETE', signal },
     options,
   );
 };
@@ -4690,7 +4865,14 @@ export const getDeleteLexiconMappingsByMappingIdMutationKey = () =>
   ['deleteLexiconMappingsByMappingId'] as const;
 
 export const getDeleteLexiconMappingsByMappingIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -4729,12 +4911,26 @@ export type DeleteLexiconMappingsByMappingIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteLexiconMappingsByMappingId>>
 >;
 
-export type DeleteLexiconMappingsByMappingIdMutationError = ErrorType<HTTPValidationError>;
+export type DeleteLexiconMappingsByMappingIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteLexiconMappingsByMappingIdMutationVariables = { mappingId: string };
 
 /** @summary Delete Mapping */
 export const useDeleteLexiconMappingsByMappingId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -4778,7 +4974,16 @@ export const postLexiconHandshakes = (
 export const getPostLexiconHandshakesMutationKey = () => ['postLexiconHandshakes'] as const;
 
 export const getPostLexiconHandshakesMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -4817,14 +5022,32 @@ export type PostLexiconHandshakesMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconHandshakes>>
 >;
 export type PostLexiconHandshakesMutationBody = BodyType<LexiconHandshakeCreateRequest>;
-export type PostLexiconHandshakesMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconHandshakesMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconHandshakesMutationVariables = {
   data: BodyType<LexiconHandshakeCreateRequest>;
 };
 
 /** @summary Create Handshake */
 export const usePostLexiconHandshakes = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -4854,7 +5077,11 @@ export const getLexiconHandshakesByHandshakeId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconHandshakeResponse>(
-    { url: `/lexicon/handshakes/${handshakeId}`, method: 'GET', signal },
+    {
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -4864,13 +5091,27 @@ export const getGetLexiconHandshakesByHandshakeIdQueryKey = (handshakeId: string
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconHandshakesByHandshakeId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetLexiconHandshakesByHandshakeIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getLexiconHandshakesByHandshakeId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   handshakeId: string,
   options?: {
@@ -4910,12 +5151,26 @@ export const getGetLexiconHandshakesByHandshakeIdQueryOptions = <
 export type GetLexiconHandshakesByHandshakeIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getLexiconHandshakesByHandshakeId>>
 >;
-export type GetLexiconHandshakesByHandshakeIdQueryError = ErrorType<HTTPValidationError>;
+export type GetLexiconHandshakesByHandshakeIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Handshake */
 export function useGetLexiconHandshakesByHandshakeId<
   TData = Awaited<ReturnType<typeof getLexiconHandshakesByHandshakeId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   handshakeId: string,
   options: {
@@ -4943,7 +5198,14 @@ export function useGetLexiconHandshakesByHandshakeId<
 /** @summary Get Handshake */
 export function useGetLexiconHandshakesByHandshakeId<
   TData = Awaited<ReturnType<typeof getLexiconHandshakesByHandshakeId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   handshakeId: string,
   options?: {
@@ -4971,7 +5233,14 @@ export function useGetLexiconHandshakesByHandshakeId<
 /** @summary Get Handshake */
 export function useGetLexiconHandshakesByHandshakeId<
   TData = Awaited<ReturnType<typeof getLexiconHandshakesByHandshakeId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   handshakeId: string,
   options?: {
@@ -4991,7 +5260,14 @@ export function useGetLexiconHandshakesByHandshakeId<
 /** @summary Get Handshake */
 export function useGetLexiconHandshakesByHandshakeId<
   TData = Awaited<ReturnType<typeof getLexiconHandshakesByHandshakeId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   handshakeId: string,
   options?: {
@@ -5032,7 +5308,7 @@ export const postLexiconHandshakesByHandshakeIdAccept = (
 ) => {
   return apiRequest<LexiconHandshakeResponse>(
     {
-      url: `/lexicon/handshakes/${handshakeId}/accept`,
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}/accept`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconHandshakeAcceptRequest,
@@ -5046,7 +5322,16 @@ export const getPostLexiconHandshakesByHandshakeIdAcceptMutationKey = () =>
   ['postLexiconHandshakesByHandshakeIdAccept'] as const;
 
 export const getPostLexiconHandshakesByHandshakeIdAcceptMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -5086,7 +5371,16 @@ export type PostLexiconHandshakesByHandshakeIdAcceptMutationResult = NonNullable
 >;
 export type PostLexiconHandshakesByHandshakeIdAcceptMutationBody =
   BodyType<LexiconHandshakeAcceptRequest>;
-export type PostLexiconHandshakesByHandshakeIdAcceptMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconHandshakesByHandshakeIdAcceptMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconHandshakesByHandshakeIdAcceptMutationVariables = {
   handshakeId: string;
   data: BodyType<LexiconHandshakeAcceptRequest>;
@@ -5094,7 +5388,16 @@ export type PostLexiconHandshakesByHandshakeIdAcceptMutationVariables = {
 
 /** @summary Accept Handshake Payload */
 export const usePostLexiconHandshakesByHandshakeIdAccept = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -5127,7 +5430,11 @@ export const postLexiconHandshakesByHandshakeIdNextNeeded = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconNextNeededResponse>(
-    { url: `/lexicon/handshakes/${handshakeId}/next-needed`, method: 'POST', signal },
+    {
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}/next-needed`,
+      method: 'POST',
+      signal,
+    },
     options,
   );
 };
@@ -5136,7 +5443,16 @@ export const getPostLexiconHandshakesByHandshakeIdNextNeededMutationKey = () =>
   ['postLexiconHandshakesByHandshakeIdNextNeeded'] as const;
 
 export const getPostLexiconHandshakesByHandshakeIdNextNeededMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -5175,13 +5491,30 @@ export type PostLexiconHandshakesByHandshakeIdNextNeededMutationResult = NonNull
   Awaited<ReturnType<typeof postLexiconHandshakesByHandshakeIdNextNeeded>>
 >;
 
-export type PostLexiconHandshakesByHandshakeIdNextNeededMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostLexiconHandshakesByHandshakeIdNextNeededMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconHandshakesByHandshakeIdNextNeededMutationVariables = { handshakeId: string };
 
 /** @summary Get Handshake Next Needed */
 export const usePostLexiconHandshakesByHandshakeIdNextNeeded = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -5216,7 +5549,7 @@ export const postLexiconHandshakesByHandshakeIdReconstruction = (
 ) => {
   return apiRequest<LexiconReconstructionResponse>(
     {
-      url: `/lexicon/handshakes/${handshakeId}/reconstruction`,
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}/reconstruction`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconHandshakeReconstructionRequest,
@@ -5230,7 +5563,16 @@ export const getPostLexiconHandshakesByHandshakeIdReconstructionMutationKey = ()
   ['postLexiconHandshakesByHandshakeIdReconstruction'] as const;
 
 export const getPostLexiconHandshakesByHandshakeIdReconstructionMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -5270,8 +5612,16 @@ export type PostLexiconHandshakesByHandshakeIdReconstructionMutationResult = Non
 >;
 export type PostLexiconHandshakesByHandshakeIdReconstructionMutationBody =
   BodyType<LexiconHandshakeReconstructionRequest>;
-export type PostLexiconHandshakesByHandshakeIdReconstructionMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostLexiconHandshakesByHandshakeIdReconstructionMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconHandshakesByHandshakeIdReconstructionMutationVariables = {
   handshakeId: string;
   data: BodyType<LexiconHandshakeReconstructionRequest>;
@@ -5279,7 +5629,16 @@ export type PostLexiconHandshakesByHandshakeIdReconstructionMutationVariables = 
 
 /** @summary Reconstruct Handshake Graph */
 export const usePostLexiconHandshakesByHandshakeIdReconstruction = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -5314,7 +5673,7 @@ export const postLexiconHandshakesByHandshakeIdConformity = (
 ) => {
   return apiRequest<LexiconConformityCheckResponse>(
     {
-      url: `/lexicon/handshakes/${handshakeId}/conformity`,
+      url: `/lexicon/handshakes/${encodeURIComponent(String(handshakeId))}/conformity`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconHandshakeConformityRequest,
@@ -5328,7 +5687,16 @@ export const getPostLexiconHandshakesByHandshakeIdConformityMutationKey = () =>
   ['postLexiconHandshakesByHandshakeIdConformity'] as const;
 
 export const getPostLexiconHandshakesByHandshakeIdConformityMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -5368,8 +5736,16 @@ export type PostLexiconHandshakesByHandshakeIdConformityMutationResult = NonNull
 >;
 export type PostLexiconHandshakesByHandshakeIdConformityMutationBody =
   BodyType<LexiconHandshakeConformityRequest>;
-export type PostLexiconHandshakesByHandshakeIdConformityMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostLexiconHandshakesByHandshakeIdConformityMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconHandshakesByHandshakeIdConformityMutationVariables = {
   handshakeId: string;
   data: BodyType<LexiconHandshakeConformityRequest>;
@@ -5377,7 +5753,16 @@ export type PostLexiconHandshakesByHandshakeIdConformityMutationVariables = {
 
 /** @summary Check Handshake Conformity */
 export const usePostLexiconHandshakesByHandshakeIdConformity = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -5424,7 +5809,7 @@ export const postLexiconProfilesDerive = (
 export const getPostLexiconProfilesDeriveMutationKey = () => ['postLexiconProfilesDerive'] as const;
 
 export const getPostLexiconProfilesDeriveMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -5463,14 +5848,16 @@ export type PostLexiconProfilesDeriveMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconProfilesDerive>>
 >;
 export type PostLexiconProfilesDeriveMutationBody = BodyType<LexiconProfileDeriveRequest>;
-export type PostLexiconProfilesDeriveMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconProfilesDeriveMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconProfilesDeriveMutationVariables = {
   data: BodyType<LexiconProfileDeriveRequest>;
 };
 
 /** @summary Derive Execution Profile */
 export const usePostLexiconProfilesDerive = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -5515,7 +5902,7 @@ export const getPostLexiconProfilesSummaryMutationKey = () =>
   ['postLexiconProfilesSummary'] as const;
 
 export const getPostLexiconProfilesSummaryMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -5554,14 +5941,16 @@ export type PostLexiconProfilesSummaryMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconProfilesSummary>>
 >;
 export type PostLexiconProfilesSummaryMutationBody = BodyType<LexiconProfileDeriveRequest>;
-export type PostLexiconProfilesSummaryMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconProfilesSummaryMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconProfilesSummaryMutationVariables = {
   data: BodyType<LexiconProfileDeriveRequest>;
 };
 
 /** @summary Summarize Execution Profile */
 export const usePostLexiconProfilesSummary = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -5586,11 +5975,18 @@ export const usePostLexiconProfilesSummary = <
  * @summary Create Profile
  */
 export const postLexiconProfiles = (
+  postLexiconProfilesBody: BodyType<PostLexiconProfilesBody>,
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileResponse>(
-    { url: `/lexicon/profiles`, method: 'POST', signal },
+    {
+      url: `/lexicon/profiles`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: postLexiconProfilesBody,
+      signal,
+    },
     options,
   );
 };
@@ -5598,17 +5994,30 @@ export const postLexiconProfiles = (
 export const getPostLexiconProfilesMutationKey = () => ['postLexiconProfiles'] as const;
 
 export const getPostLexiconProfilesMutationOptions = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof postLexiconProfiles>>,
     TError,
-    void,
+    PostLexiconProfilesMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiRequest>;
-}): UseMutationOptions<Awaited<ReturnType<typeof postLexiconProfiles>>, TError, void, TContext> => {
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postLexiconProfiles>>,
+  TError,
+  PostLexiconProfilesMutationVariables,
+  TContext
+> => {
   const mutationKey = getPostLexiconProfilesMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
@@ -5618,9 +6027,11 @@ export const getPostLexiconProfilesMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postLexiconProfiles>>,
-    void
-  > = () => {
-    return postLexiconProfiles(requestOptions);
+    PostLexiconProfilesMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return postLexiconProfiles(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -5629,22 +6040,47 @@ export const getPostLexiconProfilesMutationOptions = <
 export type PostLexiconProfilesMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconProfiles>>
 >;
-
-export type PostLexiconProfilesMutationError = ErrorType<unknown>;
+export type PostLexiconProfilesMutationBody = BodyType<PostLexiconProfilesBody>;
+export type PostLexiconProfilesMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
+export type PostLexiconProfilesMutationVariables = { data: BodyType<PostLexiconProfilesBody> };
 
 /** @summary Create Profile */
-export const usePostLexiconProfiles = <TError = ErrorType<unknown>, TContext = unknown>(
+export const usePostLexiconProfiles = <
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postLexiconProfiles>>,
       TError,
-      void,
+      PostLexiconProfilesMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiRequest>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<Awaited<ReturnType<typeof postLexiconProfiles>>, TError, void, TContext> => {
+): UseMutationResult<
+  Awaited<ReturnType<typeof postLexiconProfiles>>,
+  TError,
+  PostLexiconProfilesMutationVariables,
+  TContext
+> => {
   return useMutation(getPostLexiconProfilesMutationOptions(options), queryClient);
 };
 /**
@@ -5666,13 +6102,27 @@ export const getGetLexiconProfilesQueryKey = (params?: GetLexiconProfilesParams)
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconProfiles>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetLexiconProfilesQueryOptions = <
   TData = Awaited<ReturnType<typeof getLexiconProfiles>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetLexiconProfilesParams,
   options?: {
@@ -5697,12 +6147,26 @@ export const getGetLexiconProfilesQueryOptions = <
 export type GetLexiconProfilesQueryResult = NonNullable<
   Awaited<ReturnType<typeof getLexiconProfiles>>
 >;
-export type GetLexiconProfilesQueryError = ErrorType<HTTPValidationError>;
+export type GetLexiconProfilesQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary List Profiles */
 export function useGetLexiconProfiles<
   TData = Awaited<ReturnType<typeof getLexiconProfiles>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params: undefined | GetLexiconProfilesParams,
   options: {
@@ -5724,7 +6188,14 @@ export function useGetLexiconProfiles<
 /** @summary List Profiles */
 export function useGetLexiconProfiles<
   TData = Awaited<ReturnType<typeof getLexiconProfiles>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetLexiconProfilesParams,
   options?: {
@@ -5748,7 +6219,14 @@ export function useGetLexiconProfiles<
 /** @summary List Profiles */
 export function useGetLexiconProfiles<
   TData = Awaited<ReturnType<typeof getLexiconProfiles>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetLexiconProfilesParams,
   options?: {
@@ -5762,7 +6240,14 @@ export function useGetLexiconProfiles<
 /** @summary List Profiles */
 export function useGetLexiconProfiles<
   TData = Awaited<ReturnType<typeof getLexiconProfiles>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   params?: GetLexiconProfilesParams,
   options?: {
@@ -5791,7 +6276,7 @@ export const getLexiconProfilesByProfileId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileResponse>(
-    { url: `/lexicon/profiles/${profileId}`, method: 'GET', signal },
+    { url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}`, method: 'GET', signal },
     options,
   );
 };
@@ -5801,13 +6286,27 @@ export const getGetLexiconProfilesByProfileIdQueryKey = (profileId: string) => {
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconProfilesByProfileId>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetLexiconProfilesByProfileIdQueryOptions = <
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options?: {
@@ -5838,12 +6337,26 @@ export const getGetLexiconProfilesByProfileIdQueryOptions = <
 export type GetLexiconProfilesByProfileIdQueryResult = NonNullable<
   Awaited<ReturnType<typeof getLexiconProfilesByProfileId>>
 >;
-export type GetLexiconProfilesByProfileIdQueryError = ErrorType<HTTPValidationError>;
+export type GetLexiconProfilesByProfileIdQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Get Profile */
 export function useGetLexiconProfilesByProfileId<
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options: {
@@ -5867,7 +6380,14 @@ export function useGetLexiconProfilesByProfileId<
 /** @summary Get Profile */
 export function useGetLexiconProfilesByProfileId<
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options?: {
@@ -5891,7 +6411,14 @@ export function useGetLexiconProfilesByProfileId<
 /** @summary Get Profile */
 export function useGetLexiconProfilesByProfileId<
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options?: {
@@ -5907,7 +6434,14 @@ export function useGetLexiconProfilesByProfileId<
 /** @summary Get Profile */
 export function useGetLexiconProfilesByProfileId<
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileId>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options?: {
@@ -5934,11 +6468,18 @@ export function useGetLexiconProfilesByProfileId<
  */
 export const putLexiconProfilesByProfileId = (
   profileId: string,
+  putLexiconProfilesByProfileIdBody: BodyType<PutLexiconProfilesByProfileIdBody>,
   options?: SecondParameter<typeof apiRequest>,
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileResponse>(
-    { url: `/lexicon/profiles/${profileId}`, method: 'PUT', signal },
+    {
+      url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: putLexiconProfilesByProfileIdBody,
+      signal,
+    },
     options,
   );
 };
@@ -5947,7 +6488,16 @@ export const getPutLexiconProfilesByProfileIdMutationKey = () =>
   ['putLexiconProfilesByProfileId'] as const;
 
 export const getPutLexiconProfilesByProfileIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -5974,9 +6524,9 @@ export const getPutLexiconProfilesByProfileIdMutationOptions = <
     Awaited<ReturnType<typeof putLexiconProfilesByProfileId>>,
     PutLexiconProfilesByProfileIdMutationVariables
   > = (props) => {
-    const { profileId } = props ?? {};
+    const { profileId, data } = props ?? {};
 
-    return putLexiconProfilesByProfileId(profileId, requestOptions);
+    return putLexiconProfilesByProfileId(profileId, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -5985,13 +6535,34 @@ export const getPutLexiconProfilesByProfileIdMutationOptions = <
 export type PutLexiconProfilesByProfileIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof putLexiconProfilesByProfileId>>
 >;
-
-export type PutLexiconProfilesByProfileIdMutationError = ErrorType<HTTPValidationError>;
-export type PutLexiconProfilesByProfileIdMutationVariables = { profileId: string };
+export type PutLexiconProfilesByProfileIdMutationBody = BodyType<PutLexiconProfilesByProfileIdBody>;
+export type PutLexiconProfilesByProfileIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
+export type PutLexiconProfilesByProfileIdMutationVariables = {
+  profileId: string;
+  data: BodyType<PutLexiconProfilesByProfileIdBody>;
+};
 
 /** @summary Update Profile */
 export const usePutLexiconProfilesByProfileId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -6021,7 +6592,7 @@ export const deleteLexiconProfilesByProfileId = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileDeleteResponse>(
-    { url: `/lexicon/profiles/${profileId}`, method: 'DELETE', signal },
+    { url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}`, method: 'DELETE', signal },
     options,
   );
 };
@@ -6030,7 +6601,14 @@ export const getDeleteLexiconProfilesByProfileIdMutationKey = () =>
   ['deleteLexiconProfilesByProfileId'] as const;
 
 export const getDeleteLexiconProfilesByProfileIdMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -6069,12 +6647,26 @@ export type DeleteLexiconProfilesByProfileIdMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteLexiconProfilesByProfileId>>
 >;
 
-export type DeleteLexiconProfilesByProfileIdMutationError = ErrorType<HTTPValidationError>;
+export type DeleteLexiconProfilesByProfileIdMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 export type DeleteLexiconProfilesByProfileIdMutationVariables = { profileId: string };
 
 /** @summary Delete Profile */
 export const useDeleteLexiconProfilesByProfileId = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -6106,7 +6698,7 @@ export const postLexiconProfilesByProfileIdRulesCoverage = (
 ) => {
   return apiRequest<LexiconProfileRulesCoverageResponse>(
     {
-      url: `/lexicon/profiles/${profileId}/rules/coverage`,
+      url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}/rules/coverage`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconProfileRulesCoverageRequest,
@@ -6120,7 +6712,16 @@ export const getPostLexiconProfilesByProfileIdRulesCoverageMutationKey = () =>
   ['postLexiconProfilesByProfileIdRulesCoverage'] as const;
 
 export const getPostLexiconProfilesByProfileIdRulesCoverageMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -6160,8 +6761,16 @@ export type PostLexiconProfilesByProfileIdRulesCoverageMutationResult = NonNulla
 >;
 export type PostLexiconProfilesByProfileIdRulesCoverageMutationBody =
   BodyType<LexiconProfileRulesCoverageRequest>;
-export type PostLexiconProfilesByProfileIdRulesCoverageMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostLexiconProfilesByProfileIdRulesCoverageMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconProfilesByProfileIdRulesCoverageMutationVariables = {
   profileId: string;
   data: BodyType<LexiconProfileRulesCoverageRequest>;
@@ -6169,7 +6778,16 @@ export type PostLexiconProfilesByProfileIdRulesCoverageMutationVariables = {
 
 /** @summary Profile Rules Coverage */
 export const usePostLexiconProfilesByProfileIdRulesCoverage = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -6204,7 +6822,7 @@ export const postLexiconProfilesByProfileIdGraphCoverage = (
 ) => {
   return apiRequest<LexiconProfileGraphCoverageResponse>(
     {
-      url: `/lexicon/profiles/${profileId}/graph-coverage`,
+      url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}/graph-coverage`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       data: lexiconProfileGraphCoverageRequest,
@@ -6218,7 +6836,16 @@ export const getPostLexiconProfilesByProfileIdGraphCoverageMutationKey = () =>
   ['postLexiconProfilesByProfileIdGraphCoverage'] as const;
 
 export const getPostLexiconProfilesByProfileIdGraphCoverageMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -6258,8 +6885,16 @@ export type PostLexiconProfilesByProfileIdGraphCoverageMutationResult = NonNulla
 >;
 export type PostLexiconProfilesByProfileIdGraphCoverageMutationBody =
   BodyType<LexiconProfileGraphCoverageRequest>;
-export type PostLexiconProfilesByProfileIdGraphCoverageMutationError =
-  ErrorType<HTTPValidationError>;
+export type PostLexiconProfilesByProfileIdGraphCoverageMutationError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | PayloadTooLargeResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+  | InsufficientStorageResponse
+>;
 export type PostLexiconProfilesByProfileIdGraphCoverageMutationVariables = {
   profileId: string;
   data: BodyType<LexiconProfileGraphCoverageRequest>;
@@ -6267,7 +6902,16 @@ export type PostLexiconProfilesByProfileIdGraphCoverageMutationVariables = {
 
 /** @summary Profile Graph Coverage */
 export const usePostLexiconProfilesByProfileIdGraphCoverage = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | PayloadTooLargeResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+    | InsufficientStorageResponse
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -6300,7 +6944,11 @@ export const getLexiconProfilesByProfileIdMappingsCandidates = (
   signal?: AbortSignal,
 ) => {
   return apiRequest<LexiconProfileMappingCandidatesResponse>(
-    { url: `/lexicon/profiles/${profileId}/mappings/candidates`, method: 'GET', signal },
+    {
+      url: `/lexicon/profiles/${encodeURIComponent(String(profileId))}/mappings/candidates`,
+      method: 'GET',
+      signal,
+    },
     options,
   );
 };
@@ -6310,13 +6958,27 @@ export const getGetLexiconProfilesByProfileIdMappingsCandidatesQueryKey = (profi
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getLexiconProfilesByProfileIdMappingsCandidates>>,
-    ErrorType<HTTPValidationError>
+    ErrorType<
+      | UnauthorizedResponse
+      | ForbiddenResponse
+      | ConflictResponse
+      | HTTPValidationError
+      | RateLimitedResponse
+      | ServiceUnavailableResponse
+    >
   >;
 };
 
 export const getGetLexiconProfilesByProfileIdMappingsCandidatesQueryOptions = <
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileIdMappingsCandidates>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options?: {
@@ -6361,13 +7023,26 @@ export const getGetLexiconProfilesByProfileIdMappingsCandidatesQueryOptions = <
 export type GetLexiconProfilesByProfileIdMappingsCandidatesQueryResult = NonNullable<
   Awaited<ReturnType<typeof getLexiconProfilesByProfileIdMappingsCandidates>>
 >;
-export type GetLexiconProfilesByProfileIdMappingsCandidatesQueryError =
-  ErrorType<HTTPValidationError>;
+export type GetLexiconProfilesByProfileIdMappingsCandidatesQueryError = ErrorType<
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | HTTPValidationError
+  | RateLimitedResponse
+  | ServiceUnavailableResponse
+>;
 
 /** @summary Profile Mapping Candidates */
 export function useGetLexiconProfilesByProfileIdMappingsCandidates<
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileIdMappingsCandidates>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options: {
@@ -6399,7 +7074,14 @@ export function useGetLexiconProfilesByProfileIdMappingsCandidates<
 /** @summary Profile Mapping Candidates */
 export function useGetLexiconProfilesByProfileIdMappingsCandidates<
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileIdMappingsCandidates>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options?: {
@@ -6431,7 +7113,14 @@ export function useGetLexiconProfilesByProfileIdMappingsCandidates<
 /** @summary Profile Mapping Candidates */
 export function useGetLexiconProfilesByProfileIdMappingsCandidates<
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileIdMappingsCandidates>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options?: {
@@ -6455,7 +7144,14 @@ export function useGetLexiconProfilesByProfileIdMappingsCandidates<
 /** @summary Profile Mapping Candidates */
 export function useGetLexiconProfilesByProfileIdMappingsCandidates<
   TData = Awaited<ReturnType<typeof getLexiconProfilesByProfileIdMappingsCandidates>>,
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | ConflictResponse
+    | HTTPValidationError
+    | RateLimitedResponse
+    | ServiceUnavailableResponse
+  >,
 >(
   profileId: string,
   options?: {
@@ -6515,7 +7211,7 @@ export const postLexiconReconstruction = (
 export const getPostLexiconReconstructionMutationKey = () => ['postLexiconReconstruction'] as const;
 
 export const getPostLexiconReconstructionMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -6554,14 +7250,16 @@ export type PostLexiconReconstructionMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconReconstruction>>
 >;
 export type PostLexiconReconstructionMutationBody = BodyType<LexiconReconstructionRequest>;
-export type PostLexiconReconstructionMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconReconstructionMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconReconstructionMutationVariables = {
   data: BodyType<LexiconReconstructionRequest>;
 };
 
 /** @summary Reconstruct Canonical Graph */
 export const usePostLexiconReconstruction = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
@@ -6606,7 +7304,7 @@ export const getPostLexiconConformityCheckMutationKey = () =>
   ['postLexiconConformityCheck'] as const;
 
 export const getPostLexiconConformityCheckMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -6645,14 +7343,16 @@ export type PostLexiconConformityCheckMutationResult = NonNullable<
   Awaited<ReturnType<typeof postLexiconConformityCheck>>
 >;
 export type PostLexiconConformityCheckMutationBody = BodyType<LexiconConformityCheckRequest>;
-export type PostLexiconConformityCheckMutationError = ErrorType<HTTPValidationError>;
+export type PostLexiconConformityCheckMutationError = ErrorType<
+  PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse
+>;
 export type PostLexiconConformityCheckMutationVariables = {
   data: BodyType<LexiconConformityCheckRequest>;
 };
 
 /** @summary Check Lexicon Conformity */
 export const usePostLexiconConformityCheck = <
-  TError = ErrorType<HTTPValidationError>,
+  TError = ErrorType<PayloadTooLargeResponse | HTTPValidationError | RateLimitedResponse>,
   TContext = unknown,
 >(
   options?: {
