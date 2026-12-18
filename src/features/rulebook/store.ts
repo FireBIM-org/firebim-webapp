@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import type { RuleListItem } from '@/features/rules/types';
+
 import type {
   BuildingGraphData,
   ExecutionTimeline,
@@ -7,7 +9,6 @@ import type {
   RuleBookLibraryState,
   RuleDefinition,
   RuleLibrarySelection,
-  RuleListItem,
   RuleRunnerItem,
 } from './types';
 

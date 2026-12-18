@@ -1,4 +1,4 @@
-.PHONY: help install dev build lint format generate-api up up-build down logs
+.PHONY: help install dev build lint format generate-api format-openapi sync-api up up-build down logs
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -22,7 +22,15 @@ lint: ## Run oxlint
 format: ## Format source files with oxfmt
 	pnpm format
 
-generate-api: ## Regenerate TypeScript types from openapi.json
+generate-api: ## Regenerate the API client and types from openapi.json
+	pnpm generate:api
+
+format-openapi: ## Write openapi.json in its canonical form
+	pnpm format:openapi
+
+sync-api: ## Copy openapi.json from firebim-api-server at REF (LOCAL=<clone> reads a local clone) and regenerate the client
+	@test -n "$(REF)" || { echo 'Usage: make sync-api REF=<branch, tag or commit> [LOCAL=../firebim-api-server]'; exit 1; }
+	python3 -B scripts/sync_openapi.py sync --ref "$(REF)" $(if $(LOCAL),--local "$(LOCAL)")
 	pnpm generate:api
 
 # =============================================================================

@@ -12,10 +12,12 @@ import {
 } from '@heroicons/react/24/outline';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 
-import type { RuleListItem } from '../types';
+import type { RuleListItem } from '@/features/rules/types';
+
+import { getRulesHealth, listRules } from '@/features/rules/api';
 
 import { getLimitErrorMessage } from '../../../utils/api-errors';
-import { deleteRule, getRule, getRulesHealth, listRules, publishRuleJson } from '../api';
+import { deleteRule, getRule, publishRuleJson } from '../api';
 import { getVisibleRuleLibraryGroups, useRuleBookStore, type RuleBookStore } from '../store';
 
 type Props = {

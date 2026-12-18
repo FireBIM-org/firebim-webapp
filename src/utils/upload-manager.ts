@@ -1,17 +1,17 @@
 import { IfcParser } from '@ifc-lite/parser';
 
-import { components } from '@/types/api';
+import { postIfcModels, postIfcModelsByIdDataPayload } from '@/api/generated/ifc-models';
+import { getLexiconProfilesByProfileId } from '@/api/generated/lexicon';
 
 import { whileUserWaits } from '../lib/auth';
-import apiClient from './api-client';
-import { extractAndTransform } from './ifc-transformer';
-type ExecutionProfile = components['schemas']['LexiconExecutionProfile'];
+import { type EntityFilter, extractAndTransform } from './ifc-transformer';
 
 export interface UploadOptions {
   onProgress?: (progress: number) => void;
   onSuccess?: () => void;
-  onError?: (error: any) => void;
-  profile?: ExecutionProfile | any;
+  onError?: (error: unknown) => void;
+  /** The classes and properties to keep; when absent, the profile `profileId` names is loaded. */
+  profile?: EntityFilter;
   profileId?: string;
 }
 
@@ -32,7 +32,7 @@ async function uploadIfc(file: File, options: UploadOptions): Promise<void> {
   try {
     onProgress?.(5);
     if (profileId && profileId !== 'full-hierarchy' && !profile) {
-      const response = await apiClient.getProfile(profileId);
+      const response = await getLexiconProfilesByProfileId(profileId);
       profile = response.profile_record.profile;
     }
     onProgress?.(10);
@@ -46,11 +46,11 @@ async function uploadIfc(file: File, options: UploadOptions): Promise<void> {
     });
 
     onProgress?.(70);
-    const model = await apiClient.uploadModel(file);
+    const model = await postIfcModels({ file });
     onProgress?.(85);
 
     const payload = extractAndTransform(store, profile);
-    await apiClient.uploadModelData(model.id, payload);
+    await postIfcModelsByIdDataPayload(model.id, payload);
 
     onProgress?.(100);
     onSuccess?.();

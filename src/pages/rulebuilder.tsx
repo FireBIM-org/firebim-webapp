@@ -14,6 +14,7 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import type { RuleListItem } from '@/features/rules/types';
 import type { RuleTermValidationIssue } from '@/utils/api-client';
 
 import Layout from '@/components/Layout';
@@ -33,7 +34,6 @@ import {
   RuleBuilderWorkspace,
   RuleBuilderWorkspacePayload,
   RuleBuilderWorkspaceSummary,
-  RuleListItem,
   ensureExampleRuleElements,
   convertRuleToRuleBuilderWorkspace,
   deleteRuleElement,
@@ -41,9 +41,7 @@ import {
   exportRuleBuilderWorkspaceRuleElements,
   getRuleElement,
   getRuleBuilderWorkspace,
-  getRulesHealth,
   listRuleBuilderWorkspaces,
-  listRules,
   listRuleElementsDetailed,
   publishRuleElement,
   connectRuleElementBranch,
@@ -71,6 +69,7 @@ import {
 } from '@/features/rulebuilder/editorStore';
 import { RULE_LIBRARY } from '@/features/rulebuilder/library';
 import { RuleLibraryCategory } from '@/features/rulebuilder/types';
+import { getRulesHealth, listRules } from '@/features/rules/api';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 
 type ApiStatus = 'loading' | 'online' | 'offline';
@@ -1202,8 +1201,9 @@ export default function RuleBuilderPage() {
       const baseRuleLabel = draft.label?.trim() || draft.id;
       const sanitizedBaseRuleLabel = sanitizeRuleLabel(baseRuleLabel);
       const existingRules = await listRules();
+      // The rule builder names rules after their start element, so compare with that label.
       const matchingLabels = existingRules
-        .map((rule: { label?: string | null }) => rule.label?.trim())
+        .map((rule) => (rule.start_label ?? rule.rule_id).trim())
         .filter(
           (label): label is string =>
             Boolean(label) &&
@@ -1385,8 +1385,9 @@ export default function RuleBuilderPage() {
       const baseRuleLabel = draft.label?.trim() || draft.id;
       const sanitizedBaseRuleLabel = sanitizeRuleLabel(baseRuleLabel);
       const existingRules = await listRules();
+      // The rule builder names rules after their start element, so compare with that label.
       const matchingLabels = existingRules
-        .map((rule: { label?: string | null }) => rule.label?.trim())
+        .map((rule) => (rule.start_label ?? rule.rule_id).trim())
         .filter(
           (label): label is string =>
             Boolean(label) &&
@@ -2588,7 +2589,8 @@ export default function RuleBuilderPage() {
                     >
                       <div className="min-w-0">
                         <div className="font-medium text-gray-900">
-                          {rule.label || rule.rule_id}
+                          {/* The rule builder's own name for a rule: its start element's label. */}
+                          {rule.start_label || rule.rule_id}
                         </div>
                         <div className="mt-1 text-xs text-gray-500">Rule ID: {rule.rule_id}</div>
                         {rule.entry && (

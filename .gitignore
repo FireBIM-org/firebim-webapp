@@ -50,3 +50,5 @@ yarn.lock
 *.tsbuildinfo
 next-env.d.ts
 .idea
+# Python bytecode from scripts/
+__pycache__/
