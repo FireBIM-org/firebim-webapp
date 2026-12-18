@@ -1,7 +1,7 @@
 import { IfcParser } from '@ifc-lite/parser';
 
-import { postIfcModels, postIfcModelsByIdDataPayload } from '@/api/generated/ifc-models/ifc-models';
-import { getLexiconProfilesByProfileId } from '@/api/generated/lexicon/lexicon';
+import { postIfcModels, postIfcModelsByIdDataPayload } from '@/api/generated/ifc-models';
+import { getLexiconProfilesByProfileId } from '@/api/generated/lexicon';
 
 import { whileUserWaits } from '../lib/auth';
 import { type EntityFilter, extractAndTransform } from './ifc-transformer';

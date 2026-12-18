@@ -4,10 +4,7 @@ import { useRouter } from 'next/router';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 
-import {
-  getIfcModelsByIdDownload,
-  useGetIfcModelsById,
-} from '@/api/generated/ifc-models/ifc-models';
+import { getIfcModelsByIdDownload, useGetIfcModelsById } from '@/api/generated/ifc-models';
 
 import FileInfo from '../../components/FileInfo';
 import IFCViewer from '../../components/IFCViewer';
