@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RulePublishResponse } from '@/api/generated/model';
+import type { RulePublishResponse } from '@/api/generated/api.schemas';
 
 import { ruleUploadOutcome } from './ruleUpload';
 

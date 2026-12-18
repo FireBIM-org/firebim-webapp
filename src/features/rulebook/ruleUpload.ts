@@ -1,4 +1,4 @@
-import type { RulePublishResponse } from '@/api/generated/model';
+import type { RulePublishResponse } from '@/api/generated/api.schemas';
 
 export type RuleUploadOutcome = { saved: true; message: string } | { saved: false; error: string };
 
