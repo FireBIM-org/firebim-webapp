@@ -213,6 +213,23 @@ through `src/utils/api-client.ts`.
   dashboard for them. A fresh visit without a session, an explicit sign-out and the admin step-up
   still use a full-page redirect. After signing in again an administrator has ordinary tokens and
   steps up with a redirect at the next admin request.
+* **Company sign-in age:** the API refuses a token whose sign-in through a company's identity
+  provider is older than its limit (401 `REAUTH_REQUIRED`, `max_age` in the body and in the
+  `WWW-Authenticate` challenge). A token renewal keeps the sign-in's time, so the API client
+  does not renew: `AuthSession.companySignInRequired` signs in again with `max_age` and the
+  user's address as `login_hint`, which passes through the company's sign-in without a page
+  while the user is still signed in there. While the app is starting (`GET /users/me` has not
+  answered in this page load yet; routes that do not check the user prove nothing) that is a
+  full-page sign-in back to the same address; on a page in
+  use the request waits and the session-ended dialog offers it in a new tab, titled "Sign in
+  again to continue" ("FireBIM asks for a new sign-in through your company every 24 hours"),
+  its link carrying `max_age`. The Keycloak session still lives (it is only too old for the
+  API), and a sign-in with `max_age` re-authenticates that session's own user, so this dialog
+  has no "Use another account": a quiet "Sign out" link asks first ("Unsaved changes on this page
+  will be lost") and then signs out, after which anyone can sign in. If the API still refuses within a minute of such a sign-in, the
+  app is replaced by a page with "Try again" and "Sign out"
+  (`src/components/CompanySignInUnconfirmed.tsx`) and sends no further requests. The admin
+  step-up never carries `max_age`: an administrator signs in again first, then steps up.
 * **Account not linked:** when the API answers 409 `ACCOUNT_NOT_LINKED` (the sign-in worked, but
   the FireBIM account with this username belongs to another sign-in, for example after the
   account at the authorization server was deleted and made again), the API client tells the auth
