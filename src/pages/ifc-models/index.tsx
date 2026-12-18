@@ -9,7 +9,7 @@ import {
   getIfcModelsByIdDownload,
   useDeleteIfcModelsById,
   useGetIfcModels,
-} from '@/api/generated/ifc-models/ifc-models';
+} from '@/api/generated/ifc-models';
 
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Layout from '../../components/Layout';

@@ -1,13 +1,13 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
-import { getGetAdminAppsQueryKey, getGetAdminUsersQueryKey } from '@/api/generated/admin/admin';
+import { getGetAdminAppsQueryKey, getGetAdminUsersQueryKey } from '@/api/generated/admin';
 import {
   getGetDeveloperAppsByAppIdQueryKey,
   getGetDeveloperAppsQueryKey,
   getGetDeveloperScopesQueryKey,
   getGetDeveloperServiceAccountsQueryKey,
-} from '@/api/generated/developer/developer';
+} from '@/api/generated/developer';
 
 import { APP_QUERIES, REVIEW_QUERIES, SERVICE_ACCOUNT_QUERIES, reviewAppsParams } from './hooks';
 

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import type { Organization } from '@/api/generated/model';
+import type { Organization } from '@/api/generated/api.schemas';
 
 import { OwnerSelect } from './ScopePicker';
 
