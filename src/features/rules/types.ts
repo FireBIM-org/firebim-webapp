@@ -1,6 +1,6 @@
 /** Rule types the rule book and the rule builder share. */
 
-import type { RulesHealthResponse } from '@/api/generated/model';
+import type { RulesHealthResponse } from '@/api/generated/api.schemas';
 
 /** GET /rules/health. */
 export type RuleHealthResponse = RulesHealthResponse & {

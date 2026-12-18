@@ -2,7 +2,7 @@ import type {
   RuleBuilderCanvasEdge,
   RuleBuilderCanvasNode,
   RuleBuilderWorkspaceCreateRequest,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 import type { RuleData } from '@/features/rulebuilder/editorStore';
 import type { RuleElementType } from '@/features/rules/types';
 
