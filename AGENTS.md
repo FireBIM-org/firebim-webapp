@@ -52,8 +52,9 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
 client from it into `src/api/generated/` (`orval.config.ts`); `src/types/api.ts` is still generated too, for the code
 not yet moved to the client. Never edit `openapi.json` or the generated files by hand.
 
-- One folder per API tag (`src/api/generated/ifc-models/`, `rules/`, …), and the schema types in
-  `src/api/generated/model/`.
+- One file per API tag (`src/api/generated/ifc-models.ts`, `rules.ts`, …) with its calls and hooks, and the schema
+  types of all tags in `src/api/generated/api.schemas.ts`. Import calls from the tag's file
+  (`@/api/generated/ifc-models`) and types from `@/api/generated/api.schemas`.
 - Each operation is named after its method and path, with path parameters as `By<Param>`:
   `GET /ifc-models/{id}/download` is `getIfcModelsByIdDownload()`, and its TanStack Query hook is
   `useGetIfcModelsByIdDownload()`. GET operations get query hooks, the others mutation hooks.
