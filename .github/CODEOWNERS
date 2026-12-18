@@ -46,3 +46,4 @@
 /orval.config.ts             @KaareH
 /src/api/http.ts             @KaareH
 /scripts/format_openapi.py   @KaareH
+/scripts/sync_openapi.py     @KaareH

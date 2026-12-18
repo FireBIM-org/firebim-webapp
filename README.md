@@ -140,6 +140,7 @@ docker exec <webapp-container> node -e "fetch('http://api:8000/health').then(asy
 | `make build` | Production build |
 | `make lint` | Run ESLint |
 | `make generate-api` | Regenerate the API client in `src/api/generated/` from `openapi.json` |
+| `make sync-api REF=main` | Copy `openapi.json` from `firebim-api-server` at a branch, tag or commit and regenerate the API client |
 | `make format-openapi` | Write `openapi.json` in its canonical form |
 | `make up-build` | Rebuild and start Docker container |
 | `make down` | Stop Docker container |

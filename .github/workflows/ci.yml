@@ -27,6 +27,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: openapi.json is in canonical form
         run: pnpm check:openapi
+      - name: openapi.json matches the firebim-api-server commit in openapi-source.json
+        run: pnpm check:openapi-source
       - name: Generated API client is up to date
         run: |
           pnpm generate:api

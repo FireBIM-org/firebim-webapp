@@ -14,6 +14,7 @@
     "tsc": "tsc --noEmit",
     "format:openapi": "python3 scripts/format_openapi.py openapi.json",
     "check:openapi": "python3 scripts/format_openapi.py --check openapi.json",
+    "check:openapi-source": "python3 -B scripts/sync_openapi.py check",
     "generate:api": "python3 scripts/format_openapi.py openapi.json && orval --config orval.config.ts && openapi-typescript openapi.json --output src/types/api.ts && oxfmt src/types/api.ts",
     "test:rulebook-diagnostic": "node scripts/verify-rulebook-diagnostic.mjs",
     "test:api-access": "node scripts/verify-api-access.mjs",
