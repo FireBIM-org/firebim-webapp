@@ -1,9 +1,9 @@
 /** Rule API calls the rule book and the rule builder share. */
 
-import type { RuleListItem as ApiRuleListItem } from '@/api/generated/model';
+import type { RuleListItem as ApiRuleListItem } from '@/api/generated/api.schemas';
 
 import { withHttpErrorMessage } from '@/api/errors';
-import { getRulesHealth as fetchRulesHealth, getRulesList } from '@/api/generated/rules/rules';
+import { getRulesHealth as fetchRulesHealth, getRulesList } from '@/api/generated/rules';
 
 import type { RuleHealthResponse, RuleListItem } from './types';
 

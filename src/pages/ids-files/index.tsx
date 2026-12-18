@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
 
-import { getIdsFilesByIdDownload, useGetIdsFiles } from '@/api/generated/ids-files/ids-files';
+import { getIdsFilesByIdDownload, useGetIdsFiles } from '@/api/generated/ids-files';
 
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';

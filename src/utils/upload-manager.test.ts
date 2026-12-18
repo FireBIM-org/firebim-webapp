@@ -1,11 +1,8 @@
 import { IfcParser } from '@ifc-lite/parser';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import {
-  postIfcModels,
-  postIfcModelsByIdDataPayload,
-} from '../api/generated/ifc-models/ifc-models';
-import { getLexiconProfilesByProfileId } from '../api/generated/lexicon/lexicon';
+import { postIfcModels, postIfcModelsByIdDataPayload } from '../api/generated/ifc-models';
+import { getLexiconProfilesByProfileId } from '../api/generated/lexicon';
 import { whileUserWaits } from '../lib/auth';
 import { extractAndTransform } from './ifc-transformer';
 import { handleIfcUpload } from './upload-manager';
@@ -20,12 +17,12 @@ vi.mock('@ifc-lite/parser', () => {
   };
 });
 
-vi.mock('../api/generated/ifc-models/ifc-models', () => ({
+vi.mock('../api/generated/ifc-models', () => ({
   postIfcModels: vi.fn(),
   postIfcModelsByIdDataPayload: vi.fn(),
 }));
 
-vi.mock('../api/generated/lexicon/lexicon', () => ({
+vi.mock('../api/generated/lexicon', () => ({
   getLexiconProfilesByProfileId: vi.fn(),
 }));
 

@@ -4,13 +4,13 @@ import type {
   LexiconRuleTermValidationResponse,
   OntologySummaryResponse,
   RuleDraft,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 
 import {
   getLexiconCatalogByOntologyFamilyByCountryByVersionTerms,
   postLexiconCatalogRuleTermValidation,
-} from '@/api/generated/lexicon/lexicon';
-import { getOntologies } from '@/api/generated/ontologies/ontologies';
+} from '@/api/generated/lexicon';
+import { getOntologies } from '@/api/generated/ontologies';
 
 export const OFFICIAL_FIREBIM_ONTOLOGY_INDEX =
   'https://firebim.org/documentation/ontologies/index.json';

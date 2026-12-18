@@ -2,8 +2,8 @@ import { useRouter } from 'next/router';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 
-import { useGetIdsFiles } from '@/api/generated/ids-files/ids-files';
-import { useGetIfcModels } from '@/api/generated/ifc-models/ifc-models';
+import { useGetIdsFiles } from '@/api/generated/ids-files';
+import { useGetIfcModels } from '@/api/generated/ifc-models';
 import { ANALYSIS_AVAILABLE, AnalysisUnavailableNotice } from '@/features/analysis/availability';
 
 import Layout from '../../components/Layout';
