@@ -3,10 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 
-import {
-  getIfcModelsByIdDownload,
-  useGetIfcModelsById,
-} from '@/api/generated/ifc-models/ifc-models';
+import { getIfcModelsByIdDownload, useGetIfcModelsById } from '@/api/generated/ifc-models';
 
 import FileInfo from '../../components/FileInfo';
 import IFCViewer from '../../components/IFCViewer';

@@ -19,7 +19,7 @@ import type {
   RulePublishResponse,
   RuleValidateRequest,
   RuleValidateResponse,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 import type { RuleData } from '@/features/rulebuilder/editorStore';
 import type { RuleElementType } from '@/features/rules/types';
 
@@ -34,7 +34,7 @@ import {
   postRulesRuleElements,
   postRulesRuleElementsDelete,
   postRulesValidate,
-} from '@/api/generated/rules/rules';
+} from '@/api/generated/rules';
 
 export type RuleBranch = 'true_path' | 'false_path' | 'unknown_path';
 

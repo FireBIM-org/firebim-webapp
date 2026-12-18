@@ -1,7 +1,7 @@
 import { Bars3Icon, BookOpenIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { ChangeEvent, useEffect, useState } from 'react';
 
-import type { LexiconRuleTermValidationIssue as RuleTermValidationIssue } from '@/api/generated/model';
+import type { LexiconRuleTermValidationIssue as RuleTermValidationIssue } from '@/api/generated/api.schemas';
 import type { RuleData } from '@/features/rulebuilder/editorStore';
 
 import {

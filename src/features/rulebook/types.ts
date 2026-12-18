@@ -1,4 +1,4 @@
-import type { CheckDerivedValue, CheckQuestion } from '@/api/generated/model';
+import type { CheckDerivedValue, CheckQuestion } from '@/api/generated/api.schemas';
 import type { RuleElementType } from '@/features/rules/types';
 
 export type RuleDefinition = {

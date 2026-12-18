@@ -5,7 +5,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { App, Scope } from '@/api/generated/model';
+import type { App, Scope } from '@/api/generated/api.schemas';
 
 import AppReviewPanel from './AppReview';
 
@@ -13,8 +13,8 @@ const approve = vi.fn(async (_appId: string, _body: unknown) => ({}) as App);
 const reject = vi.fn(async (_appId: string, _body: unknown) => ({}) as App);
 const suspend = vi.fn(async (_appId: string, _body: unknown) => ({}) as App);
 const unsuspend = vi.fn(async (_appId: string) => ({}) as App);
-vi.mock('@/api/generated/admin/admin', async (original) => ({
-  ...(await original<typeof import('@/api/generated/admin/admin')>()),
+vi.mock('@/api/generated/admin', async (original) => ({
+  ...(await original<typeof import('@/api/generated/admin')>()),
   postAdminAppsByAppIdApprove: (appId: string, body: unknown) => approve(appId, body),
   postAdminAppsByAppIdReject: (appId: string, body: unknown) => reject(appId, body),
   postAdminAppsByAppIdSuspend: (appId: string, body: unknown) => suspend(appId, body),

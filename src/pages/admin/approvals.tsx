@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import type { AppStatus } from '@/api/generated/model';
+import type { AppStatus } from '@/api/generated/api.schemas';
 
 import AdminLayout, {
   AdminError,

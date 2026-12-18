@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 
-import type { AdminUserDetail } from '@/api/generated/model';
+import type { AdminUserDetail } from '@/api/generated/api.schemas';
 
 import BackLink from '../../../components/BackLink';
 import ConfirmDialog from '../../../components/ConfirmDialog';

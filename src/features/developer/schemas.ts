@@ -10,7 +10,7 @@ import type {
   Scope,
   ServiceAccountCreate,
   UserOwner,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 
 // Zod would otherwise probe for eval (`new Function`) to compile faster parsers, which the
 // Content Security Policy blocks and reports. The interpreted parsers are fast enough here.

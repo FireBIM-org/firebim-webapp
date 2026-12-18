@@ -16,22 +16,22 @@ import type {
   RuleFetchResponse,
   RulePublishRequest,
   RulePublishResponse,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 
 import { httpErrorWithMessage, responseText, withHttpErrorMessage } from '@/api/errors';
 import {
   postChecksCompatibility,
   postChecksRun,
   postChecksRunDiagnostic,
-} from '@/api/generated/checks/checks';
+} from '@/api/generated/checks';
 import {
   getGraphs,
   getGraphsByGraphId,
   getGraphsHealth as getGraphsHealthRequest,
   postGraphsByGraphIdAnswers,
   postGraphsPublish,
-} from '@/api/generated/graphs/graphs';
-import { getRulesByRuleId, postRulesDelete, postRulesPublish } from '@/api/generated/rules/rules';
+} from '@/api/generated/graphs';
+import { getRulesByRuleId, postRulesDelete, postRulesPublish } from '@/api/generated/rules';
 import { getRuleIdFromGraphUri } from '@/features/rules/api';
 
 import type {

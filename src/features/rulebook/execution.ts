@@ -3,7 +3,7 @@ import type {
   CheckDiagnosticResponse,
   CheckDiagnosticResponseSequenceEventsItem as DiagnosticSequenceEvent,
   GraphAssertion,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 import type { RuleListItem } from '@/features/rules/types';
 
 import type {
