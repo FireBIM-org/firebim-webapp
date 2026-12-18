@@ -5,7 +5,7 @@ import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LINK_MAX_AGE_MS } from '../components/SessionEndedDialog';
+import { every, LINK_MAX_AGE_MS } from '../components/SessionEndedDialog';
 import { useRequireAuth } from '../hooks/useRequireAuth';
 import { AuthProvider } from './AuthContext';
 
@@ -30,9 +30,11 @@ class FakeSession {
     },
   });
   ended = false;
-  notLinked = false;
+  blocked: string | null = null;
   private endedListeners = new Set<(ended: boolean) => void>();
-  private notLinkedListeners = new Set<() => void>();
+  private blockedListeners = new Set<(reason: string) => void>();
+  reason: { kind: string; maxAge?: number | null } | null = { kind: 'session-ended' };
+  signInAgainReason = () => this.reason;
   private failedListeners = new Set<(error: unknown) => void>();
   links = 0;
   /** Each prepared link: `s<n>`, with `hint=1` for the previous user's and `hint=0` for anyone's. */
@@ -65,14 +67,14 @@ class FakeSession {
     this.ended = ended;
     for (const listener of this.endedListeners) listener(ended);
   }
-  isAccountNotLinked = () => this.notLinked;
-  onAccountNotLinked(listener: () => void) {
-    this.notLinkedListeners.add(listener);
-    return () => void this.notLinkedListeners.delete(listener);
+  blockedReason = () => this.blocked;
+  onBlocked(listener: (reason: string) => void) {
+    this.blockedListeners.add(listener);
+    return () => void this.blockedListeners.delete(listener);
   }
-  setNotLinked() {
-    this.notLinked = true;
-    for (const listener of this.notLinkedListeners) listener();
+  block(reason: string) {
+    this.blocked = reason;
+    for (const listener of this.blockedListeners) listener(reason);
   }
 }
 
@@ -279,9 +281,102 @@ describe('SessionEndedDialog', () => {
   });
 });
 
+describe('SessionEndedDialog for an old company sign-in', () => {
+  it('does not say the session ended, and gives the interval the API asks for', async () => {
+    session.reason = { kind: 'company-sign-in', maxAge: 86400 };
+    await act(async () => session.setEnded(true));
+
+    const labelledBy = dialog()?.getAttribute('aria-labelledby') ?? '';
+    expect(document.getElementById(labelledBy)?.textContent).toBe('Sign in again to continue');
+    expect(dialog()?.textContent).toContain(
+      'FireBIM asks for a new sign-in through your company every 24 hours. Sign in again in a new tab; your work on this page is kept.',
+    );
+    expect(dialog()?.textContent).toContain('You were signed in as anna@acme.test.');
+    expect(dialog()?.textContent).not.toContain('Your session has ended');
+    expect(signInLink()).not.toBeNull();
+    // The Keycloak session lives on, so another account could not sign in through a link.
+    expect(anotherAccountLink()).toBeNull();
+    expect(button(/^Sign out$/)?.className).toContain('underline');
+    expect(session.prepareSignInAgain).toHaveBeenCalledTimes(1);
+    expect(work()?.textContent).toBe('3');
+  });
+
+  it('signs out only after saying that unsaved changes are lost', async () => {
+    session.reason = { kind: 'company-sign-in', maxAge: 86400 };
+    await act(async () => session.setEnded(true));
+
+    await click(button(/^Sign out$/));
+
+    expect(session.signOut).not.toHaveBeenCalled();
+    const labelledBy = dialog()?.getAttribute('aria-labelledby') ?? '';
+    expect(document.getElementById(labelledBy)?.textContent).toBe('Sign out of FireBIM?');
+    expect(dialog()?.textContent).toContain(
+      'You can then sign in with another account. Unsaved changes on this page will be lost.',
+    );
+    expect(document.activeElement?.textContent).toBe('Go back');
+
+    await act(async () => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    expect(dialog()?.textContent).toContain('Sign in again to continue');
+    expect(document.activeElement).toBe(signInLink());
+
+    await click(button(/^Sign out$/));
+    await click(button(/^Sign out and lose changes$/));
+    expect(session.signOut).toHaveBeenCalledTimes(1);
+    expect(work()?.textContent).toBe('3');
+  });
+
+  it('leaves the interval out when the API named none', async () => {
+    session.reason = { kind: 'company-sign-in', maxAge: null };
+    await act(async () => session.setEnded(true));
+
+    expect(dialog()?.textContent).toContain(
+      'FireBIM asks for a new sign-in through your company. Sign in again in a new tab;',
+    );
+  });
+
+  it.each([
+    [86400, 'every 24 hours'],
+    [3600, 'every hour'],
+    [300, 'every 5 minutes'],
+    [60, 'every minute'],
+    [90, 'every 90 seconds'],
+    [1, 'every second'],
+  ])('says %i seconds as "%s"', (seconds, text) => {
+    expect(every(seconds)).toBe(text);
+  });
+});
+
+describe('CompanySignInUnconfirmed', () => {
+  it('replaces the app when the API refuses again right after a company sign-in', async () => {
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload } as Location);
+    await act(async () => session.block('company-sign-in-unconfirmed'));
+
+    expect(work()).toBeNull();
+    const main = document.querySelector('main');
+    expect(main?.querySelector('h1')?.textContent).toBe(
+      'Your company sign-in could not be confirmed',
+    );
+    expect(main?.textContent).toContain('Signed in as anna@acme.test');
+    expect(main?.textContent).toContain('contact your FireBIM administrator');
+    const buttons = [...document.querySelectorAll('main button')];
+    expect(buttons.map((b) => b.textContent)).toEqual(['Sign out', 'Try again']);
+
+    await click(buttons[1] as HTMLElement);
+    expect(reload).toHaveBeenCalled();
+    await click(buttons[0] as HTMLElement);
+    expect(session.signOut).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+});
+
 describe('AccountNotLinked', () => {
   it('replaces the app with one page that names the address and offers to sign out', async () => {
-    await act(async () => session.setNotLinked());
+    await act(async () => session.block('account-not-linked'));
 
     expect(work()).toBeNull();
     const main = document.querySelector('main');
