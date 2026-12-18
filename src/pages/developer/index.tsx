@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import React, { useState } from 'react';
 
-import type { AppCreated } from '@/api/generated/model';
+import type { AppCreated } from '@/api/generated/api.schemas';
 
 import { formatRelativeTime } from '../../features/admin/format';
 import { AppForm } from '../../features/developer/components/AppForm';

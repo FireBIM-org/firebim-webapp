@@ -6,7 +6,7 @@ import {
   extractQuantitiesOnDemand,
 } from '@ifc-lite/parser';
 
-import type { LexiconExecutionProfile } from '@/api/generated/model';
+import type { LexiconExecutionProfile } from '@/api/generated/api.schemas';
 
 /** What the transformer reads from a Lexicon execution profile: the IFC classes and properties to keep. */
 export type EntityFilter = Pick<LexiconExecutionProfile, 'target_classes' | 'property_paths'>;

@@ -10,7 +10,7 @@ import type {
   GetAdminAppsParams,
   Jwks,
   ServiceAccountCreate,
-} from '@/api/generated/model';
+} from '@/api/generated/api.schemas';
 
 import {
   postAdminAppsByAppIdApprove,
@@ -20,7 +20,7 @@ import {
   postAdminServiceAccountsBySaIdSuspend,
   postAdminServiceAccountsBySaIdUnsuspend,
   useGetAdminApps,
-} from '@/api/generated/admin/admin';
+} from '@/api/generated/admin';
 import {
   deleteDeveloperAppsByAppId,
   deleteDeveloperServiceAccountsBySaId,
@@ -37,7 +37,7 @@ import {
   useGetDeveloperOrganizations,
   useGetDeveloperScopes,
   useGetDeveloperServiceAccounts,
-} from '@/api/generated/developer/developer';
+} from '@/api/generated/developer';
 import { queriesUnder } from '@/api/query';
 
 import { reviewRefusalMessage } from '../admin/review-refusals';

@@ -2,7 +2,7 @@ import { GeometryProcessor } from '@ifc-lite/geometry';
 import { Renderer } from '@ifc-lite/renderer';
 import React, { useEffect, useRef, useState } from 'react';
 
-import { getIfcModelsByIdDownload } from '@/api/generated/ifc-models/ifc-models';
+import { getIfcModelsByIdDownload } from '@/api/generated/ifc-models';
 
 import LoadingSpinner from './LoadingSpinner';
 

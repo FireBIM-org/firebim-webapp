@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import React, { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
-import type { App, ApprovalRequest } from '@/api/generated/model';
+import type { App, ApprovalRequest } from '@/api/generated/api.schemas';
 
 import { approvalFormSchema, toApprovalRequest, type ApprovalFormValues } from '../schemas';
 import { Field, inputClass, primaryButtonClass } from './ui';

@@ -1,4 +1,4 @@
-import type { ServiceAccountAuthMethod } from '@/api/generated/model';
+import type { ServiceAccountAuthMethod } from '@/api/generated/api.schemas';
 
 export interface SnippetInput {
   tokenEndpoint: string;
