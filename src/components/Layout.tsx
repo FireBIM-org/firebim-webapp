@@ -7,7 +7,7 @@ import React, { ReactNode } from 'react';
 
 import Analytics from '@/components/Analytics';
 
-import { env } from '../config/env';
+import { accountConsoleUrl, env } from '../config/env';
 import { useAuth } from '../contexts/AuthContext';
 import { isActiveRoute } from '../utils/nav';
 
@@ -168,7 +168,7 @@ const AccountMenu = ({ username }: { username: string }) => (
       {env.oidcIssuer && (
         <MenuItem>
           {/* Keycloak's account console, where password and two-factor sign-in are managed. */}
-          <a href={`${env.oidcIssuer}/account`} className={menuItemClass}>
+          <a href={accountConsoleUrl()} className={menuItemClass}>
             Password and two-factor sign-in
           </a>
         </MenuItem>
