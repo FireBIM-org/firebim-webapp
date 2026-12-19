@@ -18,8 +18,8 @@ import type {
   RuleBuilderWorkspace,
   RuleBuilderWorkspaceSummary,
 } from '@/api/generated/api.schemas';
+import type { LexiconRuleTermValidationIssue as RuleTermValidationIssue } from '@/api/generated/api.schemas';
 import type { RuleListItem } from '@/features/rules/types';
-import type { RuleTermValidationIssue } from '@/utils/api-client';
 
 import {
   getRulebuilderWorkspaces,

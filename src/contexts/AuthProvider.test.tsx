@@ -86,8 +86,9 @@ vi.mock('../lib/auth', () => ({
   currentPath: () => '/rulebuilder?x=1',
 }));
 vi.mock('next/router', () => ({ useRouter: () => ({ push, asPath: '/rulebuilder?x=1' }) }));
-vi.mock('../utils/api-client', () => ({
-  default: { getCurrentUser: () => new Promise(() => undefined) },
+// The API's view of the user (GET /users/me) never arrives: the page runs on the sign-in alone.
+vi.mock('../api/generated/authentication', () => ({
+  getUsersMe: () => new Promise(() => undefined),
 }));
 
 /** A protected page with unsaved work: a counter in component state. */

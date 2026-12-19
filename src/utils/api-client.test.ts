@@ -7,7 +7,7 @@ import {
 } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ApiClient, errorBodyText, type ApiAuth } from './api-client';
+import { ApiClient, type ApiAuth } from './api-client';
 
 function fakeAuth(overrides: Partial<ApiAuth> = {}) {
   let token = 'token-1';
@@ -154,7 +154,9 @@ describe('ApiClient 401 handling', () => {
     const auth = fakeAuth({ refresh: vi.fn(async () => null), isSignedIn: vi.fn(() => false) });
     const { api } = client(auth, () => 401);
 
-    await expect(api.getCurrentUser({ skipAuthRedirect: true })).rejects.toBeInstanceOf(AxiosError);
+    await expect(api.http.get('/users/me', { skipAuthRedirect: true })).rejects.toBeInstanceOf(
+      AxiosError,
+    );
     expect(auth.signInAgain).not.toHaveBeenCalled();
   });
 
@@ -163,7 +165,9 @@ describe('ApiClient 401 handling', () => {
     const auth = fakeAuth();
     const { api, seen } = client(auth, () => 401);
 
-    await expect(api.getCurrentUser({ skipAuthRedirect: true })).rejects.toBeInstanceOf(AxiosError);
+    await expect(api.http.get('/users/me', { skipAuthRedirect: true })).rejects.toBeInstanceOf(
+      AxiosError,
+    );
 
     expect(seen).toHaveLength(2);
     expect(auth.refresh).toHaveBeenCalledTimes(1);
@@ -368,7 +372,7 @@ describe('ApiClient 401 REAUTH_REQUIRED', () => {
     await api.http.get('/ontologies');
     await api.http.get('/rules/health');
     expect(auth.noteUserAccepted).not.toHaveBeenCalled();
-    await api.getCurrentUser();
+    await api.http.get('/users/me');
     expect(auth.noteUserAccepted).toHaveBeenCalledTimes(1);
   });
 
@@ -376,38 +380,9 @@ describe('ApiClient 401 REAUTH_REQUIRED', () => {
     const auth = fakeAuth({ companySignInRequired: vi.fn(() => new Promise(() => undefined)) });
     const { api } = clientAnswering({ body: { code: 'REAUTH_REQUIRED', max_age: 60 } }, auth);
 
-    void api.getCurrentUser({ skipAuthRedirect: true });
+    void api.http.get('/users/me', { skipAuthRedirect: true });
     await vi.waitFor(() => expect(auth.companySignInRequired).toHaveBeenCalled());
 
     expect(auth.noteUserAccepted).not.toHaveBeenCalled();
-  });
-});
-
-describe('ApiClient fetch-style helpers', () => {
-  it('requestRaw returns the status without throwing; requestJson throws the body text', async () => {
-    const api = new ApiClient(
-      () => null,
-      () => '/',
-    );
-    api.http.defaults.adapter = (config) =>
-      config.url === '/missing'
-        ? respond(config, 404, { code: 'NOT_FOUND', detail: 'gone' })
-        : respond(config, 200, { id: 1 });
-
-    expect(await api.requestRaw({ url: '/missing' })).toEqual({
-      ok: false,
-      status: 404,
-      data: { code: 'NOT_FOUND', detail: 'gone' },
-    });
-    expect(await api.requestJson({ url: '/x' })).toEqual({ id: 1 });
-    await expect(api.requestJson({ url: '/missing' })).rejects.toThrow(
-      '{"code":"NOT_FOUND","detail":"gone"}',
-    );
-  });
-
-  it('errorBodyText falls back to the status', () => {
-    expect(errorBodyText('', 502)).toBe('HTTP 502');
-    expect(errorBodyText(undefined, 500)).toBe('HTTP 500');
-    expect(errorBodyText('boom', 500)).toBe('boom');
   });
 });

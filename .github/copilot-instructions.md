@@ -27,7 +27,7 @@ The backend API is in a separate repo (firebim-api-server).
 - All components use TypeScript — no `any`, no implicit types
 - Pages live in `src/pages/`, shared components in `src/components/`
 - The API client (functions, TanStack Query hooks and types) is generated from `openapi.json` into `src/api/generated/` — never hand-edit it, and don't hand-write request or response types
-- Make backend calls with the generated functions and hooks in `src/api/generated/`; code not yet moved to them uses the shared Axios instance from `src/utils/api-client.ts`. Both use the same instance
+- Make backend calls with the generated functions and hooks in `src/api/generated/`; they use the shared Axios instance from `src/utils/api-client.ts`
 - Authentication state comes from `src/contexts/AuthContext.tsx` via `useAuth`; all token handling is in `src/lib/auth/`
 - All API calls go through `src/utils/api-client.ts`, which adds the access token and a DPoP proof per request — never call the API with plain `fetch`, never store tokens
 - Environment variables for all configuration — never hardcode secrets or URLs

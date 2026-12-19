@@ -2,11 +2,10 @@
 
 import type { RuleListItem as ApiRuleListItem } from '@/api/generated/api.schemas';
 
+import { withHttpErrorMessage } from '@/api/errors';
 import { getRulesHealth as fetchRulesHealth, getRulesList } from '@/api/generated/rules';
 
 import type { RuleHealthResponse, RuleListItem } from './types';
-
-import { withHttpErrorMessage } from './httpError';
 
 export function getRuleIdFromGraphUri(graph_uri?: string | null): string | null {
   if (!graph_uri) return null;

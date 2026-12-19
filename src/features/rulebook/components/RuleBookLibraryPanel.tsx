@@ -366,7 +366,7 @@ export default function RuleBookLibraryPanel({
     try {
       const [health, api_rules] = await Promise.all([getRulesHealth(), listRules()]);
 
-      setRulesApiOnline(Boolean(health.ok || health.status === 'ok'));
+      setRulesApiOnline(health.status === 'ok');
       setAvailableRules(api_rules);
     } catch (error) {
       setRulesApiOnline(false);
