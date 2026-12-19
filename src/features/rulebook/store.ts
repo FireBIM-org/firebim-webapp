@@ -1,11 +1,11 @@
 import { create } from 'zustand';
 
+import type { GraphAssertion } from '@/api/generated/api.schemas';
 import type { RuleListItem } from '@/features/rules/types';
 
 import type {
   BuildingGraphData,
   ExecutionTimeline,
-  GraphAssertion,
   RuleBookLibraryState,
   RuleDefinition,
   RuleLibrarySelection,

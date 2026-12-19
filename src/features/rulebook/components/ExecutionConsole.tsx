@@ -1,8 +1,6 @@
 import { Bars3Icon } from '@heroicons/react/24/outline';
 import { useMemo, useState } from 'react';
 
-import type { DerivedValue } from '../types';
-
 import { formatValue } from '../execution';
 import { useRuleBookStore, type RuleBookStore } from '../store';
 
@@ -61,9 +59,7 @@ export function ExecutionConsole() {
   const derivedGroups = useMemo(() => {
     const groups = new Map<string, Array<{ key: string; label: string; value: string }>>();
 
-    for (const [index, item] of (
-      (current_step?.derived_values ?? []) as DerivedValue[]
-    ).entries()) {
+    for (const [index, item] of (current_step?.derived_values ?? []).entries()) {
       const target = localNameFromToken(item.target) ?? item.target;
       const list = groups.get(target) ?? [];
       list.push({
