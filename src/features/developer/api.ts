@@ -11,6 +11,7 @@ import type {
   ApproveRequest,
   Jwks,
   Organization,
+  RejectRequest,
   Scope,
   ServiceAccount,
   ServiceAccountCreate,
@@ -99,8 +100,8 @@ export function createAppReviewApi(http: AxiosInstance) {
     async approve(appId: string, body: ApproveRequest): Promise<App> {
       return (await http.post<App>(`/admin/apps/${id(appId)}/approve`, body)).data;
     },
-    async reject(appId: string, note: string): Promise<App> {
-      return (await http.post<App>(`/admin/apps/${id(appId)}/reject`, { note })).data;
+    async reject(appId: string, body: RejectRequest): Promise<App> {
+      return (await http.post<App>(`/admin/apps/${id(appId)}/reject`, body)).data;
     },
     async suspend(appId: string, note?: string): Promise<App> {
       const body = note ? { note } : {};

@@ -152,7 +152,7 @@ describe('AuthSession.refresh', () => {
     await vi.waitFor(() => expect(ended).toHaveBeenCalledWith(true));
     expect(manager.signinSilent).toHaveBeenNthCalledWith(1);
     expect(manager.signinSilent).toHaveBeenNthCalledWith(2, { forceIframeAuth: true });
-    // The page keeps its user until the user signs in again (popup.test.ts).
+    // The page keeps its user until the user signs in again (sign-in-tab.test.ts).
     expect(auth.hasEnded()).toBe(true);
     expect(auth.isSignedIn()).toBe(true);
     expect(listener).not.toHaveBeenCalled();
@@ -306,6 +306,41 @@ describe('AuthSession.authHeaders', () => {
     await vi.waitFor(() => expect(manager.signinSilent).toHaveBeenCalled());
     resolve(user({ access_token: 'late' }));
     expect((await pending).Authorization).toBe('DPoP late');
+  });
+});
+
+describe('AuthSession.accountNotLinked', () => {
+  it('tells the listeners once and sends no request after it', async () => {
+    const manager = fakeManager();
+    const { auth } = session(manager);
+    await auth.restore();
+    const listener = vi.fn();
+    auth.onAccountNotLinked(listener);
+
+    auth.accountNotLinked();
+    auth.accountNotLinked();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(auth.isAccountNotLinked()).toBe(true);
+    let answered = false;
+    void auth.authHeaders('get', 'https://api.example/ifc-models').then(() => (answered = true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(answered).toBe(false);
+    expect(manager.dpopProof).not.toHaveBeenCalled();
+    // Still signed in: the page can sign out, which revokes the tokens.
+    expect(auth.isSignedIn()).toBe(true);
+    expect(auth.hasEnded()).toBe(false);
+  });
+
+  it('stops renewing the token', async () => {
+    const manager = fakeManager({ getUser: vi.fn(async () => user({ refresh_token: 'r1' })) });
+    const { auth } = session(manager);
+    await auth.restore();
+
+    auth.accountNotLinked();
+    manager.expire();
+
+    expect(manager.signinSilent).not.toHaveBeenCalled();
   });
 });
 

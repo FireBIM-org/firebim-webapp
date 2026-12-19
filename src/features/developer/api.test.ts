@@ -102,14 +102,16 @@ describe('createAppReviewApi', () => {
   it('approves, rejects, suspends and unsuspends', async () => {
     const { http, respond } = stubHttp();
     const api = createAppReviewApi(http);
-    await api.approve('app-1', { scopes: ['demo:approved'], note: 'ok' });
+    await api.approve('app-1', { scopes: ['demo:approved'], note: 'ok', review_version: 3 });
     expect(respond).toHaveBeenLastCalledWith('/admin/apps/app-1/approve', {
       scopes: ['demo:approved'],
       note: 'ok',
+      review_version: 3,
     });
-    await api.reject('app-1', 'No privacy policy');
+    await api.reject('app-1', { note: 'No privacy policy', review_version: 3 });
     expect(respond).toHaveBeenLastCalledWith('/admin/apps/app-1/reject', {
       note: 'No privacy policy',
+      review_version: 3,
     });
     await api.suspend('app-1');
     expect(respond).toHaveBeenLastCalledWith('/admin/apps/app-1/suspend', {});
