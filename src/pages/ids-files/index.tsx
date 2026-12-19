@@ -7,6 +7,7 @@ import { getIdsFilesByIdDownload, useGetIdsFiles } from '@/api/generated/ids-fil
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
+import { downloadFile } from '../../utils/download';
 
 export default function IdsFiles() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -131,7 +132,12 @@ export default function IdsFiles() {
                             href="#"
                             onClick={(e) => {
                               e.preventDefault();
-                              getIdsFilesByIdDownload(idsFile.id);
+                              void downloadFile(
+                                () => getIdsFilesByIdDownload(idsFile.id),
+                                idsFile.filename,
+                                'application/xml',
+                                'Failed to download IDS file. Please try again.',
+                              );
                             }}
                             className="text-orange-600 hover:text-orange-900"
                           >

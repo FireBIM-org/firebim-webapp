@@ -15,6 +15,7 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
+import { downloadFile } from '../../utils/download';
 
 export default function IfcModels() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -155,7 +156,12 @@ export default function IfcModels() {
                             href="#"
                             onClick={(e) => {
                               e.preventDefault();
-                              getIfcModelsByIdDownload(model.id);
+                              void downloadFile(
+                                () => getIfcModelsByIdDownload(model.id),
+                                model.filename,
+                                'application/ifc',
+                                'Failed to download model. Please try again.',
+                              );
                             }}
                             className="mr-4 text-orange-600 hover:text-orange-900"
                           >

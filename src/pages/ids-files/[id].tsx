@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import React, { useState } from 'react';
-import { toast } from 'react-toastify';
 
 import { getIdsFilesByIdDownload, useGetIdsFilesById } from '@/api/generated/ids-files';
 
@@ -11,6 +10,7 @@ import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import PrimaryButton from '../../components/PrimaryButton';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
+import { downloadFile } from '../../utils/download';
 
 export default function IdsFileDetail() {
   const router = useRouter();
@@ -28,41 +28,15 @@ export default function IdsFileDetail() {
   });
 
   const handleDownload = async () => {
-    try {
-      setIsDownloading(true);
-      console.log(`Initiating download for IDS file: ${id}`);
-      const blob = await getIdsFilesByIdDownload(id as string);
-
-      // Determine the correct MIME type for IDS/XML files
-      const mimeType = 'application/xml';
-
-      // Create a URL for the blob
-      const url = window.URL.createObjectURL(new Blob([blob], { type: mimeType }));
-
-      // Create a temporary anchor element and trigger the download
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = url;
-      // Add null check to prevent TypeScript error
-      a.download = idsFile?.filename || `ids-${id}.ids`;
-
-      // Need to append to the document
-      document.body.appendChild(a);
-
-      // Trigger the download
-      a.click();
-
-      // Clean up
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-
-      toast.success('Download started');
-    } catch (error) {
-      console.error('Download error:', error);
-      toast.error('Failed to download IDS file. Please try again.');
-    } finally {
-      setIsDownloading(false);
-    }
+    setIsDownloading(true);
+    console.log(`Initiating download for IDS file: ${id}`);
+    await downloadFile(
+      () => getIdsFilesByIdDownload(id as string),
+      idsFile?.filename || `ids-${id}.ids`,
+      'application/xml',
+      'Failed to download IDS file. Please try again.',
+    );
+    setIsDownloading(false);
   };
 
   if (authLoading || !user) {
