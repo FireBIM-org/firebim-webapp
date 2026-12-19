@@ -1,4 +1,26 @@
+import type {
+  RuleBuilderCanvasEdge,
+  RuleBuilderCanvasNode,
+  RuleBuilderWorkspaceCreateRequest,
+} from '@/api/generated/api.schemas';
+import type { RuleData } from '@/features/rulebuilder/editorStore';
 import type { RuleElementType } from '@/features/rules/types';
+
+/** A canvas node as the canvas saves it: its rule is the canvas's rule data. */
+export type CanvasWorkspaceNode = Omit<RuleBuilderCanvasNode, 'rule'> & { rule: RuleData };
+
+/**
+ * The canvas as the page keeps it, and the body it sends to create or update a workspace (the
+ * API ignores the rule data's graph_uri and element_id).
+ */
+export type CanvasWorkspace = Omit<
+  RuleBuilderWorkspaceCreateRequest,
+  'name' | 'nodes' | 'edges'
+> & {
+  name: string;
+  nodes: CanvasWorkspaceNode[];
+  edges: RuleBuilderCanvasEdge[];
+};
 
 export type RuleElementSource = 'local' | 'api';
 
