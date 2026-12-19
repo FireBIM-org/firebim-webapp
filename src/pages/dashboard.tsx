@@ -39,8 +39,8 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {/* Stats Cards */}
-        <div className="overflow-hidden rounded-lg bg-white shadow">
-          <div className="px-4 py-5 sm:p-6">
+        <div className="flex flex-col overflow-hidden rounded-lg bg-white shadow">
+          <div className="flex-1 px-4 py-5 sm:p-6">
             <dl>
               <dt className="truncate text-sm font-medium text-gray-500">Total IFC Models</dt>
               <dd className="mt-1 text-3xl font-semibold text-gray-900">
@@ -62,8 +62,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-lg bg-white shadow">
-          <div className="px-4 py-5 sm:p-6">
+        <div className="flex flex-col overflow-hidden rounded-lg bg-white shadow">
+          <div className="flex-1 px-4 py-5 sm:p-6">
             <dl>
               <dt className="truncate text-sm font-medium text-gray-500">Total IDS Files</dt>
               <dd className="mt-1 text-3xl font-semibold text-gray-900">
@@ -85,8 +85,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-lg bg-white shadow">
-          <div className="px-4 py-5 sm:p-6">
+        <div className="flex flex-col overflow-hidden rounded-lg bg-white shadow">
+          <div className="flex-1 px-4 py-5 sm:p-6">
             <dl>
               <dt className="truncate text-sm font-medium text-gray-500">Run Analysis</dt>
               <dd className="mt-1 text-lg font-medium text-gray-900">
