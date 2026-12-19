@@ -7,7 +7,7 @@ import {
 } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ApiClient, errorBodyText, type ApiAuth } from './api-client';
+import { ApiClient, type ApiAuth } from './api-client';
 
 function fakeAuth(overrides: Partial<ApiAuth> = {}) {
   let token = 'token-1';
@@ -24,6 +24,8 @@ function fakeAuth(overrides: Partial<ApiAuth> = {}) {
     signInAgain: vi.fn(),
     stepUp: vi.fn(),
     accountNotLinked: vi.fn(),
+    noteUserAccepted: vi.fn(),
+    companySignInRequired: vi.fn(async () => ({ access_token: 'token-3' })),
     ...overrides,
   };
   return auth;
@@ -152,7 +154,9 @@ describe('ApiClient 401 handling', () => {
     const auth = fakeAuth({ refresh: vi.fn(async () => null), isSignedIn: vi.fn(() => false) });
     const { api } = client(auth, () => 401);
 
-    await expect(api.getCurrentUser({ skipAuthRedirect: true })).rejects.toBeInstanceOf(AxiosError);
+    await expect(api.http.get('/users/me', { skipAuthRedirect: true })).rejects.toBeInstanceOf(
+      AxiosError,
+    );
     expect(auth.signInAgain).not.toHaveBeenCalled();
   });
 
@@ -161,7 +165,9 @@ describe('ApiClient 401 handling', () => {
     const auth = fakeAuth();
     const { api, seen } = client(auth, () => 401);
 
-    await expect(api.getCurrentUser({ skipAuthRedirect: true })).rejects.toBeInstanceOf(AxiosError);
+    await expect(api.http.get('/users/me', { skipAuthRedirect: true })).rejects.toBeInstanceOf(
+      AxiosError,
+    );
 
     expect(seen).toHaveLength(2);
     expect(auth.refresh).toHaveBeenCalledTimes(1);
@@ -291,31 +297,92 @@ describe('ApiClient 409 ACCOUNT_NOT_LINKED', () => {
   });
 });
 
-describe('ApiClient fetch-style helpers', () => {
-  it('requestRaw returns the status without throwing; requestJson throws the body text', async () => {
-    const api = new ApiClient(
-      () => null,
-      () => '/',
-    );
-    api.http.defaults.adapter = (config) =>
-      config.url === '/missing'
-        ? respond(config, 404, { code: 'NOT_FOUND', detail: 'gone' })
-        : respond(config, 200, { id: 1 });
+describe('ApiClient 401 REAUTH_REQUIRED', () => {
+  const challenge =
+    'DPoP error="insufficient_user_authentication", error_description="A more recent sign-in through your company is required", max_age="86400"';
 
-    expect(await api.requestRaw({ url: '/missing' })).toEqual({
-      ok: false,
-      status: 404,
-      data: { code: 'NOT_FOUND', detail: 'gone' },
-    });
-    expect(await api.requestJson({ url: '/x' })).toEqual({ id: 1 });
-    await expect(api.requestJson({ url: '/missing' })).rejects.toThrow(
-      '{"code":"NOT_FOUND","detail":"gone"}',
+  function clientAnswering(
+    first: { body: unknown; headers?: Record<string, string> },
+    auth = fakeAuth(),
+  ) {
+    const seen: InternalAxiosRequestConfig[] = [];
+    const api = new ApiClient(
+      () => auth,
+      () => '/rulebuilder?x=1',
     );
+    api.http.defaults.adapter = (config) => {
+      seen.push(config);
+      return seen.length === 1
+        ? respond(config, 401, first.body, first.headers)
+        : respond(config, 200, { ok: true });
+    };
+    return { api, auth, seen };
+  }
+
+  it('asks for a company sign-in with max_age from the body, without renewing, then repeats', async () => {
+    const { api, auth, seen } = clientAnswering({
+      body: { code: 'REAUTH_REQUIRED', detail: 'x', max_age: 86400 },
+      headers: { 'WWW-Authenticate': challenge },
+    });
+
+    const response = await api.http.get('/ifc-models');
+
+    expect(auth.companySignInRequired).toHaveBeenCalledWith(86400, '/rulebuilder?x=1');
+    expect(auth.refresh).not.toHaveBeenCalled();
+    expect(auth.signInAgain).not.toHaveBeenCalled();
+    expect(auth.accountNotLinked).not.toHaveBeenCalled();
+    expect(seen).toHaveLength(2);
+    expect(response.data).toEqual({ ok: true });
   });
 
-  it('errorBodyText falls back to the status', () => {
-    expect(errorBodyText('', 502)).toBe('HTTP 502');
-    expect(errorBodyText(undefined, 500)).toBe('HTTP 500');
-    expect(errorBodyText('boom', 500)).toBe('boom');
+  it('falls back to max_age in the challenge, and to none', async () => {
+    const fromHeader = clientAnswering({
+      body: { code: 'REAUTH_REQUIRED' },
+      headers: { 'WWW-Authenticate': challenge },
+    });
+    await fromHeader.api.http.get('/ifc-models');
+    expect(fromHeader.auth.companySignInRequired).toHaveBeenCalledWith(86400, '/rulebuilder?x=1');
+
+    const without = clientAnswering({ body: { code: 'REAUTH_REQUIRED' } });
+    await without.api.http.get('/ifc-models');
+    expect(without.auth.companySignInRequired).toHaveBeenCalledWith(null, '/rulebuilder?x=1');
+  });
+
+  it('also for background lookups, and leaves the request waiting while the page signs in', async () => {
+    const auth = fakeAuth({ companySignInRequired: vi.fn(() => new Promise(() => undefined)) });
+    const { api, seen } = clientAnswering({ body: { code: 'REAUTH_REQUIRED', max_age: 60 } }, auth);
+    let settled = false;
+
+    void api.http.get('/users/me', { skipAuthRedirect: true }).finally(() => (settled = true));
+    await vi.waitFor(() =>
+      expect(auth.companySignInRequired).toHaveBeenCalledWith(60, '/rulebuilder?x=1'),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(settled).toBe(false);
+    expect(seen).toHaveLength(1);
+  });
+
+  it('counts only GET /users/me as the API accepting the user, not any other success', async () => {
+    const auth = fakeAuth();
+    const { api } = client(auth, () => 200);
+
+    // A route that does not check the user (GET /ontologies) answers 200 even when the API
+    // would refuse the user's sign-in.
+    await api.http.get('/ontologies');
+    await api.http.get('/rules/health');
+    expect(auth.noteUserAccepted).not.toHaveBeenCalled();
+    await api.http.get('/users/me');
+    expect(auth.noteUserAccepted).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count a refused GET /users/me', async () => {
+    const auth = fakeAuth({ companySignInRequired: vi.fn(() => new Promise(() => undefined)) });
+    const { api } = clientAnswering({ body: { code: 'REAUTH_REQUIRED', max_age: 60 } }, auth);
+
+    void api.http.get('/users/me', { skipAuthRedirect: true });
+    await vi.waitFor(() => expect(auth.companySignInRequired).toHaveBeenCalled());
+
+    expect(auth.noteUserAccepted).not.toHaveBeenCalled();
   });
 });

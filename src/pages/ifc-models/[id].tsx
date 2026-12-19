@@ -1,9 +1,9 @@
 import { ChevronLeftIcon } from '@heroicons/react/24/outline';
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
-import { toast } from 'react-toastify';
+
+import { getIfcModelsByIdDownload, useGetIfcModelsById } from '@/api/generated/ifc-models';
 
 import FileInfo from '../../components/FileInfo';
 import IFCViewer from '../../components/IFCViewer';
@@ -12,7 +12,7 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import ModelAnalysisTable from '../../components/ModelAnalysisTable';
 import PrimaryButton from '../../components/PrimaryButton';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
-import apiClient from '../../utils/api-client';
+import { downloadFile } from '../../utils/download';
 
 export default function ModelDetail() {
   const router = useRouter();
@@ -25,48 +25,20 @@ export default function ModelDetail() {
     data: model,
     isLoading: modelLoading,
     isError,
-  } = useQuery({
-    queryKey: ['model', id],
-    queryFn: () => apiClient.getModel(id as string),
-    enabled: !!user && !!id,
+  } = useGetIfcModelsById(id as string, {
+    query: { enabled: !!user && !!id },
   });
 
   const handleDownload = async () => {
-    try {
-      setIsDownloading(true);
-      console.log(`Initiating download for model: ${id}`);
-      const blob = await apiClient.downloadModel(id as string);
-
-      // Determine the correct MIME type for IFC files
-      const mimeType = 'application/ifc';
-
-      // Create a URL for the blob
-      const url = window.URL.createObjectURL(new Blob([blob], { type: mimeType }));
-
-      // Create a temporary anchor element and trigger the download
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = url;
-      // Add null check to prevent TypeScript error
-      a.download = model?.filename || `model-${id}.ifc`;
-
-      // Need to append to the document
-      document.body.appendChild(a);
-
-      // Trigger the download
-      a.click();
-
-      // Clean up
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-
-      toast.success('Download started');
-    } catch (error) {
-      console.error('Download error:', error);
-      toast.error('Failed to download model. Please try again.');
-    } finally {
-      setIsDownloading(false);
-    }
+    setIsDownloading(true);
+    console.log(`Initiating download for model: ${id}`);
+    await downloadFile(
+      () => getIfcModelsByIdDownload(id as string),
+      model?.filename || `model-${id}.ifc`,
+      'application/ifc',
+      'Failed to download model. Please try again.',
+    );
+    setIsDownloading(false);
   };
 
   if (authLoading || !user) {
@@ -157,16 +129,15 @@ export default function ModelDetail() {
               { label: 'File ID', value: model.id },
               {
                 label: 'Size',
-                value: model.size ? `${Math.round(model.size / 1024)} KB` : 'Unknown',
+                value:
+                  model.size_bytes != null
+                    ? `${Math.round(model.size_bytes / 1024)} KB`
+                    : 'Unknown',
               },
               {
                 label: 'Uploaded',
                 value: `${new Date(model.created_at).toLocaleDateString()} ${new Date(model.created_at).toLocaleTimeString()}`,
               },
-              ...(model.schema_version
-                ? [{ label: 'IFC Schema Version', value: model.schema_version }]
-                : []),
-              ...(model.entity_count ? [{ label: 'Entity Count', value: model.entity_count }] : []),
             ]}
           />
           <ModelAnalysisTable />

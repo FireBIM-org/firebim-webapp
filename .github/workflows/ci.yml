@@ -25,6 +25,18 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: openapi.json is in canonical form
+        run: pnpm check:openapi
+      - name: openapi.json matches the firebim-api-server commit in openapi-source.json
+        run: pnpm check:openapi-source
+      - name: Generated API client is up to date
+        run: |
+          pnpm generate:api
+          if [ -n "$(git status --porcelain -- src/api/generated)" ]; then
+            git status --short -- src/api/generated
+            echo "::error::The generated API client does not match openapi.json. Run \`make generate-api\` and commit the result."
+            exit 1
+          fi
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm tsc

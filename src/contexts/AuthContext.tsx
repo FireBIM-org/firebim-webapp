@@ -11,10 +11,11 @@ import React, {
   ReactNode,
 } from 'react';
 
+import { getUsersMe } from '../api/generated/authentication';
 import AccountNotLinked from '../components/AccountNotLinked';
+import CompanySignInUnconfirmed from '../components/CompanySignInUnconfirmed';
 import SessionEndedDialog from '../components/SessionEndedDialog';
 import { currentPath, getAuthSession } from '../lib/auth';
-import apiClient from '../utils/api-client';
 
 export interface AuthUser {
   id: string;
@@ -62,7 +63,7 @@ export const meQueryOptions = (subject: string, elevated = false) =>
     // A background lookup: on any failure (a 401 included) the user is simply treated as a
     // non-admin, without an error toast or a sign-in redirect. Session expiry is handled by the
     // API client's refresh-on-401 in the pages' own calls.
-    queryFn: () => apiClient.getCurrentUser({ skipAuthRedirect: true }),
+    queryFn: ({ signal }) => getUsersMe({ skipAuthRedirect: true }, signal),
     staleTime: 5 * 60 * 1000,
     meta: { suppressErrorToast: true },
   });
@@ -89,23 +90,23 @@ export const AuthProvider: React.FC<{
   const session = useMemo(() => getAuthSession(), []);
   const [oidcUser, setOidcUser] = useState<OidcUser | null>(() => session?.currentUser() ?? null);
   const [restored, setRestored] = useState(false);
-  // The session of this signed-in page ended: the user stays (so the page stays as it was) and
-  // signs in again in a dialog over it.
+  // The session of this signed-in page ended, or the API wants a more recent company sign-in: the
+  // user stays (so the page stays as it was) and signs in again in a dialog over it.
   const [sessionEnded, setSessionEnded] = useState(() => session?.hasEnded() ?? false);
-  // The API refused the sign-in as not linked to the FireBIM account: a page explains it in place
-  // of the app.
-  const [notLinked, setNotLinked] = useState(() => session?.isAccountNotLinked() ?? false);
+  // No request of this page can succeed (not linked, or a company sign-in the API still refuses):
+  // a page explains it in place of the app.
+  const [blocked, setBlocked] = useState(() => session?.blockedReason() ?? null);
 
   useEffect(() => {
     if (!session) return;
     const unsubscribe = session.subscribe(setOidcUser);
     const unsubscribeEnded = session.onSessionEnded(setSessionEnded);
-    const unsubscribeNotLinked = session.onAccountNotLinked(() => setNotLinked(true));
+    const unsubscribeBlocked = session.onBlocked(setBlocked);
     if (!skipRestore) void session.restore().finally(() => setRestored(true));
     return () => {
       unsubscribe();
       unsubscribeEnded();
-      unsubscribeNotLinked();
+      unsubscribeBlocked();
     };
   }, [session, skipRestore]);
   const isLoading = !skipRestore && !restored;
@@ -176,7 +177,13 @@ export const AuthProvider: React.FC<{
         logout,
       }}
     >
-      {notLinked ? <AccountNotLinked address={email || username} onSignOut={logout} /> : children}
+      {blocked === 'account-not-linked' ? (
+        <AccountNotLinked address={email || username} onSignOut={logout} />
+      ) : blocked === 'company-sign-in-unconfirmed' ? (
+        <CompanySignInUnconfirmed address={email || username} onSignOut={logout} />
+      ) : (
+        children
+      )}
       {session && sessionEnded && <SessionEndedDialog session={session} />}
     </AuthContext.Provider>
   );

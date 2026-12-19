@@ -1,8 +1,9 @@
 import { IfcParser } from '@ifc-lite/parser';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { postIfcModels, postIfcModelsByIdDataPayload } from '../api/generated/ifc-models';
+import { getLexiconProfilesByProfileId } from '../api/generated/lexicon';
 import { whileUserWaits } from '../lib/auth';
-import apiClient from './api-client';
 import { extractAndTransform } from './ifc-transformer';
 import { handleIfcUpload } from './upload-manager';
 
@@ -16,13 +17,13 @@ vi.mock('@ifc-lite/parser', () => {
   };
 });
 
-vi.mock('./api-client', () => ({
-  default: {
-    uploadModel: vi.fn(),
-    uploadModelData: vi.fn(),
-    deriveLexiconProfile: vi.fn(),
-    getProfile: vi.fn(),
-  },
+vi.mock('../api/generated/ifc-models', () => ({
+  postIfcModels: vi.fn(),
+  postIfcModelsByIdDataPayload: vi.fn(),
+}));
+
+vi.mock('../api/generated/lexicon', () => ({
+  getLexiconProfilesByProfileId: vi.fn(),
 }));
 
 vi.mock('../lib/auth', () => ({
@@ -32,6 +33,8 @@ vi.mock('../lib/auth', () => ({
 vi.mock('./ifc-transformer', () => ({
   extractAndTransform: vi.fn(),
 }));
+
+const dataStored = { message: 'ok', entity_count: 0, property_count: 0, quantity_count: 0 };
 
 describe('handleIfcUpload', () => {
   const mockFile = {
@@ -48,13 +51,13 @@ describe('handleIfcUpload', () => {
     const onProgress = vi.fn();
     const onSuccess = vi.fn();
 
-    vi.mocked(apiClient.getProfile).mockResolvedValue({
+    vi.mocked(getLexiconProfilesByProfileId).mockResolvedValue({
       profile_record: {
         profile: { target_classes: [], property_paths: [], relation_paths: [] },
       },
     } as any);
-    vi.mocked(apiClient.uploadModel).mockResolvedValue({ id: 'model-123' } as any);
-    vi.mocked(apiClient.uploadModelData).mockResolvedValue({ message: 'ok' });
+    vi.mocked(postIfcModels).mockResolvedValue({ id: 'model-123' } as any);
+    vi.mocked(postIfcModelsByIdDataPayload).mockResolvedValue(dataStored);
     vi.mocked(extractAndTransform).mockReturnValue({
       entities: [],
       properties: [],
@@ -64,10 +67,10 @@ describe('handleIfcUpload', () => {
     await handleIfcUpload(mockFile, { onProgress, onSuccess, profileId: 'profile-123' });
 
     expect(mockFile.arrayBuffer).toHaveBeenCalled();
-    expect(apiClient.getProfile).toHaveBeenCalledWith('profile-123');
-    expect(apiClient.uploadModel).toHaveBeenCalledWith(mockFile);
+    expect(getLexiconProfilesByProfileId).toHaveBeenCalledWith('profile-123');
+    expect(postIfcModels).toHaveBeenCalledWith({ file: mockFile });
     expect(extractAndTransform).toHaveBeenCalled();
-    expect(apiClient.uploadModelData).toHaveBeenCalledWith('model-123', expect.anything());
+    expect(postIfcModelsByIdDataPayload).toHaveBeenCalledWith('model-123', expect.anything());
     expect(onSuccess).toHaveBeenCalled();
     // We expect several progress updates
     expect(onProgress).toHaveBeenCalledWith(expect.any(Number));
@@ -77,10 +80,10 @@ describe('handleIfcUpload', () => {
   it('keeps the session renewing until the whole sequence has settled', async () => {
     let dataSent = false;
     let sentWhenSettled: boolean | undefined;
-    vi.mocked(apiClient.uploadModel).mockResolvedValue({ id: 'model-1' } as any);
-    vi.mocked(apiClient.uploadModelData).mockImplementation(async () => {
+    vi.mocked(postIfcModels).mockResolvedValue({ id: 'model-1' } as any);
+    vi.mocked(postIfcModelsByIdDataPayload).mockImplementation(async () => {
       dataSent = true;
-      return { message: 'ok' };
+      return dataStored;
     });
     vi.mocked(extractAndTransform).mockReturnValue({
       entities: [],
@@ -119,13 +122,13 @@ describe('handleIfcUpload', () => {
       };
     });
 
-    vi.mocked(apiClient.getProfile).mockResolvedValue({
+    vi.mocked(getLexiconProfilesByProfileId).mockResolvedValue({
       profile_record: {
         profile: { target_classes: [], property_paths: [], relation_paths: [] },
       },
     } as any);
-    vi.mocked(apiClient.uploadModel).mockResolvedValue({ id: 'model-1' } as any);
-    vi.mocked(apiClient.uploadModelData).mockResolvedValue({ message: 'ok' });
+    vi.mocked(postIfcModels).mockResolvedValue({ id: 'model-1' } as any);
+    vi.mocked(postIfcModelsByIdDataPayload).mockResolvedValue(dataStored);
     vi.mocked(extractAndTransform).mockReturnValue({
       entities: [],
       properties: [],
@@ -151,8 +154,8 @@ describe('handleIfcUpload', () => {
 
   it('should bypass filtering when profileId is full-hierarchy', async () => {
     const onSuccess = vi.fn();
-    vi.mocked(apiClient.uploadModel).mockResolvedValue({ id: 'model-full' } as any);
-    vi.mocked(apiClient.uploadModelData).mockResolvedValue({ message: 'ok' });
+    vi.mocked(postIfcModels).mockResolvedValue({ id: 'model-full' } as any);
+    vi.mocked(postIfcModelsByIdDataPayload).mockResolvedValue(dataStored);
     vi.mocked(extractAndTransform).mockReturnValue({
       entities: [],
       properties: [],
@@ -161,7 +164,7 @@ describe('handleIfcUpload', () => {
 
     await handleIfcUpload(mockFile, { onSuccess, profileId: 'full-hierarchy' });
 
-    expect(apiClient.getProfile).not.toHaveBeenCalled();
+    expect(getLexiconProfilesByProfileId).not.toHaveBeenCalled();
     expect(extractAndTransform).toHaveBeenCalledWith(expect.anything(), undefined);
     expect(onSuccess).toHaveBeenCalled();
   });

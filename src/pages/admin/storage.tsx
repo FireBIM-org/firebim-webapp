@@ -2,7 +2,7 @@ import Link from 'next/link';
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 
-import type { AdminStorage } from '../../features/admin/api';
+import type { AdminStorage } from '@/api/generated/api.schemas';
 
 import ConfirmDialog from '../../components/ConfirmDialog';
 import PrimaryButton from '../../components/PrimaryButton';

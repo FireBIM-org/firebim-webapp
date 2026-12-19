@@ -14,8 +14,22 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { RuleTermValidationIssue } from '@/utils/api-client';
+import type {
+  RuleBuilderWorkspace,
+  RuleBuilderWorkspaceSummary,
+} from '@/api/generated/api.schemas';
+import type { LexiconRuleTermValidationIssue as RuleTermValidationIssue } from '@/api/generated/api.schemas';
+import type { RuleListItem } from '@/features/rules/types';
 
+import {
+  getRulebuilderWorkspaces,
+  getRulebuilderWorkspacesByWorkspaceId,
+  postRulebuilderRulesByRuleIdWorkspace,
+  postRulebuilderWorkspaces,
+  postRulebuilderWorkspacesByWorkspaceIdExportRuleElements,
+  postRulebuilderWorkspacesDeleteBatch,
+  putRulebuilderWorkspacesByWorkspaceId,
+} from '@/api/generated/rulebuilder';
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { env } from '@/config/env';
@@ -30,28 +44,15 @@ import {
 import {
   EXAMPLE_RULE_ELEMENTS,
   DetailedRuleElementListItem,
-  RuleBuilderWorkspace,
-  RuleBuilderWorkspacePayload,
-  RuleBuilderWorkspaceSummary,
-  RuleListItem,
   ensureExampleRuleElements,
-  convertRuleToRuleBuilderWorkspace,
   deleteRuleElement,
-  deleteRuleBuilderWorkspacesBatch,
-  exportRuleBuilderWorkspaceRuleElements,
   getRuleElement,
-  getRuleBuilderWorkspace,
-  getRulesHealth,
-  listRuleBuilderWorkspaces,
-  listRules,
   listRuleElementsDetailed,
   publishRuleElement,
   connectRuleElementBranch,
   checkRuleCompleteness,
   publishRule,
   validateRule,
-  createRuleBuilderWorkspace,
-  updateRuleBuilderWorkspace,
 } from '@/features/rulebuilder/api';
 import {
   buildRuleDraftFromTree,
@@ -70,7 +71,8 @@ import {
   useRuleBuilderEditor,
 } from '@/features/rulebuilder/editorStore';
 import { RULE_LIBRARY } from '@/features/rulebuilder/library';
-import { RuleLibraryCategory } from '@/features/rulebuilder/types';
+import { CanvasWorkspace, RuleLibraryCategory } from '@/features/rulebuilder/types';
+import { getRulesHealth, listRules } from '@/features/rules/api';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 
 type ApiStatus = 'loading' | 'online' | 'offline';
@@ -363,7 +365,7 @@ export default function RuleBuilderPage() {
   const [buildAndSaveState, setBuildAndSaveState] = useState<PublishState>('idle');
   const [buildAndSaveMessage, setBuildAndSaveMessage] = useState<string | null>(null);
   const [completenessIssueNodeIds, setCompletenessIssueNodeIds] = useState<string[]>([]);
-  const [workspaceState, setWorkspaceState] = useState<RuleBuilderWorkspacePayload | null>(null);
+  const [workspaceState, setWorkspaceState] = useState<CanvasWorkspace | null>(null);
   const [ontologyLibrary, setOntologyLibrary] = useState<OntologyLibraryEntry[]>([]);
   const [selectedOntologyIds, setSelectedOntologyIds] = useState<string[]>([]);
   const [ontologyValidationIssues, setOntologyValidationIssues] = useState<
@@ -518,9 +520,10 @@ export default function RuleBuilderPage() {
   }, []);
 
   const loadWorkspaceList = useCallback(async () => {
-    const response = await listRuleBuilderWorkspaces();
-    setWorkspaceList(response.workspaces);
-    return response.workspaces;
+    const response = await getRulebuilderWorkspaces();
+    const workspaces = response.workspaces ?? [];
+    setWorkspaceList(workspaces);
+    return workspaces;
   }, []);
 
   useEffect(() => {
@@ -925,11 +928,7 @@ export default function RuleBuilderPage() {
       setPublishMessage('Deleting rule elements from API...');
 
       await Promise.all(
-        trashedApiItems.map((item: LibraryItem) =>
-          deleteRuleElement({
-            element_id: item.element_id as string,
-          }),
-        ),
+        trashedApiItems.map((item: LibraryItem) => deleteRuleElement(item.element_id as string)),
       );
 
       setLibraryState((current: LibraryState) => {
@@ -1202,8 +1201,9 @@ export default function RuleBuilderPage() {
       const baseRuleLabel = draft.label?.trim() || draft.id;
       const sanitizedBaseRuleLabel = sanitizeRuleLabel(baseRuleLabel);
       const existingRules = await listRules();
+      // The rule builder names rules after their start element, so compare with that label.
       const matchingLabels = existingRules
-        .map((rule: { label?: string | null }) => rule.label?.trim())
+        .map((rule) => (rule.start_label ?? rule.rule_id).trim())
         .filter(
           (label): label is string =>
             Boolean(label) &&
@@ -1385,8 +1385,9 @@ export default function RuleBuilderPage() {
       const baseRuleLabel = draft.label?.trim() || draft.id;
       const sanitizedBaseRuleLabel = sanitizeRuleLabel(baseRuleLabel);
       const existingRules = await listRules();
+      // The rule builder names rules after their start element, so compare with that label.
       const matchingLabels = existingRules
-        .map((rule: { label?: string | null }) => rule.label?.trim())
+        .map((rule) => (rule.start_label ?? rule.rule_id).trim())
         .filter(
           (label): label is string =>
             Boolean(label) &&
@@ -1483,12 +1484,12 @@ export default function RuleBuilderPage() {
     entry_node_label: workspace.entry_node_label,
     created_at: workspace.created_at,
     updated_at: workspace.updated_at,
-    node_count: workspace.nodes.length,
-    edge_count: workspace.edges.length,
+    node_count: workspace.nodes?.length ?? 0,
+    edge_count: workspace.edges?.length ?? 0,
   });
 
   const autosaveWorkspace = useCallback(
-    async (currentState: RuleBuilderWorkspacePayload) => {
+    async (currentState: CanvasWorkspace) => {
       if (autosaveInFlightRef.current) {
         return;
       }
@@ -1499,7 +1500,7 @@ export default function RuleBuilderPage() {
         setWorkspaceMessage('Autosaving workspace...');
 
         if (activeWorkspace?.id) {
-          const response = await updateRuleBuilderWorkspace(activeWorkspace.id, {
+          const response = await putRulebuilderWorkspacesByWorkspaceId(activeWorkspace.id, {
             ...currentState,
             name: activeWorkspace.name,
           });
@@ -1513,7 +1514,7 @@ export default function RuleBuilderPage() {
           currentState.entry_node_label?.trim() ||
           currentState.name?.trim() ||
           'Autosaved workspace';
-        const response = await createRuleBuilderWorkspace({
+        const response = await postRulebuilderWorkspaces({
           ...currentState,
           name: autosaveName,
           entry_node_label: currentState.entry_node_label || autosaveName,
@@ -1573,7 +1574,7 @@ export default function RuleBuilderPage() {
     setWorkspaceActionState('saving');
     setWorkspaceMessage(null);
 
-    const response = await createRuleBuilderWorkspace({
+    const response = await postRulebuilderWorkspaces({
       ...currentState,
       name: requestedName,
       entry_node_label: currentState.entry_node_label || requestedName,
@@ -1609,7 +1610,7 @@ export default function RuleBuilderPage() {
       setWorkspaceActionState('saving');
       setWorkspaceMessage(null);
 
-      const response = await updateRuleBuilderWorkspace(activeWorkspace.id, {
+      const response = await putRulebuilderWorkspacesByWorkspaceId(activeWorkspace.id, {
         ...currentState,
         name: activeWorkspace.name,
       });
@@ -1660,7 +1661,7 @@ export default function RuleBuilderPage() {
     try {
       setWorkspaceActionState('saving');
       setWorkspaceMessage(null);
-      const response = await convertRuleToRuleBuilderWorkspace(ruleId);
+      const response = await postRulebuilderRulesByRuleIdWorkspace(ruleId, {});
       skipNextAutosaveRef.current = true;
       setWorkspaceToLoad(response.workspace);
       setActiveWorkspace(createWorkspaceSummary(response.workspace));
@@ -1678,7 +1679,7 @@ export default function RuleBuilderPage() {
     try {
       setWorkspaceActionState('saving');
       setWorkspaceMessage(null);
-      const response = await getRuleBuilderWorkspace(workspaceId);
+      const response = await getRulebuilderWorkspacesByWorkspaceId(workspaceId);
       skipNextAutosaveRef.current = true;
       setWorkspaceToLoad(response.workspace);
       setActiveWorkspace(createWorkspaceSummary(response.workspace));
@@ -1716,8 +1717,12 @@ export default function RuleBuilderPage() {
     try {
       setWorkspaceActionState('saving');
       setWorkspaceMessage(null);
-      const response = await deleteRuleBuilderWorkspacesBatch(selectedWorkspaceIds);
-      if (activeWorkspace && response.deleted_ids.includes(activeWorkspace.id)) {
+      const response = await postRulebuilderWorkspacesDeleteBatch({
+        workspace_ids: selectedWorkspaceIds,
+      });
+      const deletedIds = response.deleted_ids ?? [];
+      const notFoundIds = response.not_found_ids ?? [];
+      if (activeWorkspace && deletedIds.includes(activeWorkspace.id)) {
         setActiveWorkspace(null);
       }
       setSelectedWorkspaceIds([]);
@@ -1725,9 +1730,9 @@ export default function RuleBuilderPage() {
       setShowDeleteDialog(false);
       setWorkspaceActionState('success');
       setWorkspaceMessage(
-        response.not_found_ids.length > 0
-          ? `Deleted ${response.deleted_ids.length} workspace(s); ${response.not_found_ids.length} were not found`
-          : `Deleted ${response.deleted_ids.length} workspace(s)`,
+        notFoundIds.length > 0
+          ? `Deleted ${deletedIds.length} workspace(s); ${notFoundIds.length} were not found`
+          : `Deleted ${deletedIds.length} workspace(s)`,
       );
     } catch (error) {
       console.error('deleteRuleBuilderWorkspacesBatch failed:', error);
@@ -1751,7 +1756,7 @@ export default function RuleBuilderPage() {
 
       setWorkspaceActionState('saving');
       setWorkspaceMessage(null);
-      const response = await exportRuleBuilderWorkspaceRuleElements(workspaceId);
+      const response = await postRulebuilderWorkspacesByWorkspaceIdExportRuleElements(workspaceId);
       await loadStoredRuleElements();
       const categoryLabel = response.entry_node_label?.trim() || response.group_name?.trim();
       const currentWorkspace = workspaceState;
@@ -1771,7 +1776,7 @@ export default function RuleBuilderPage() {
           const nextItemCategory = { ...current.itemCategory };
           const nextItemLabels = { ...current.itemLabels };
 
-          for (const element of response.elements) {
+          for (const element of response.elements ?? []) {
             const itemId = `api:${element.element_id}`;
             nextItemCategory[itemId] = ensured.categoryId;
             nextItemLabels[itemId] =
@@ -2588,7 +2593,8 @@ export default function RuleBuilderPage() {
                     >
                       <div className="min-w-0">
                         <div className="font-medium text-gray-900">
-                          {rule.label || rule.rule_id}
+                          {/* The rule builder's own name for a rule: its start element's label. */}
+                          {rule.start_label || rule.rule_id}
                         </div>
                         <div className="mt-1 text-xs text-gray-500">Rule ID: {rule.rule_id}</div>
                         {rule.entry && (

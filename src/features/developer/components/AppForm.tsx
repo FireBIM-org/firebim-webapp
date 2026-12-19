@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import React from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
-import type { Organization, Scope } from '../types';
+import type { Organization, Scope } from '@/api/generated/api.schemas';
 
 import { appFormSchema, type AppFormValues } from '../schemas';
 import { OwnerSelect, ScopePicker } from './ScopePicker';

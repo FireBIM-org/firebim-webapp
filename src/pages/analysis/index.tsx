@@ -1,12 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 
+import { useGetIdsFiles } from '@/api/generated/ids-files';
+import { useGetIfcModels } from '@/api/generated/ifc-models';
+import { ANALYSIS_AVAILABLE, AnalysisUnavailableNotice } from '@/features/analysis/availability';
+
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
-import apiClient, { IFCModel, IDSFile } from '../../utils/api-client';
+// The analysis calls are not in the API (openapi.json), so they have no generated call; see
+// features/analysis/availability.tsx.
+import apiClient from '../../utils/api-client';
 
 export default function Analysis() {
   const { user, isLoading: authLoading } = useRequireAuth();
@@ -28,20 +33,17 @@ export default function Analysis() {
   }, [router.query]);
 
   // Fetch user's IFC models
-  const { data: models, isLoading: modelsLoading } = useQuery({
-    queryKey: ['models'],
-    queryFn: () => apiClient.getModels(),
-    enabled: !!user,
+  const { data: models, isLoading: modelsLoading } = useGetIfcModels({
+    query: { enabled: !!user },
   });
 
   // Fetch user's IDS files
-  const { data: idsFiles, isLoading: idsLoading } = useQuery({
-    queryKey: ['ids-files'],
-    queryFn: () => apiClient.getIdsFiles(),
-    enabled: !!user,
+  const { data: idsFiles, isLoading: idsLoading } = useGetIdsFiles({
+    query: { enabled: !!user },
   });
 
   const startAnalysis = async () => {
+    if (!ANALYSIS_AVAILABLE) return;
     if (!selectedModelId || !selectedIdsId) {
       toast.error('Please select both an IFC model and an IDS file');
       return;
@@ -83,6 +85,12 @@ export default function Analysis() {
         <p className="mt-1 text-sm text-gray-500">Analyze IFC models against IDS specifications</p>
       </div>
 
+      {!ANALYSIS_AVAILABLE && (
+        <div className="mb-5">
+          <AnalysisUnavailableNotice />
+        </div>
+      )}
+
       <div className="mt-5 md:mt-0">
         <div className="shadow sm:rounded-md">
           <div className="bg-white px-4 py-5 sm:p-6">
@@ -102,7 +110,7 @@ export default function Analysis() {
                   {modelsLoading ? (
                     <option>Loading models...</option>
                   ) : models && models.length > 0 ? (
-                    models.map((model: IFCModel) => (
+                    models.map((model) => (
                       <option key={model.id} value={model.id}>
                         {model.filename}
                       </option>
@@ -128,7 +136,7 @@ export default function Analysis() {
                   {idsLoading ? (
                     <option>Loading IDS files...</option>
                   ) : idsFiles && idsFiles.length > 0 ? (
-                    idsFiles.map((idsFile: IDSFile) => (
+                    idsFiles.map((idsFile) => (
                       <option key={idsFile.id} value={idsFile.id}>
                         {idsFile.filename}
                       </option>
@@ -178,9 +186,9 @@ export default function Analysis() {
             <button
               type="button"
               onClick={startAnalysis}
-              disabled={isProcessing || !selectedModelId || !selectedIdsId}
+              disabled={!ANALYSIS_AVAILABLE || isProcessing || !selectedModelId || !selectedIdsId}
               className={`inline-flex justify-center rounded-md border border-transparent bg-orange-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-orange-700 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:outline-none ${
-                isProcessing || !selectedModelId || !selectedIdsId
+                !ANALYSIS_AVAILABLE || isProcessing || !selectedModelId || !selectedIdsId
                   ? 'cursor-not-allowed opacity-70'
                   : ''
               }`}

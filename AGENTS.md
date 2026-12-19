@@ -8,7 +8,7 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
 
 - `pnpm install`, `pnpm dev`: local development
 - `pnpm format`, `pnpm lint`, `pnpm tsc`, `pnpm test`, `pnpm build`: run before committing
-- `make generate-api`: regenerate `src/types/api.ts` from `openapi.json` (see API types below)
+- `make generate-api`: regenerate the API client in `src/api/generated/` from `openapi.json` (see API client below)
 - `make up-build`: run in Docker. Start the backend first with `docker compose up -d` in `firebim-api-server`.
   The webapp joins the `firebim-api-server_default` network; override with `FIREBIM_API_NETWORK`.
 
@@ -16,8 +16,8 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
 
 - No `any` or implicit types.
 - Pages go in `src/pages/`, shared components in `src/components/`.
-- Make backend calls with the shared Axios instance in `src/utils/api-client.ts` (`apiClient.http`, or
-  `requestJson`/`requestRaw` for fetch-style code). The browser calls the API directly at `NEXT_PUBLIC_API_HOST`;
+- Make backend calls with the generated functions and hooks in `src/api/generated/` (see API client below). They go
+  through the shared Axios instance in `src/utils/api-client.ts`. The browser calls the API directly at `NEXT_PUBLIC_API_HOST`;
   the client adds the DPoP-bound access token and a proof per request and refreshes once on a 401. Never call
   the API with plain `fetch`.
 - The app, the API and the authorization server (Keycloak) are separate origins. The API's CORS settings decide
@@ -36,22 +36,48 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
   `AuthProvider` shows `SessionEndedDialog` over the page, which stays mounted, and the user signs in again in a
   new tab (a plain link to a request the page prepared; `src/lib/auth/sign-in-tab.ts`) while the API requests wait.
   Pages must not redirect to `/login` on a failed request themselves.
+  A 401 `REAUTH_REQUIRED` (a company sign-in older than the API accepts) is handled once in
+  `src/utils/api-client.ts` too: no token renewal, `AuthSession.companySignInRequired` signs in again with
+  `max_age` (full page while the app starts, the dialog on a page in use); never add `max_age` to the step-up.
   A 409 `ACCOUNT_NOT_LINKED` is handled once in `src/utils/api-client.ts`: `AuthProvider` replaces the app with
   `AccountNotLinked` and no further API request is sent; don't handle that code on a page.
 - The Content Security Policy is built per request in `src/lib/csp.ts` and set by `src/proxy.ts`, with a nonce
   for Next's scripts. A new external origin (script, API, frame) must be added there.
 - `.env.local` is for local pnpm development. `.docker/.env` only holds build-time placeholders.
 
-## API types (`openapi.json`)
+## API client (`openapi.json`)
 
-`openapi.json` is a copy of the spec generated in `firebim-api-server`. `src/types/api.ts` is generated from it. Never edit either by hand.
+`openapi.json` is a copy of the spec generated in `firebim-api-server`. [orval](https://orval.dev) generates the API
+client from it into `src/api/generated/` (`orval.config.ts`). Never edit `openapi.json` or the generated files by hand.
 
-To pick up API changes, with both repos cloned side by side:
+- One file per API tag (`src/api/generated/ifc-models.ts`, `rules.ts`, …) with its calls and hooks, and the schema
+  types of all tags in `src/api/generated/api.schemas.ts`. Import calls from the tag's file
+  (`@/api/generated/ifc-models`) and types from `@/api/generated/api.schemas`.
+- Each operation is named after its method and path, with path parameters as `By<Param>`:
+  `GET /ifc-models/{id}/download` is `getIfcModelsByIdDownload()`, and its TanStack Query hook is
+  `useGetIfcModelsByIdDownload()`. GET operations get query hooks, the others mutation hooks.
+- Every generated call goes through `src/api/http.ts`, which uses the shared Axios instance (token, DPoP proof,
+  refresh on a 401). Per-call Axios options go in the last argument, e.g. `{ skipAuthRedirect: true }`.
+- The generated query keys start with the request path (`['/admin/users', params]`). To refresh everything under a
+  path after a change, use `queryClient.invalidateQueries(queriesUnder('/admin/'))` from `src/api/query.ts`.
+- Code written against error messages uses `withHttpErrorMessage`/`httpStatus` from `src/api/errors.ts`, which turn a
+  generated call's HTTP error into an `Error` with the response body (or a message of its own).
+- Feature code that turns API data into UI or domain types stays in the feature. Don't write request or response
+  types for API calls by hand; fix the spec in `firebim-api-server` instead.
 
-1. In `firebim-api-server`, check out the version the webapp will run against (normally `main`) and run `make openapi`.
-2. Copy the spec: `cp ../firebim-api-server/openapi.json openapi.json`
-3. Run `make generate-api` to regenerate `src/types/api.ts`.
-4. Commit `openapi.json` and `src/types/api.ts` together, then fix any type errors (`pnpm tsc`).
+To pick up API changes:
+
+1. Run `make sync-api REF=main`, with the `firebim-api-server` branch, tag or commit the webapp will run against. It
+   copies that commit's `openapi.json` in canonical form, records the commit in `openapi-source.json` and
+   regenerates the client. `LOCAL=../firebim-api-server` reads a local clone instead of GitHub, for a commit that
+   is not pushed yet.
+2. Commit `openapi.json`, `openapi-source.json` and the generated files together, then fix any type errors
+   (`pnpm tsc`).
+
+CI fails if `openapi.json` is not in canonical form, if it differs from the spec of the commit in
+`openapi-source.json` (that commit must be pushed to GitHub), or if the generated files don't match it. It also
+fails when `openapi-source.json` itself is wrong: the commit must be a full SHA on the recorded ref. A recorded
+branch that was deleted after its pull request merged fails too: sync again from the branch it merged into.
 
 ## Branches and pull requests
 
@@ -69,7 +95,7 @@ To pick up API changes, with both repos cloned side by side:
 ## Operations-owned files
 
 These files are listed in [.github/CODEOWNERS](.github/CODEOWNERS) and need review from their owner:
-`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`, `src/lib/auth/`, `src/contexts/AuthContext.tsx`, `src/pages/auth/`, `src/pages/login.tsx`, `src/components/SessionEndedDialog.tsx`, `src/components/AccountNotLinked.tsx`, `src/utils/api-client.ts`, `src/lib/csp.ts`, `src/proxy.ts`, `src/pages/_document.tsx`, `src/pages/api/csp-report.ts`, `src/config/env.ts`, `Makefile`, `docker-compose.yml`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`.
+`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`, `src/lib/auth/`, `src/contexts/AuthContext.tsx`, `src/pages/auth/`, `src/pages/login.tsx`, `src/components/SessionEndedDialog.tsx`, `src/components/AccountNotLinked.tsx`, `src/utils/api-client.ts`, `src/lib/csp.ts`, `src/proxy.ts`, `src/pages/_document.tsx`, `src/pages/api/csp-report.ts`, `src/config/env.ts`, `Makefile`, `docker-compose.yml`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `orval.config.ts`, `src/api/http.ts`, `scripts/format_openapi.py`, `scripts/sync_openapi.py`.
 
 - Change them only when the task requires it, and say so in the PR description.
 - `next.config.ts` must keep `output: 'standalone'`; the image depends on it.

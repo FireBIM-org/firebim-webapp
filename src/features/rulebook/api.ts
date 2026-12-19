@@ -1,22 +1,50 @@
-import apiClient, { responseText, type RawResponse } from '@/utils/api-client';
+import { isAxiosError } from 'axios';
+
+import type {
+  CheckCompatibilityResponse,
+  CheckDiagnosticResponse,
+  CheckRunOptions,
+  CheckSimpleRunResponse,
+  GraphAnswersResponse,
+  GraphAssertion,
+  GraphFetchResponse,
+  GraphListItem,
+  GraphListResponse,
+  GraphPublishRequest,
+  GraphPublishResponse,
+  GraphsHealthResponse,
+  RuleFetchResponse,
+  RulePublishRequest,
+  RulePublishResponse,
+} from '@/api/generated/api.schemas';
+
+import { httpErrorWithMessage, responseText, withHttpErrorMessage } from '@/api/errors';
+import {
+  postChecksCompatibility,
+  postChecksRun,
+  postChecksRunDiagnostic,
+} from '@/api/generated/checks';
+import {
+  getGraphs,
+  getGraphsByGraphId,
+  getGraphsHealth as getGraphsHealthRequest,
+  postGraphsByGraphIdAnswers,
+  postGraphsPublish,
+} from '@/api/generated/graphs';
+import { getRulesByRuleId, postRulesDelete, postRulesPublish } from '@/api/generated/rules';
+import { getRuleIdFromGraphUri } from '@/features/rules/api';
 
 import type {
   BuildingGraphData,
-  CheckCompatibilityResponse,
-  DiagnosticRunResponse,
-  CheckRunOptions,
-  CheckRunResponse,
-  GraphAssertion,
-  GraphHealthResponse,
+  BuildingGraphEdge,
+  BuildingGraphNode,
   RuleDefinition,
-  RuleHealthResponse,
-  RuleListItem,
 } from './types';
 
 const ruleDefinitionCache = new Map<string, RuleDefinition>();
 const missingRuleDefinitionCache = new Set<string>();
 
-const DEFAULT_CHECK_OPTIONS: Required<CheckRunOptions> = {
+const DEFAULT_CHECK_OPTIONS = {
   solver: 'standard',
   inference: 'rdfs',
   advanced: true,
@@ -31,75 +59,26 @@ const DEFAULT_CHECK_OPTIONS: Required<CheckRunOptions> = {
   schema: 'auto',
   overrides: [],
   include_questions: true,
-};
+} satisfies CheckRunOptions;
 
 type DeleteRuleInput = {
   rule_id?: string;
   graph_uri?: string | null;
 };
 
-type GraphListApiItem = {
-  graph_id: string;
-  graph_uri?: string | null;
-  label?: string | null;
-  /** what the graph says about itself (`<graph_uri> rdfs:comment`), e.g. which rules it is meant for */
-  description?: string | null;
-  source?: string | null;
-  triple_count?: number | null;
-};
-
-type GraphFetchApiResponse = {
-  success?: boolean;
-  graph_id: string;
-  graph_uri: string;
-  ttl?: string | null;
-  nodes?: any[];
-  edges?: any[];
-  label?: string | null;
-  source?: string | null;
-  triple_count?: number | null;
-};
-
-type PublishRuleJsonResponse = {
-  published?: boolean;
-  rule_id?: string | null;
-  graph_uri?: string | null;
-  entry?: string | null;
-  element_count?: number | null;
-  label?: string | null;
-  success?: boolean;
-  error?: string | null;
-  message?: string | null;
-  fallback?: boolean;
-  warnings?: string[];
-};
-
-type PublishGraphJsonRequest = {
-  graph_id: string;
-  ttl: string;
-};
-
-type PublishGraphJsonResponse = {
-  success?: boolean;
-  graph_id: string;
-  graph_uri: string;
-  dataset?: string;
-  overwritten?: boolean;
-  message?: string;
-};
+/** A stored graph as the rule book lists it: the API's item, with the graph id taken from its URI. */
+export type StoredBuildingGraph = GraphListItem & { graph_id: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
 }
 
-function getRuleIdFromGraphUri(graph_uri?: string | null): string | null {
-  if (!graph_uri) return null;
-
-  const parts = graph_uri.split('/').filter(Boolean);
-  return parts.length > 0 ? parts[parts.length - 1] : null;
-}
-
-function normalizeRulePublishPayload(input: unknown): { rule: Record<string, unknown> } {
+/**
+ * The publish request for an uploaded rule file: the rule itself or wrapped in `rule`, with its
+ * elements in `elements` or `rule_elements`. The API validates the rule (422 when it is not a
+ * RuleDraft).
+ */
+function normalizeRulePublishPayload(input: unknown): RulePublishRequest {
   if (!isRecord(input)) {
     throw new Error('Rule upload must contain a JSON object.');
   }
@@ -116,11 +95,12 @@ function normalizeRulePublishPayload(input: unknown): { rule: Record<string, unk
     rule: {
       ...rest,
       ...(elements ? { elements } : {}),
-    },
+    } as RulePublishRequest['rule'],
   };
 }
 
-function normalizeGraphPublishPayload(input: unknown): PublishGraphJsonRequest {
+/** The publish request for an uploaded graph file: the graph itself or wrapped in `graph`. */
+function normalizeGraphPublishPayload(input: unknown): GraphPublishRequest {
   if (!isRecord(input)) {
     throw new Error('Graph upload must contain a JSON object.');
   }
@@ -141,102 +121,43 @@ function normalizeGraphPublishPayload(input: unknown): PublishGraphJsonRequest {
   return { graph_id, ttl };
 }
 
-function normalizeRuleDefinition(input: unknown): RuleDefinition {
-  const raw = (input ?? {}) as Record<string, unknown>;
-  const rule =
-    raw.rule && typeof raw.rule === 'object' ? (raw.rule as Record<string, unknown>) : raw;
-
-  const raw_rule_elements = Array.isArray(rule.rule_elements)
-    ? rule.rule_elements
-    : Array.isArray(rule.elements)
-      ? rule.elements
-      : [];
+/**
+ * The rule of GET /rules/{rule_id} in the rule book's shape. `rule` is null when the stored rule
+ * could not be read or decompiled; that gives an empty definition.
+ */
+function normalizeRuleDefinition(response: RuleFetchResponse): RuleDefinition {
+  const rule = response.rule;
 
   return {
-    id: String(rule.id ?? ''),
-    entry: String(rule.entry ?? ''),
-    rule_elements: raw_rule_elements.map((item) => {
-      const element = (item ?? {}) as Record<string, unknown>;
-
-      return {
-        id: String(element.id ?? ''),
-        element_type:
-          element.element_type === 'start' ||
-          element.element_type === 'decision' ||
-          element.element_type === 'end'
-            ? element.element_type
-            : 'decision',
-        target_class: (element.target_class as string | null | undefined) ?? null,
-        property_path: (element.property_path as string | null | undefined) ?? null,
-        operator: (element.operator as string | null | undefined) ?? null,
-        value: element.value,
-        true_path: (element.true_path as string | null | undefined) ?? null,
-        false_path: (element.false_path as string | null | undefined) ?? null,
-        unknown_path: (element.unknown_path as string | null | undefined) ?? null,
-        label: (element.label as string | null | undefined) ?? null,
-        config: (element.config as Record<string, unknown> | undefined) ?? {},
-        graph_uri: (element.graph_uri as string | null | undefined) ?? null,
-      };
-    }),
+    id: rule?.id ?? '',
+    entry: rule?.entry ?? '',
+    rule_elements: (rule?.elements ?? []).map((element) => ({
+      id: element.id,
+      element_type:
+        element.element_type === 'start' ||
+        element.element_type === 'decision' ||
+        element.element_type === 'end'
+          ? element.element_type
+          : 'decision',
+      target_class: element.target_class ?? null,
+      property_path: element.property_path ?? null,
+      operator: element.operator ?? null,
+      value: element.value,
+      true_path: element.true_path ?? null,
+      false_path: element.false_path ?? null,
+      unknown_path: element.unknown_path ?? null,
+      label: element.label ?? null,
+      config: element.config ?? {},
+      graph_uri: typeof element.graph_uri === 'string' ? element.graph_uri : null,
+    })),
   };
 }
 
-/** The body of a successful response; otherwise an Error carrying the response body as text. */
-function parseJsonResponse<T>(response: RawResponse<unknown>): T {
-  if (!response.ok) {
-    throw new Error(responseText(response.data) || `HTTP ${response.status}`);
-  }
+function normalizeGraphListItems(response: GraphListResponse): StoredBuildingGraph[] {
+  const result: StoredBuildingGraph[] = [];
 
-  return response.data as T;
-}
-
-/** A list the API sends either as an array or wrapped in an object (older and newer versions). */
-type ListBody =
-  | unknown[]
-  | {
-      items?: unknown[];
-      rules?: unknown[];
-      rule_elements?: unknown[];
-      graph_uris?: string[];
-    };
-
-async function requestJsonWithFallback<T>(
-  attempts: Array<{ url: string; method?: 'GET' | 'POST'; data?: unknown }>,
-): Promise<T> {
-  let last_error: Error | null = null;
-
-  for (const attempt of attempts) {
-    try {
-      const response = await apiClient.requestRaw<unknown>(attempt);
-      return parseJsonResponse<T>(response);
-    } catch (error) {
-      last_error = error instanceof Error ? error : new Error('Request failed');
-    }
-  }
-
-  throw last_error ?? new Error('Request failed');
-}
-
-function normalizeGraphListItems(input: unknown): GraphListApiItem[] {
-  const raw = (input ?? {}) as Record<string, unknown>;
-  const items = Array.isArray(raw.graphs)
-    ? raw.graphs
-    : Array.isArray(raw.items)
-      ? raw.items
-      : Array.isArray(input)
-        ? input
-        : [];
-
-  const result: GraphListApiItem[] = [];
-
-  for (const item of items) {
-    const graph = (item ?? {}) as Record<string, unknown>;
-    const graph_uri =
-      (graph.graph_uri as string | undefined) ??
-      (typeof item === 'string' ? item : undefined) ??
-      null;
-    const graph_id =
-      (graph.graph_id as string | undefined) ?? getRuleIdFromGraphUri(graph_uri) ?? null;
+  for (const graph of response.graphs ?? []) {
+    const graph_id = getRuleIdFromGraphUri(graph.graph_uri);
 
     if (!graph_id) {
       continue;
@@ -244,11 +165,11 @@ function normalizeGraphListItems(input: unknown): GraphListApiItem[] {
 
     result.push({
       graph_id,
-      graph_uri,
-      label: (graph.label as string | undefined) ?? (graph.name as string | undefined) ?? graph_id,
-      description: (graph.description as string | undefined) ?? null,
-      source: (graph.source as string | undefined) ?? (graph_uri ? 'api' : null),
-      triple_count: typeof graph.triple_count === 'number' ? graph.triple_count : null,
+      graph_uri: graph.graph_uri,
+      label: graph.label ?? graph_id,
+      description: graph.description ?? null,
+      source: graph.source ?? 'api',
+      triple_count: graph.triple_count ?? null,
     });
   }
 
@@ -336,19 +257,21 @@ function kindFromTypeToken(type_token: string): BuildingGraphData['nodes'][numbe
 }
 
 export function parseBuildingGraphTtl(
-  payload: GraphFetchApiResponse,
+  payload: GraphFetchResponse,
   ontology_catalog: BuildingGraphData['ontology_catalog'],
 ): BuildingGraphData {
   if (payload.nodes && payload.nodes.length > 0) {
+    // The spec types nodes and edges as plain objects; the API sends them (an IFC model's sample,
+    // app/storage/sampling_service.py) in the shape of BuildingGraphNode and BuildingGraphEdge.
     return {
       id: payload.graph_id,
-      label: payload.label ?? payload.graph_id,
+      label: payload.graph_id,
       graph_uri: payload.graph_uri,
-      source: payload.source ?? 'api',
-      triple_count: payload.triple_count ?? null,
+      source: 'api',
+      triple_count: null,
       ttl: payload.ttl ?? null,
-      nodes: payload.nodes,
-      edges: payload.edges ?? [],
+      nodes: payload.nodes as BuildingGraphNode[],
+      edges: (payload.edges ?? []) as BuildingGraphEdge[],
       ontology_catalog,
     };
   }
@@ -450,87 +373,15 @@ export function parseBuildingGraphTtl(
 
   return {
     id: payload.graph_id,
-    label: payload.label ?? payload.graph_id,
+    label: payload.graph_id,
     graph_uri: payload.graph_uri,
-    source: payload.source ?? 'api',
-    triple_count: payload.triple_count ?? null,
+    source: 'api',
+    triple_count: null,
     ttl: payload.ttl,
     nodes: Array.from(nodes.values()),
     edges: Array.from(edges.values()),
     ontology_catalog,
   };
-}
-
-export async function getRulesHealth(): Promise<RuleHealthResponse> {
-  const res = await apiClient.requestRaw<unknown>({ url: '/rules/health' });
-
-  if (!res.ok) {
-    throw new Error(`Rules health failed: ${res.status}`);
-  }
-
-  return res.data as RuleHealthResponse;
-}
-
-/** "Start: Flow-UseCategory" → "Flow-UseCategory" (the API does the same when a rule has no title). */
-export function displayRuleTitle(label: string | null | undefined): string | null {
-  if (!label) return null;
-  const text = label.trim();
-  const match = /^start\s*[:\-–]\s*(.+)$/i.exec(text);
-  return (match ? match[1] : text).trim() || null;
-}
-
-export async function listRules(): Promise<RuleListItem[]> {
-  const res = await apiClient.requestRaw<unknown>({ url: '/rules/list' });
-
-  if (!res.ok) {
-    const text = responseText(res.data);
-    throw new Error(`List rules failed: ${res.status} ${text}`);
-  }
-
-  const data = res.data as ListBody;
-
-  const items = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.items)
-      ? data.items
-      : Array.isArray(data?.rules)
-        ? data.rules
-        : Array.isArray(data?.graph_uris)
-          ? data.graph_uris.map((graph_uri: string) => ({ graph_uri }))
-          : [];
-
-  return items.map((item: unknown, index: number) => {
-    const raw = (item ?? {}) as Record<string, unknown>;
-    const graph_uri =
-      (raw.graph_uri as string | undefined) ??
-      (typeof item === 'string' ? item : undefined) ??
-      null;
-
-    const rule_id =
-      (raw.rule_id as string | undefined) ??
-      (raw.id as string | undefined) ??
-      getRuleIdFromGraphUri(graph_uri) ??
-      `rule-${index}`;
-
-    const start_label =
-      (raw.label as string | undefined) ?? (raw.name as string | undefined) ?? null;
-    return {
-      rule_id,
-      label: (raw.title as string | undefined) ?? displayRuleTitle(start_label) ?? rule_id,
-      start_label,
-      graph_uri,
-      source: raw.source === 'example' ? 'example' : 'api',
-      entry: (raw.entry as string | undefined) ?? null,
-      rule_element_count:
-        typeof raw.rule_element_count === 'number'
-          ? raw.rule_element_count
-          : typeof raw.element_count === 'number'
-            ? raw.element_count
-            : null,
-      target_classes: Array.isArray(raw.target_classes) ? (raw.target_classes as string[]) : [],
-      description: (raw.description as string | undefined) ?? null,
-    };
-  });
 }
 
 export async function getRule(rule_id: string): Promise<RuleDefinition> {
@@ -539,9 +390,8 @@ export async function getRule(rule_id: string): Promise<RuleDefinition> {
     return cached;
   }
 
-  const res = await apiClient.requestRaw<unknown>({ url: `/rules/${rule_id}` });
-  const data = await parseJsonResponse<unknown>(res);
-  const normalized = normalizeRuleDefinition(data);
+  const response = await withHttpErrorMessage(getRulesByRuleId(rule_id));
+  const normalized = normalizeRuleDefinition(response);
   ruleDefinitionCache.set(rule_id, normalized);
   missingRuleDefinitionCache.delete(rule_id);
   return normalized;
@@ -557,15 +407,18 @@ export async function getRuleOrNull(rule_id: string): Promise<RuleDefinition | n
     return null;
   }
 
-  const res = await apiClient.requestRaw<unknown>({ url: `/rules/${rule_id}` });
-
-  if (res.status === 404) {
-    missingRuleDefinitionCache.add(rule_id);
-    return null;
+  let response: RuleFetchResponse;
+  try {
+    response = await getRulesByRuleId(rule_id);
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) {
+      missingRuleDefinitionCache.add(rule_id);
+      return null;
+    }
+    throw httpErrorWithMessage(error);
   }
 
-  const data = await parseJsonResponse<unknown>(res);
-  const normalized = normalizeRuleDefinition(data);
+  const normalized = normalizeRuleDefinition(response);
   ruleDefinitionCache.set(rule_id, normalized);
   missingRuleDefinitionCache.delete(rule_id);
   return normalized;
@@ -573,55 +426,28 @@ export async function getRuleOrNull(rule_id: string): Promise<RuleDefinition | n
 
 export async function deleteRule(
   input: DeleteRuleInput,
-): Promise<{ deleted: boolean; rule_id?: string; graph_uri?: string | null }> {
+): Promise<{ deleted: boolean; rule_id: string; graph_uri: string }> {
   const rule_id = input.rule_id ?? getRuleIdFromGraphUri(input.graph_uri);
 
   if (!rule_id) {
     throw new Error('Delete rule failed: missing rule_id');
   }
 
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/delete',
-    method: 'POST',
-    data: {
-      rule_id,
-    },
-  });
-
-  if (!res.ok) {
-    const text = responseText(res.data);
-    throw new Error(`Delete rule failed: ${res.status} ${text}`);
+  try {
+    const response = await postRulesDelete({ rule_id });
+    return { deleted: response.deleted, rule_id, graph_uri: response.graph_uri };
+  } catch (error) {
+    if (isAxiosError(error) && error.response) {
+      const { status, data } = error.response;
+      throw new Error(`Delete rule failed: ${status} ${responseText(data)}`);
+    }
+    throw error;
   }
-
-  const data = res.data as Record<string, unknown>;
-
-  return {
-    deleted: Boolean(data.deleted ?? data.success ?? true),
-    rule_id: (data.rule_id as string | undefined) ?? rule_id,
-    graph_uri: (data.graph_uri as string | null | undefined) ?? input.graph_uri ?? null,
-  };
 }
 
-export async function publishRuleJson(input: unknown): Promise<PublishRuleJsonResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/rules/publish',
-    method: 'POST',
-    data: normalizeRulePublishPayload(input),
-  });
-
-  return parseJsonResponse<PublishRuleJsonResponse>(res);
+export async function publishRuleJson(input: unknown): Promise<RulePublishResponse> {
+  return withHttpErrorMessage(postRulesPublish(normalizeRulePublishPayload(input)));
 }
-
-export type GraphAnswersResponse = {
-  success: boolean;
-  graph_id: string;
-  graph_uri: string;
-  base_graph_id: string;
-  created: boolean;
-  applied: number;
-  triple_count: number;
-  message: string;
-};
 
 /** Write answers into the answered copy of a graph (`<graph_id>--answered`; created on the first call). */
 export async function answerBuildingGraph(input: {
@@ -629,95 +455,66 @@ export async function answerBuildingGraph(input: {
   assertions: GraphAssertion[];
   answered_graph_id?: string | null;
 }): Promise<GraphAnswersResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: `/graphs/${encodeURIComponent(input.graph_id)}/answers`,
-    method: 'POST',
-    data: {
+  return withHttpErrorMessage(
+    postGraphsByGraphIdAnswers(input.graph_id, {
       assertions: input.assertions,
       ...(input.answered_graph_id ? { answered_graph_id: input.answered_graph_id } : {}),
-    },
-  });
-  return parseJsonResponse<GraphAnswersResponse>(res);
+    }),
+  );
 }
 
-export async function getGraphsHealth(): Promise<GraphHealthResponse> {
-  return requestJsonWithFallback<GraphHealthResponse>([{ url: '/graphs/health' }]);
+export async function getGraphsHealth(): Promise<GraphsHealthResponse> {
+  return withHttpErrorMessage(getGraphsHealthRequest());
 }
 
-export async function publishBuildingGraphJson(input: unknown): Promise<PublishGraphJsonResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/graphs/publish',
-    method: 'POST',
-    data: normalizeGraphPublishPayload(input),
-  });
-
-  return parseJsonResponse<PublishGraphJsonResponse>(res);
+export async function publishBuildingGraphJson(input: unknown): Promise<GraphPublishResponse> {
+  return withHttpErrorMessage(postGraphsPublish(normalizeGraphPublishPayload(input)));
 }
 
-export async function listStoredBuildingGraphs(): Promise<GraphListApiItem[]> {
-  const data = await requestJsonWithFallback<unknown>([
-    { url: '/graphs' },
-    { url: '/graphs/list' },
-  ]);
-
-  return normalizeGraphListItems(data);
+export async function listStoredBuildingGraphs(): Promise<StoredBuildingGraph[]> {
+  return normalizeGraphListItems(await withHttpErrorMessage(getGraphs()));
 }
 
-export async function fetchStoredBuildingGraphRaw(
-  graph_id: string,
-): Promise<GraphFetchApiResponse> {
-  return requestJsonWithFallback<GraphFetchApiResponse>([
-    { url: `/graphs/${graph_id}` },
-    { url: '/graphs/fetch', method: 'POST', data: { graph_id } },
-  ]);
+export async function fetchStoredBuildingGraphRaw(graph_id: string): Promise<GraphFetchResponse> {
+  return withHttpErrorMessage(getGraphsByGraphId(graph_id));
 }
 
 export async function runBackendCheck(input: {
   rule_id: string;
   graph_id: string;
   options?: CheckRunOptions;
-}): Promise<CheckRunResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/checks/run',
-    method: 'POST',
-    data: {
+}): Promise<CheckSimpleRunResponse> {
+  return withHttpErrorMessage(
+    postChecksRun({
       rule_id: input.rule_id,
       graph_id: input.graph_id,
       options: {
         ...DEFAULT_CHECK_OPTIONS,
         ...(input.options ?? {}),
       },
-    },
-  });
-
-  return parseJsonResponse<CheckRunResponse>(res);
+    }),
+  );
 }
 
 export async function runCompatibilityCheck(input: {
   rule_id: string;
   graph_id: string;
 }): Promise<CheckCompatibilityResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/checks/compatibility',
-    method: 'POST',
-    data: {
+  return withHttpErrorMessage(
+    postChecksCompatibility({
       rule_id: input.rule_id,
       graph_id: input.graph_id,
-    },
-  });
-
-  return parseJsonResponse<CheckCompatibilityResponse>(res);
+    }),
+  );
 }
 
 export async function runDiagnosticCheck(input: {
   rule_id: string;
   graph_id: string;
   options?: CheckRunOptions;
-}): Promise<DiagnosticRunResponse> {
-  const res = await apiClient.requestRaw<unknown>({
-    url: '/checks/run-diagnostic',
-    method: 'POST',
-    data: {
+}): Promise<CheckDiagnosticResponse> {
+  return withHttpErrorMessage(
+    postChecksRunDiagnostic({
       rule_id: input.rule_id,
       graph_id: input.graph_id,
       options: {
@@ -727,8 +524,6 @@ export async function runDiagnosticCheck(input: {
         debug: true,
         ...(input.options ?? {}),
       },
-    },
-  });
-
-  return parseJsonResponse<DiagnosticRunResponse>(res);
+    }),
+  );
 }

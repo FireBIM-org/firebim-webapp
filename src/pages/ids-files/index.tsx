@@ -1,21 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
 
+import { getIdsFilesByIdDownload, useGetIdsFiles } from '@/api/generated/ids-files';
+
 import Layout from '../../components/Layout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { useRequireAuth } from '../../hooks/useRequireAuth';
-import apiClient, { type IDSFile } from '../../utils/api-client';
+import { downloadFile } from '../../utils/download';
 
 export default function IdsFiles() {
   const { user, isLoading: authLoading } = useRequireAuth();
 
   // Fetch user's IDS files
-  const { data: idsFiles, isLoading: idsLoading } = useQuery({
-    queryKey: ['ids-files'],
-    queryFn: () => apiClient.getIdsFiles(),
-    enabled: !!user,
+  const { data: idsFiles, isLoading: idsLoading } = useGetIdsFiles({
+    query: { enabled: !!user },
   });
 
   if (authLoading || !user) {
@@ -95,7 +94,7 @@ export default function IdsFiles() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 bg-white">
-                    {idsFiles.map((idsFile: IDSFile) => (
+                    {idsFiles.map((idsFile) => (
                       <tr key={idsFile.id}>
                         <td className="py-4 pr-3 pl-4 text-sm whitespace-nowrap sm:pl-6">
                           <div className="flex items-center">
@@ -118,7 +117,9 @@ export default function IdsFiles() {
                           {new Date(idsFile.created_at).toLocaleDateString()}
                         </td>
                         <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500">
-                          {idsFile.size ? `${Math.round(idsFile.size / 1024)} KB` : 'N/A'}
+                          {idsFile.size_bytes != null
+                            ? `${Math.round(idsFile.size_bytes / 1024)} KB`
+                            : 'N/A'}
                         </td>
                         <td className="relative py-4 pr-4 pl-3 text-right text-sm font-medium whitespace-nowrap sm:pr-6">
                           <Link
@@ -131,7 +132,12 @@ export default function IdsFiles() {
                             href="#"
                             onClick={(e) => {
                               e.preventDefault();
-                              apiClient.downloadIdsFile(idsFile.id);
+                              void downloadFile(
+                                () => getIdsFilesByIdDownload(idsFile.id),
+                                idsFile.filename,
+                                'application/xml',
+                                'Failed to download IDS file. Please try again.',
+                              );
                             }}
                             className="text-orange-600 hover:text-orange-900"
                           >

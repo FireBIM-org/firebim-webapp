@@ -6,9 +6,10 @@ import {
   extractQuantitiesOnDemand,
 } from '@ifc-lite/parser';
 
-import { components } from '../types/api';
+import type { LexiconExecutionProfile } from '@/api/generated/api.schemas';
 
-type LexiconExecutionProfile = components['schemas']['LexiconExecutionProfile'];
+/** What the transformer reads from a Lexicon execution profile: the IFC classes and properties to keep. */
+export type EntityFilter = Pick<LexiconExecutionProfile, 'target_classes' | 'property_paths'>;
 
 export interface TransformedEntity {
   id: string;
@@ -46,7 +47,7 @@ export function transformIfcData(
   rawEntities: any[],
   rawProperties: any[],
   rawQuantities: any[],
-  profile?: LexiconExecutionProfile,
+  profile?: EntityFilter,
 ): TransformedPayload {
   const targetClasses =
     profile?.target_classes?.map((c) => (c.includes('#') ? c.split('#')[1] : c).toLowerCase()) ||
@@ -140,7 +141,7 @@ export function transformIfcData(
 
 export function extractAndTransform(
   store: IfcDataStore,
-  profile?: LexiconExecutionProfile,
+  profile?: EntityFilter,
 ): TransformedPayload {
   const entityIds = Array.from(store.entityIndex.byId.keys());
 

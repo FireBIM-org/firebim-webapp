@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { DiagnosticRunResponse, RuleDefinition } from './types';
+import type { CheckDiagnosticResponse } from '@/api/generated/api.schemas';
+
+import type { RuleDefinition } from './types';
 
 vi.mock('./api', () => ({
   getRuleOrNull: vi.fn(),
@@ -41,7 +43,9 @@ const rule_definition: RuleDefinition = {
   ],
 };
 
-function makeDiagnosticRun(overrides: Partial<DiagnosticRunResponse> = {}): DiagnosticRunResponse {
+function makeDiagnosticRun(
+  overrides: Partial<CheckDiagnosticResponse> = {},
+): CheckDiagnosticResponse {
   return {
     success: true,
     rule_id: 'rule-derive',
