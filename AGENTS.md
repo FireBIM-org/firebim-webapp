@@ -95,7 +95,7 @@ branch that was deleted after its pull request merged fails too: sync again from
 ## Operations-owned files
 
 These files are listed in [.github/CODEOWNERS](.github/CODEOWNERS) and need review from their owner:
-`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`, `src/lib/auth/`, `src/lib/csp.ts`, `src/proxy.ts`, `src/config/env.ts`, `Makefile`, `docker-compose.yml`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `orval.config.ts`, `src/api/http.ts`, `scripts/format_openapi.py`, `scripts/sync_openapi.py`.
+`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`, `src/lib/auth/`, `src/contexts/AuthContext.tsx`, `src/pages/auth/`, `src/pages/login.tsx`, `src/components/SessionEndedDialog.tsx`, `src/components/AccountNotLinked.tsx`, `src/utils/api-client.ts`, `src/lib/csp.ts`, `src/proxy.ts`, `src/pages/_document.tsx`, `src/pages/api/csp-report.ts`, `src/config/env.ts`, `Makefile`, `docker-compose.yml`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `orval.config.ts`, `src/api/http.ts`, `scripts/format_openapi.py`, `scripts/sync_openapi.py`.
 
 - Change them only when the task requires it, and say so in the PR description.
 - `next.config.ts` must keep `output: 'standalone'`; the image depends on it.

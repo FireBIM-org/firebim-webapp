@@ -26,9 +26,22 @@
 # Sign-in, tokens and DPoP
 /src/lib/auth/               @KaareH
 
-# Content Security Policy and the request proxy that sets it
+# Sign-in state and pages: what the app does when a session starts, ends or is refused
+/src/contexts/AuthContext.tsx            @KaareH
+/src/pages/auth/                         @KaareH
+/src/pages/login.tsx                     @KaareH
+/src/components/SessionEndedDialog.tsx   @KaareH
+/src/components/AccountNotLinked.tsx     @KaareH
+
+# The function that puts the access token and DPoP proof on API requests
+/src/utils/api-client.ts     @KaareH
+
+# Content Security Policy: the policy, the request proxy that sets it, the nonce on the
+# document's scripts and the report endpoint
 /src/lib/csp.ts              @KaareH
 /src/proxy.ts                @KaareH
+/src/pages/_document.tsx     @KaareH
+/src/pages/api/csp-report.ts @KaareH
 
 # Browser-visible runtime configuration
 /src/config/env.ts           @KaareH
