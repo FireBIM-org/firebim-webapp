@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "categories": {
+    "correctness": "off"
+  },
+  "env": {
+    "browser": true,
+    "node": true
+  },
+  "ignorePatterns": [".next/**", "out/**", "node_modules/**", "src/api/generated/**"],
+  "rules": {
+    "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
+    "max-lines-per-function": ["error", { "max": 120, "skipBlankLines": true, "skipComments": true }],
+    "complexity": ["error", { "max": 15 }],
+    "max-depth": ["error", { "max": 4 }],
+    "max-params": ["error", { "max": 4 }],
+    "max-nested-callbacks": ["error", { "max": 4 }],
+    "typescript/no-explicit-any": "error",
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "fetch",
+        "message": "Call the API with the generated client in src/api/generated, not plain fetch (see AGENTS.md)."
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/api/**", "src/utils/api-client.ts", "src/lib/auth/**", "src/lib/health.ts", "src/pages/api/**"],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": ["src/api/**", "src/utils/api-client.ts", "src/lib/auth/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "localStorage", "message": "Tokens stay in memory, never in browser storage (see AGENTS.md)." },
+          { "name": "sessionStorage", "message": "Tokens stay in memory, never in browser storage (see AGENTS.md)." }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "max-nested-callbacks": "off",
+        "no-restricted-globals": "off"
+      }
+    }
+  ]
+}

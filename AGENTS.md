@@ -8,6 +8,8 @@ Stack: Next.js 16 (Pages Router), strict TypeScript, oidc-client-ts (browser OID
 
 - `pnpm install`, `pnpm dev`: local development
 - `pnpm format`, `pnpm lint`, `pnpm tsc`, `pnpm test`, `pnpm build`: run before committing
+- `pnpm check:boundaries`, `pnpm check:design`, `pnpm check:types-strict`, `pnpm check:dead-code`: the architecture
+  checks (see Architecture checks below)
 - `make generate-api`: regenerate the API client in `src/api/generated/` from `openapi.json` (see API client below)
 - `make up-build`: run in Docker. Start the backend first with `docker compose up -d` in `firebim-api-server`.
   The webapp joins the `firebim-api-server_default` network; override with `FIREBIM_API_NETWORK`.
@@ -79,6 +81,25 @@ CI fails if `openapi.json` is not in canonical form, if it differs from the spec
 fails when `openapi-source.json` itself is wrong: the commit must be a full SHA on the recorded ref. A recorded
 branch that was deleted after its pull request merged fails too: sync again from the branch it merged into.
 
+## Architecture checks
+
+The Architecture workflow (`.github/workflows/architecture.yml`) runs four checks as separate jobs. They were added
+while existing code still breaks them, and each becomes a required check once its violations are fixed. Don't add
+new violations; fix existing ones in their own PRs.
+
+- Import boundaries (`.dependency-cruiser.cjs`): pages use features, features use shared code
+  (`components`, `contexts`, `hooks`, `api`, `lib`, `utils`, `config`), and nothing imports upwards. A feature
+  doesn't import another feature, there are no import cycles, and only `src/api/` and `src/utils/api-client.ts`
+  import `axios`.
+- Design rules (`oxlint.design.json`): limits on file and function size, complexity, nesting and parameters; no
+  `any`; no plain `fetch` outside the HTTP layer, auth and server routes; no browser storage in the auth and HTTP
+  code.
+- Strict types (`tsconfig.strict.json`): `tsconfig.json` plus `noUncheckedIndexedAccess`, unused locals and
+  parameters, implicit returns and overrides.
+- Dead code (`knip.json`): unused files, exports and dependencies.
+
+Fix the code rather than raising a limit or adding an exception. If a rule is wrong, change it in its own PR and say why.
+
 ## Branches and pull requests
 
 - Never commit to `main` directly. Branch from `main` and open a PR back to `main`.
@@ -95,7 +116,7 @@ branch that was deleted after its pull request merged fails too: sync again from
 ## Operations-owned files
 
 These files are listed in [.github/CODEOWNERS](.github/CODEOWNERS) and need review from their owner:
-`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`, `src/lib/auth/`, `src/contexts/AuthContext.tsx`, `src/pages/auth/`, `src/pages/login.tsx`, `src/components/SessionEndedDialog.tsx`, `src/components/AccountNotLinked.tsx`, `src/utils/api-client.ts`, `src/lib/csp.ts`, `src/proxy.ts`, `src/pages/_document.tsx`, `src/pages/api/csp-report.ts`, `src/config/env.ts`, `Makefile`, `docker-compose.yml`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `orval.config.ts`, `src/api/http.ts`, `scripts/format_openapi.py`, `scripts/sync_openapi.py`.
+`.github/workflows/`, `.github/dependabot.yml`, `Dockerfile`, `.dockerignore`, `.docker/`, `next.config.ts`, `src/instrumentation.ts`, `src/pages/api/health.ts`, `src/pages/api/livez.ts`, `src/lib/auth/`, `src/contexts/AuthContext.tsx`, `src/pages/auth/`, `src/pages/login.tsx`, `src/components/SessionEndedDialog.tsx`, `src/components/AccountNotLinked.tsx`, `src/utils/api-client.ts`, `src/lib/csp.ts`, `src/proxy.ts`, `src/pages/_document.tsx`, `src/pages/api/csp-report.ts`, `src/config/env.ts`, `Makefile`, `docker-compose.yml`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `.dependency-cruiser.cjs`, `oxlint.design.json`, `tsconfig.strict.json`, `knip.json`, `orval.config.ts`, `src/api/http.ts`, `scripts/format_openapi.py`, `scripts/sync_openapi.py`.
 
 - Change them only when the task requires it, and say so in the PR description.
 - `next.config.ts` must keep `output: 'standalone'`; the image depends on it.
