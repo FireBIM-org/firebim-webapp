@@ -37,20 +37,20 @@
     "@opentelemetry/sdk-metrics": "2.12.0",
     "@opentelemetry/sdk-trace-base": "2.12.0",
     "@tailwindcss/forms": "^0.5.10",
-    "@tanstack/react-query": "^5.108.8",
+    "@tanstack/react-query": "^5.108.9",
     "@vercel/otel": "2.3.0",
     "@xyflow/react": "^12.12.0",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "html-to-image": "^1.11.13",
     "next": "16.5.3",
     "oidc-client-ts": "^3.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-dropzone": "^15.0.0",
-    "react-hook-form": "^7.93.0",
+    "react-hook-form": "^7.94.0",
     "react-toastify": "^11.2.0",
     "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "overrides": {
     "form-data": ">=4.0.4",
@@ -65,12 +65,12 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "happy-dom": "^21.0.4",
-    "orval": "^8.54.0",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
+    "orval": "^8.55.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^4.1.12"
   }
 }
